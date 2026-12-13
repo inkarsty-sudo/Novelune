@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fully offline app: persist the app databases (books, chapters, bible) only. -->
+<full-backup-content>
+    <include domain="database" path="%1$s" />
+</full-backup-content>
