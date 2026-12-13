@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,9 +56,7 @@ import com.novelune.ui.screen.StatsScreen
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import androidx.compose.foundation.layout.weight
 
 private const val ROUTE_ONBOARDING = "onboarding"
@@ -86,10 +85,16 @@ fun NoveluneNav(container: AppContainer) {
         }
     }
 
-    val initialRoute = remember {
-        val done = runBlocking { container.prefs.onboardingDone.first() }
-        if (done) ROUTE_HOME else ROUTE_ONBOARDING
+    // Read first-run flag reactively instead of blocking the main thread.
+    val onboardingDone by container.prefs.onboardingDone.collectAsState(initial = null)
+
+    if (onboardingDone == null) {
+        // prefs still loading — render a blank background rather than race the route
+        Column(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background))
+        return
     }
+
+    val initialRoute = if (onboardingDone == true) ROUTE_HOME else ROUTE_ONBOARDING
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route

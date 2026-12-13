@@ -123,7 +123,7 @@ fun NewBookScreen(
             modifier = Modifier.fillMaxWidth(),
             background = NoveluneColors.Primary,
             onClick = {
-                if (creating || title.isBlank()) return@AppCard
+                if (creating || title.isBlank()) return
                 creating = true
                 coroutineScope.launch {
                     val id = repository.addBook(title.trim(), genre, penName.ifBlank { "Writer" })
