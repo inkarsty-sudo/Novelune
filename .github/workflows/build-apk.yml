@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          ./gradlew :app:assembleDebug --no-daemon --console=plain --stacktrace > /tmp/build.log 2>&1
+          ./gradlew :app:assembleDebug --console=plain --stacktrace > /tmp/build.log 2>&1
           rc=$?
           echo "GRADLE_EXIT_CODE=$rc"
           if [ "$rc" != "0" ]; then
