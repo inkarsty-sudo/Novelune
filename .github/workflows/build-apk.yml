@@ -30,13 +30,13 @@ jobs:
           rc=$?
           echo "GRADLE_EXIT_CODE=$rc"
           if [ "$rc" != "0" ]; then
-            cd /home/runner/work/Novelune/Novelune 2>/dev/null || true
-            tail -n 250 /tmp/build.log | sed - 's/%/%25/g; s/\r/%0D/g' | while IFS= read -r line; do
-              if [ -n "$line" ]; then
-                echo "::error file=.github/workflows/build-apk.yml,line=1::$line"
-              fi
+            mapfile -t loglines < /tmp/build.log
+            echo "LOG_LINES=${#loglines[@]}"
+            for line in "${loglines[@]: -60}"; do
+              [ -z "$line" ] && continue
+              safe="${line//%/%25}"
+              echo "::error file=.github/workflows/build-apk.yml,line=1::${safe}"
             done
-            echo "::error file=.github/workflows/build-apk.yml,line=1::Gradle failed with exit code $rc - see the annotations above"
             exit "$rc"
           fi
 
