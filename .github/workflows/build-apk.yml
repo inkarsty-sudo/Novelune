@@ -22,13 +22,26 @@ jobs:
       - name: Fix gradlew permissions
         run: chmod +x gradlew
 
-      - name: Wrapper bootstrap check
-        run: ./gradlew --version --no-daemon --console=plain
-
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --console=plain --stacktrace
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :app:assembleDebug --no-daemon --console=plain --stacktrace > /tmp/build.log 2>&1
+          rc=$?
+          echo "GRADLE_EXIT_CODE=$rc"
+          if [ "$rc" != "0" ]; then
+            cd /home/runner/work/Novelune/Novelune 2>/dev/null || true
+            tail -n 250 /tmp/build.log | sed - 's/%/%25/g; s/\r/%0D/g' | while IFS= read -r line; do
+              if [ -n "$line" ]; then
+                echo "::error file=.github/workflows/build-apk.yml,line=1::$line"
+              fi
+            done
+            echo "::error file=.github/workflows/build-apk.yml,line=1::Gradle failed with exit code $rc - see the annotations above"
+            exit "$rc"
+          fi
 
       - name: Upload debug APK artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
