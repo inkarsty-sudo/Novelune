@@ -32,7 +32,7 @@ jobs:
           if [ "$rc" != "0" ]; then
             mapfile -t loglines < /tmp/build.log
             echo "LOG_LINES=${#loglines[@]}"
-            for line in "${loglines[@]: -60}"; do
+            for line in "${loglines[@]}"; do
               [ -z "$line" ] && continue
               safe="${line//%/%25}"
               echo "::error file=.github/workflows/build-apk.yml,line=1::${safe}"
