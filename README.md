@@ -44,11 +44,25 @@ persistence) · DataStore (preferences) · Coroutines + Flow · ViewModel · Wor
    ```bash
    ./gradlew :app:assembleDebug     # or: ./gradlew :app:installDebug
    ```
-3. The project uses the Gradle wrapper properties at `gradle/wrapper/gradle-wrapper.properties`
-   (Gradle 8.11.1). The wrapper jar is intentionally not committed — generate it once with
-   your local Gradle install (`gradle wrapper`) or let Android Studio do it on first sync.
+3. A complete Gradle wrapper (8.11.1) is committed in this repository — `gradlew`,
+   `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar` all ship with the source tree.
 
-Requires JDK 17 and Android SDK 35. No API keys, no network access required.
+Requires JDK 17 and Android SDK 35 (compileSdk/targetSdk 35). No API keys, no network
+access required by the app itself.
+
+## Building & installing
+
+- **GitHub Actions** runs on every push to `main`/`arena/**` and every pull request:
+  it builds `app-debug.apk` (`.github/workflows/build-apk.yml`) and uploads it as an
+  artifact named `app-debug`.
+- Download the artifact from the workflow run (Actions tab → pick the run → Artifacts),
+  or use the first release attached to the v0.1.0 release.
+- Install it on a phone or emulator: `adb install app-debug.apk`, or copy the APK to the
+  device and open it. Because this is a debug-signed APK, Android will ask for “install
+  from unknown sources” once. The app is fully offline — no accounts or network required.
+- Debug APKs are not code-signed for production distribution. Release builds require a
+  signing keystore (`app/build.gradle.kts` release block) — we never commit signing
+  material.
 
 ## Project structure
 
