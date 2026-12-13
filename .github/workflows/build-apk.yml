@@ -44,12 +44,15 @@ jobs:
           rc=$?
           echo "GRADLE_EXIT_CODE=$rc"
           if [ "$rc" != "0" ]; then
-            for line in $(grep -E "^e: " /tmp/build.log | head -30); do
+            mapfile -t errs < <(grep -E "^e: " /tmp/build.log | head -30)
+            for line in "${errs[@]}"; do
+              [ -z "$line" ] && continue
               safe="${line//%/%25}"
               echo "::error file=.github/workflows/build-apk.yml,line=1::$safe"
             done
-            echo "::error file=.github/workflows/build-apk.yml,line=1::IMPORT_EXPLAIN_NEXT_10_LINES:"
-            for line in $(grep -iE "what went wrong|unresolved|cannot|no value|does not|Could not find|Compilation error" /tmp/build.log | head -20); do
+            mapfile -t info < <(grep -iE "unresolved|cannot|does not|Compilation error|What went wrong" /tmp/build.log | head -20)
+            for line in "${info[@]}"; do
+              [ -z "$line" ] && continue
               safe="${line//%/%25}"
               echo "::error file=.github/workflows/build-apk.yml,line=1::$safe"
             done
