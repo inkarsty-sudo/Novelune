@@ -133,7 +133,7 @@ fun PillChip(
     }
 }
 
-/** Flat rounded surface card (24dp+ radius). */
+/** Flat rounded surface card with a hairline border (28dp radius). */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
@@ -141,15 +141,18 @@ fun AppCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(22.dp)
     val clickModifier = if (onClick != null) {
         modifier
-            .clip(RoundedCornerShape(28.dp))
+            .clip(shape)
             .clickable(onClickLabel = "card") { onClick() }
     } else {
-        modifier.clip(RoundedCornerShape(28.dp))
+        modifier.clip(shape)
     }
     Box(
-        modifier = clickModifier.background(background)
+        modifier = clickModifier
+            .background(background, shape)
+            .border(1.dp, NoveluneColors.OutlineVariant, shape)
     ) {
         content()
     }

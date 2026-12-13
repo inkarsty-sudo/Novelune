@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -33,7 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,25 +53,29 @@ import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.IconPill
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.SectionLabel
-import com.novelune.ui.illustration.OpenBookScene
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.BibleViewModel
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import com.novelune.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 private data class BibleSection(
     val type: BibleType,
     val title: String,
+    val subtitle: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 )
 
 private val SECTIONS = listOf(
-    BibleSection(BibleType.Worldbuilding, "Worldbuilding", Icons.Rounded.AutoStories),
-    BibleSection(BibleType.Characters, "Characters", Icons.Rounded.Person),
-    BibleSection(BibleType.Plot, "Plot Overview", Icons.Rounded.TrendingUp),
-    BibleSection(BibleType.Themes, "Themes & Motifs", Icons.Rounded.Lightbulb),
-    BibleSection(BibleType.Elements, "Important Elements", Icons.Rounded.Star)
+    BibleSection(BibleType.Worldbuilding, "Worldbuilding", "Create the universe of your story.", Icons.Rounded.AutoStories),
+    BibleSection(BibleType.Characters, "Characters", "Bring your characters to life.", Icons.Rounded.Person),
+    BibleSection(BibleType.Plot, "Plot Overview", "Outline your story's journey.", Icons.Rounded.TrendingUp),
+    BibleSection(BibleType.Themes, "Themes & Motifs", "Explore the deeper meaning.", Icons.Rounded.Lightbulb),
+    BibleSection(BibleType.Elements, "Important Elements", "Track key elements and lore.", Icons.Rounded.Star)
 )
 
 /** Story Bible — collapsible sections with an inline detail editor. */
@@ -113,29 +117,35 @@ fun BibleScreen(
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp)
             ) {
-                AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.SurfaceContainer) {
-                    OpenBookScene(modifier = Modifier.fillMaxWidth().height(120.dp))
-                }
-                Spacer(Modifier.height(14.dp))
+                Image(
+                    painter = painterResource(R.drawable.ic_bible_hero),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().height(190.dp)
+                )
+                Spacer(Modifier.height(10.dp))
 
                 Text(
                     text = "Plan your story.\nKeep your world consistent.",
-                    style = NoveluneTypography.headlineLarge.copy(lineHeight = 34.sp),
+                    style = NoveluneTypography.headlineMedium.copy(lineHeight = 34.sp),
                     color = NoveluneColors.OnBackground
-                )
-                Text(
-                    text = "One screen per book. World, characters, plot, themes and motifs — kept in one place as you write.",
-                    style = NoveluneTypography.bodyMedium,
-                    color = NoveluneColors.TextSecondary,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 18.dp)
                 )
 
                 SECTIONS.forEachIndexed { index, section ->
                     val sectionEntries = entries.filter { it.type == section.type }.sortedBy { it.sortOrder }
                     AccordionSection(
                         title = section.title,
+                        subtitle = section.subtitle,
                         icon = {
-                            Icon(section.icon, contentDescription = section.title, tint = NoveluneColors.Primary)
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(NoveluneColors.PrimaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(section.icon, contentDescription = section.title, tint = NoveluneColors.Primary, modifier = Modifier.size(22.dp))
+                            }
                         },
                         modifier = Modifier.padding(bottom = 10.dp),
                         initiallyExpanded = section.type == BibleType.Worldbuilding,

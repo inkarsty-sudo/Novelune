@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ fun AccordionSection(
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
+    subtitle: String? = null,
     content: @Composable () -> Unit
 ) {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
@@ -53,8 +55,9 @@ fun AccordionSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(NoveluneColors.SurfaceContainer)
+            .border(1.dp, NoveluneColors.OutlineVariant, RoundedCornerShape(22.dp))
     ) {
         Row(
             modifier = Modifier
@@ -65,12 +68,29 @@ fun AccordionSection(
         ) {
             icon()
             Spacer(Modifier.width(16.dp))
-            Text(
-                text = title,
-                style = NoveluneTypography.titleMedium,
-                color = NoveluneColors.OnBackground,
-                modifier = Modifier.weight(1f)
-            )
+            if (subtitle == null) {
+                Text(
+                    text = title,
+                    style = NoveluneTypography.titleMedium,
+                    color = NoveluneColors.OnBackground,
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = NoveluneTypography.titleMedium,
+                        color = NoveluneColors.OnBackground
+                    )
+                    Text(
+                        text = subtitle,
+                        style = NoveluneTypography.bodySmall,
+                        color = NoveluneColors.TextSecondary,
+                        modifier = Modifier.padding(top = 2.dp),
+                        maxLines = 1
+                    )
+                }
+            }
             Icon(
                 Icons.Rounded.KeyboardArrowDown,
                 contentDescription = if (expanded) "Collapse" else "Expand",

@@ -9,21 +9,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -122,6 +121,7 @@ fun NoveluneNav(container: AppContainer) {
                             navController.navigate("$ROUTE_EDITOR_BASE/$bookId")
                         },
                         onOpenLibrary = { navController.navigate(ROUTE_LIBRARY) { launchSingleTop = true } },
+                        onOpenSettings = { navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true } },
                         onCreateBook = { navController.navigate(ROUTE_NEW_BOOK) }
                     )
                 }
@@ -187,43 +187,67 @@ fun NoveluneNav(container: AppContainer) {
 
 @Composable
 private fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
-    val tabs = listOf(
-        Triple(ROUTE_HOME, "Home", Icons.Rounded.Home),
-        Triple(ROUTE_LIBRARY, "Library", Icons.Rounded.AutoStories),
-        Triple(ROUTE_STATS, "Stats", Icons.Rounded.BarChart),
-        Triple(ROUTE_SETTINGS, "Settings", Icons.Rounded.Settings)
-    )
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(NoveluneColors.Surface)
             .safeDrawingPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = 18.dp, vertical = 10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            tabs.forEach { (route, label, icon) ->
-                TabItem(
-                    route = route,
-                    label = label,
-                    icon = icon,
-                    active = currentRoute == route,
-                    onClick = { navController.navigate(route) { launchSingleTop = true } }
-                )
-            }
+            TabItem(
+                icon = Icons.Rounded.Home,
+                label = "Home",
+                active = currentRoute == ROUTE_HOME,
+                onClick = { navController.navigate(ROUTE_HOME) { launchSingleTop = true } }
+            )
+            TabItem(
+                icon = Icons.Rounded.AutoStories,
+                label = "Library",
+                active = currentRoute == ROUTE_LIBRARY,
+                onClick = { navController.navigate(ROUTE_LIBRARY) { launchSingleTop = true } }
+            )
+            Spacer(Modifier.size(6.dp))
+            WriteFab(onClick = { navController.navigate(ROUTE_NEW_BOOK) })
+            Spacer(Modifier.size(6.dp))
+            TabItem(
+                icon = Icons.Rounded.Settings,
+                label = "Settings",
+                active = currentRoute == ROUTE_SETTINGS,
+                onClick = { navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true } }
+            )
+            TabItem(
+                icon = Icons.Rounded.BarChart,
+                label = "Stats",
+                active = currentRoute == ROUTE_STATS,
+                onClick = { navController.navigate(ROUTE_STATS) { launchSingleTop = true } }
+            )
         }
     }
 }
 
 @Composable
+private fun WriteFab(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(58.dp)
+            .clip(CircleShape)
+            .background(NoveluneColors.Primary)
+            .clickable(onClickLabel = "Write") { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Rounded.Edit, contentDescription = "Write", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(26.dp))
+    }
+}
+
+@Composable
 private fun TabItem(
-    route: String,
-    label: String,
     icon: ImageVector,
+    label: String,
     active: Boolean,
     onClick: () -> Unit
 ) {
@@ -233,17 +257,30 @@ private fun TabItem(
         label = "tab-scale"
     )
     val bgColor = if (active) NoveluneColors.PrimaryContainer else Color.Transparent
-    val tint = if (active) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextSecondary
+    val tint = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary
 
-    Box(
+    Column(
         modifier = Modifier
-            .size(52.dp, 46.dp)
-            .clip(RoundedCornerShape(100.dp))
-            .background(bgColor)
-            .clickable(onClickLabel = label) { onClick() }
-            .scale(scale),
-        contentAlignment = Alignment.Center
+            .width(56.dp)
+            .scale(scale)
+            .clickable(onClickLabel = label) { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(100.dp))
+                .background(bgColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+        }
+        Text(
+            label,
+            style = NoveluneTypography.labelSmall,
+            color = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary,
+            modifier = Modifier.padding(top = 3.dp)
+        )
     }
 }

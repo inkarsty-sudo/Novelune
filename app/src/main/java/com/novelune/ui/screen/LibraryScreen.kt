@@ -51,7 +51,6 @@ import com.novelune.ui.components.FlatCheckbox
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.illustration.BookCover
-import com.novelune.ui.illustration.OpenBookScene
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.viewmodel.LibraryViewModel
@@ -196,12 +195,14 @@ fun LibraryScreen(
 @Composable
 private fun EmptyLibrary(searchQuery: String) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 60.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 60.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(modifier = Modifier.size(96.dp).background(NoveluneColors.Surface, RoundedCornerShape(100.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(36.dp))
-        }
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.novelune.R.drawable.ic_preview),
+            contentDescription = null,
+            modifier = Modifier.height(240.dp)
+        )
         Spacer(Modifier.height(18.dp))
         Text(if (searchQuery.isBlank()) "Your library is empty" else "No matches", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
         Text(

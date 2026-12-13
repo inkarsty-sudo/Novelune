@@ -121,10 +121,11 @@ fun StatsScreen(
                             val barHeight = size.height * (words.toFloat() / maxWords.toFloat())
                             val x = i * barSlot + (barSlot - barWidth) / 2f
                             val y = size.height - barHeight
-                            drawRect(
-                                color = if (date == com.novelune.domain.helpers.dateKey(java.util.Date())) NoveluneColors.Tertiary else NoveluneColors.Primary,
+                            drawRoundRect(
+                                color = NoveluneColors.Primary,
                                 topLeft = Offset(x, y),
-                                size = Size(barWidth, barHeight)
+                                size = Size(barWidth, barHeight),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
                             )
                         }
                     }
