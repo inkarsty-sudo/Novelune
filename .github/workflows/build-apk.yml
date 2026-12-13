@@ -44,12 +44,15 @@ jobs:
           rc=$?
           echo "GRADLE_EXIT_CODE=$rc"
           if [ "$rc" != "0" ]; then
-            mapfile -t loglines < /tmp/build.log
-            echo "LOG_LINES=${#loglines[@]}"
-            for line in "${loglines[@]: -70}"; do
-              [ -z "$line" ] && continue
-              safe="${line//%/%25}"
-              echo "::error file=.github/workflows/build-apk.yml,line=1::${safe}"
+            total=$(wc -l < /tmp/build.log)
+            echo "::error file=.github/workflows/build-apk.yml,line=1::TOTAL_LINES=$total"
+            head -45 /tmp/build.log | tr -d '\r' | sed 's/%/%25/g; s/\n/%0A/g' | tr -d '\n' > /tmp/head.txt
+            for chunk in $(split -n l/2 /tmp/head.txt /tmp/hh_); do
+              echo "::error file=.github/workflows/build-apk.yml,line=1::HEAD: $(cat $chunk)"
+            done
+            tail -n 40 /tmp/build.log | tr -d '\r' | sed 's/%/%25/g; s/\n/%0A/g' | tr -d '\n' > /tmp/tail.txt
+            for chunk in $(split -n l/2 /tmp/tail.txt /tmp/tt_); do
+              echo "::error file=.github/workflows/build-apk.yml,line=1::TAIL: $(cat $chunk)"
             done
             exit "$rc"
           fi
