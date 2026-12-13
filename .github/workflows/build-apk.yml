@@ -19,39 +19,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Diagnostics
-        run: |
-          set +e
-          echo "::error file=.github/workflows/build-apk.yml,line=1::JAVA_HOME=$JAVA_HOME"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::WHICH_JAVA=$(which java || echo MISSING)"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::JVM=$(java -version 2>&1 | tr '\n' ' ' | tr -d '\r')"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::ANDROID_HOME=${ANDROID_HOME:-unset}"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::MEMORY_MB=$(free -m | awk '/Mem total/ {print $2}')"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::CPU=$(nproc)"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::SDK_DIR=$(ls -d /usr/local/lib/android/sdk 2>/dev/null || echo MISSING)"
-          echo "::error file=.github/workflows/build-apk.yml,line=1::DISK=$(df -h /tmp | tail -1 | awk '{print $4}')"
-          true
-
       - name: Fix gradlew permissions
         run: chmod +x gradlew
 
       - name: Build debug APK
-        shell: bash
-        run: |
-          set +e
-          ./gradlew :app:assembleDebug --console=plain --stacktrace > /tmp/build.log 2>&1
-          rc=$?
-          echo "GRADLE_EXIT_CODE=$rc"
-          if [ "$rc" != "0" ]; then
-            mapfile -t head_errs < <(grep -E "^e: " /tmp/build.log | head -20)
-            mapfile -t tail_errs < <(grep -E "^e: " /tmp/build.log | tail -20)
-            head_msg=$(printf '%s || ' "${head_errs[@]}" | sed 's/ || $//' | sed 's/%/%25/g; s/\r/%0D/g')
-            tail_msg=$(printf '%s || ' "${tail_errs[@]}" | sed 's/ || $//' | sed 's/%/%25/g; s/\r/%0D/g')
-            echo "::error file=.github/workflows/build-apk.yml,line=1::HEAD_ERRORS: $head_msg"
-            echo "::error file=.github/workflows/build-apk.yml,line=1::TAIL_ERRORS: $tail_msg"
-            exit "$rc"
-          fi
+        run: ./gradlew :app:assembleDebug --console=plain --stacktrace
 
       - name: Upload debug APK artifact
         if: success()
