@@ -19,6 +19,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Diagnostics
+        run: |
+          set +e
+          echo "::error file=.github/workflows/build-apk.yml,line=1::JAVA_HOME=$JAVA_HOME"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::WHICH_JAVA=$(which java || echo MISSING)"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::JVM=$(java -version 2>&1 | tr '\n' ' ' | tr -d '\r')"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::ANDROID_HOME=${ANDROID_HOME:-unset}"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::MEMORY_MB=$(free -m | awk '/Mem total/ {print $2}')"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::CPU=$(nproc)"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::SDK_DIR=$(ls -d /usr/local/lib/android/sdk 2>/dev/null || echo MISSING)"
+          echo "::error file=.github/workflows/build-apk.yml,line=1::DISK=$(df -h /tmp | tail -1 | awk '{print $4}')"
+          true
+
       - name: Fix gradlew permissions
         run: chmod +x gradlew
 
@@ -32,7 +46,7 @@ jobs:
           if [ "$rc" != "0" ]; then
             mapfile -t loglines < /tmp/build.log
             echo "LOG_LINES=${#loglines[@]}"
-            for line in "${loglines[@]: -50}"; do
+            for line in "${loglines[@]: -70}"; do
               [ -z "$line" ] && continue
               safe="${line//%/%25}"
               echo "::error file=.github/workflows/build-apk.yml,line=1::${safe}"
