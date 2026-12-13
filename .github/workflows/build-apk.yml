@@ -44,16 +44,11 @@ jobs:
           rc=$?
           echo "GRADLE_EXIT_CODE=$rc"
           if [ "$rc" != "0" ]; then
-            echo "TOTAL_LINES=$(wc -l < /tmp/build.log)"
-            for line in $(grep -iE "What went wrong|Execution failed|Caused by|FAILURE|Exception|error:" /tmp/build.log | head -40); do
-              safe="${line//%/%25}"
-              echo "::error file=.github/workflows/build-apk.yml,line=1::$safe"
-            done
-            echo "::error file=.github/workflows/build-apk.yml,line=1::TAIL --"
-            for line in $(tail -n 25 /tmp/build.log); do
-              safe="${line//%/%25}"
-              echo "::error file=.github/workflows/build-apk.yml,line=1::$safe"
-            done
+            MSG=$(grep -A6 "What went wrong" /tmp/build.log | head -12 | tr '\n' ' ' | tr -d '\r')
+            echo "::error file=.github/workflows/build-apk.yml,line=1::WHAT_WENT_WRONG: $MSG"
+            CAUSED=$(grep -iE "Caused by|FAILED|exception|Error" /tmp/build.log | head -10 | tr '\n' ' ' | tr -d '\r')
+            echo "::error file=.github/workflows/build-apk.yml,line=1::CAUSED: $CAUSED"
+            echo "::error file=.github/workflows/build-apk.yml,line=1::HINT: the build.log lives on the runner; annotations are limited"
             exit "$rc"
           fi
 
