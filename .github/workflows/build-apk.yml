@@ -44,12 +44,12 @@ jobs:
           rc=$?
           echo "GRADLE_EXIT_CODE=$rc"
           if [ "$rc" != "0" ]; then
-            mapfile -t errs < <(grep -E "^e: " /tmp/build.log | head -80)
-            num=${#errs[@]}
-            echo "TOTAL_E_LINES=$num"
-            msg=$(printf '%s || ' "${errs[@]}" | sed 's/ || $//' | sed - 's/%/%25/g')
-            echo "::error file=.github/workflows/build-apk.yml,line=1::E_COUNT=$num"
-            echo "::error file=.github/workflows/build-apk.yml,line=1::ALL_ERRORS: $msg"
+            mapfile -t head_errs < <(grep -E "^e: " /tmp/build.log | head -20)
+            mapfile -t tail_errs < <(grep -E "^e: " /tmp/build.log | tail -20)
+            head_msg=$(printf '%s || ' "${head_errs[@]}" | sed 's/ || $//' | sed 's/%/%25/g; s/\r/%0D/g')
+            tail_msg=$(printf '%s || ' "${tail_errs[@]}" | sed 's/ || $//' | sed 's/%/%25/g; s/\r/%0D/g')
+            echo "::error file=.github/workflows/build-apk.yml,line=1::HEAD_ERRORS: $head_msg"
+            echo "::error file=.github/workflows/build-apk.yml,line=1::TAIL_ERRORS: $tail_msg"
             exit "$rc"
           fi
 
