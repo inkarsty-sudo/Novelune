@@ -204,17 +204,17 @@ fun EditorScreen(
                     onUnderline = { underline = !underline },
                     onCenter = { centerText = !centerText },
                     onUndo = {
-                        if (undoStack.value.isNotEmpty()) {
-                            val prev = undoStack.value.removeLast()
-                            redoStack.value += liveTextState.value
+                        if (undoStack.isNotEmpty()) {
+                            val prev = undoStack.removeLast()
+                            redoStack.add(liveTextState.value)
                             liveTextState.value = prev
                             viewModel.onContentChanged(prev)
                         }
                     },
                     onRedo = {
-                        if (redoStack.value.isNotEmpty()) {
-                            val next = redoStack.value.removeLast()
-                            undoStack.value += liveTextState.value
+                        if (redoStack.isNotEmpty()) {
+                            val next = redoStack.removeLast()
+                            undoStack.add(liveTextState.value)
                             liveTextState.value = next
                             viewModel.onContentChanged(next)
                         }
@@ -413,7 +413,6 @@ private fun InlineBookTitle(title: String, onChange: (String) -> Unit) {
                 text = it
                 onChange(it)
             },
-            onTrailingIconClick = {},
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
@@ -453,7 +452,7 @@ private fun BasicEditor(
     modifier: Modifier,
     onTextChanged: (String) -> Unit
 ) {
-    androidx.compose.foundation.BasicTextField(
+    androidx.compose.foundation.text.BasicTextField(
         value = text,
         onValueChange = onTextChanged,
         modifier = modifier

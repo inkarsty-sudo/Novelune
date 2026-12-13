@@ -36,7 +36,7 @@ fun MorphOrb(
         val path = Path()
         val total = 8 // 4 outer + 4 inner vertices
         for (i in 0 until total) {
-            val angle = (i.toFloat() / total.toFloat()) * 2f * Float.PI - (Float.PI / 2f)
+            val angle = (i.toFloat() / total.toFloat()) * 2f * (Math.PI.toFloat()) - (Math.PI.toFloat() / 2f)
             val isOuter = i % 2 == 0
             val radius = if (isOuter) outer else outer * innerRatio
             val x = cx + kotlin.math.cos(angle) * radius

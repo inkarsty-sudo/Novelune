@@ -28,10 +28,10 @@ import com.novelune.ui.theme.NoveluneColors
 fun sparklePath(centerX: Float, centerY: Float, radius: Float, concavity: Float = 0.14f): Path {
     val path = Path()
     path.moveTo(centerX, centerY - radius)
-    path.quadTo(centerX + radius * concavity, centerY - radius * concavity, centerX + radius, centerY)
-    path.quadTo(centerX + radius * concavity, centerY + radius * concavity, centerX, centerY + radius)
-    path.quadTo(centerX - radius * concavity, centerY + radius * concavity, centerX - radius, centerY)
-    path.quadTo(centerX - radius * concavity, centerY - radius * concavity, centerX, centerY - radius)
+    path.quadraticTo(centerX + radius * concavity, centerY - radius * concavity, centerX + radius, centerY)
+    path.quadraticTo(centerX + radius * concavity, centerY + radius * concavity, centerX, centerY + radius)
+    path.quadraticTo(centerX - radius * concavity, centerY + radius * concavity, centerX - radius, centerY)
+    path.quadraticTo(centerX - radius * concavity, centerY - radius * concavity, centerX, centerY - radius)
     path.close()
     return path
 }

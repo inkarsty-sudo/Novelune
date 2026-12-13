@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.rotate
 import com.novelune.ui.theme.NoveluneColors
 import androidx.compose.ui.draw.rotate
 
@@ -84,7 +85,7 @@ fun FlyingPapersScene(
 }
 
 private fun DrawScope.drawPaperAt(center: Offset, width: Float, height: Float, rotationDeg: Float, color: androidx.compose.ui.graphics.Color) {
-    val canvas = this.canvas
+    val canvas = this.drawContext.canvas
     canvas.save()
     canvas.rotate(rotationDeg, center.x, center.y)
     drawRoundRect(

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
@@ -224,9 +226,9 @@ private fun ChapterRow(
                 state = draggableState,
                 orientation = Orientation.Vertical,
                 enabled = !isEditing,
-                onDragStopped = { -> onDragEnd(dragOffset) }
+                onDragStopped = { _ -> onDragEnd(dragOffset) }
             )
-            .offset { IntOffset(0, if (isDragging) dragOffset.roundToInt() else 0) }
+            .offset { IntOffset(0, if (isDragging) kotlin.math.round(dragOffset).toInt() else 0) }
             .then(if (isDragging) Modifier.scale(1.02f) else Modifier)
     ) {
         AppCard(
@@ -241,7 +243,11 @@ private fun ChapterRow(
                             OutlinedTextField(
                                 value = editingTitle,
                                 onValueChange = onTitleChange,
-                                onTrailingIconClick = onFinishEdit,
+                                trailingIcon = {
+                                    IconButton(onClick = onFinishEdit) {
+                                        Icon(Icons.Rounded.Check, contentDescription = "Done", tint = NoveluneColors.Primary)
+                                    }
+                                },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = OutlinedTextFieldDefaults.colors(

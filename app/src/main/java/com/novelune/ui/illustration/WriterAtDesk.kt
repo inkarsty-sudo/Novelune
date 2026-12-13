@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.rotate
 import com.novelune.ui.theme.NoveluneColors
 import androidx.compose.ui.draw.rotate
 
@@ -130,7 +131,7 @@ private fun DrawScope.drawSparkleAt(center: Offset, radius: Float, color: Color,
 }
 
 private fun DrawScope.drawPaperAt(center: Offset, width: Float, height: Float, rotationDeg: Float, color: Color) {
-    val canvas = this.canvas
+    val canvas = this.drawContext.canvas
     canvas.save()
     canvas.rotate(rotationDeg, center.x, center.y)
     drawRoundRect(

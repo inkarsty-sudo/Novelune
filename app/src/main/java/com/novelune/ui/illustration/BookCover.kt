@@ -53,12 +53,12 @@ fun BookCover(
         )
 
         when (motif) {
-            CoverMotif.MoonCastle -> drawMoonCastle(u, w, h, rng, moonPhase, bright, mid, soft, darkBg)
-            CoverMotif.CabinForest -> drawCabinForest(u, w, h, rng, bright, mid, soft, darkBg)
-            CoverMotif.Lighthouse -> drawLighthouse(u, w, h, rng, soft, mid, darkBg)
-            CoverMotif.Rocket -> drawRocket(u, w, h, rng, bright, mid, soft)
-            CoverMotif.Heart -> drawHeartCover(u, w, h, rng, bright, mid, soft)
-            CoverMotif.DarkTree -> drawDarkTree(u, w, h, rng, soft, mid, darkBg)
+            CoverMotif.MoonCastle -> drawMoonCastle(::u, w, h, rng, moonPhase, bright, mid, soft, darkBg)
+            CoverMotif.CabinForest -> drawCabinForest(::u, w, h, rng, bright, mid, soft, darkBg)
+            CoverMotif.Lighthouse -> drawLighthouse(::u, w, h, rng, soft, mid, darkBg)
+            CoverMotif.Rocket -> drawRocket(::u, w, h, rng, bright, mid, soft)
+            CoverMotif.Heart -> drawHeartCover(::u, w, h, rng, bright, mid, soft)
+            CoverMotif.DarkTree -> drawDarkTree(::u, w, h, rng, soft, mid, darkBg)
         }
 
         // consistent bottom border strip (flat)

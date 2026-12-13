@@ -108,6 +108,9 @@ private fun WelcomeStep(
         currentLang.value = lang
         kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { repository.prefs.setLanguage(lang) }
     }
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
     Row(
         modifier = Modifier.padding(top = 56.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -155,7 +158,8 @@ private fun WelcomeStep(
         height = 56.dp,
         leadingIcon = { Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.OnPrimary) }
     )
-    Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(32.dp))
+    }
 }
 
 @Composable
