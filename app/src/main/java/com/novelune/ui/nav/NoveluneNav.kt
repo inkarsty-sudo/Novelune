@@ -89,7 +89,7 @@ fun NoveluneNav(container: AppContainer) {
 
     if (onboardingDone == null) {
         // prefs still loading — render a blank background rather than race the route
-        Column(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background))
+        Column(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) { }
         return
     }
 
@@ -230,7 +230,7 @@ private fun TabItem(
     val scale by animateFloatAsState(
         if (active) 1.06f else 0.97f,
         spring(dampingRatio = 0.55f, stiffness = 400f),
-        "tab-scale"
+        label = "tab-scale"
     )
     val bgColor = if (active) NoveluneColors.PrimaryContainer else Color.Transparent
     val tint = if (active) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextSecondary
