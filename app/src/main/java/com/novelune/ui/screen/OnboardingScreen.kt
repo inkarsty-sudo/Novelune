@@ -21,15 +21,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.animation.core.AnimatedVisibility
-import androidx.compose.animation.core.fadeIn
-import androidx.compose.animation.core.fadeOut
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -45,7 +45,6 @@ import com.novelune.ui.theme.NoveluneTypography
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.foundation.layout.weight
 
 /**
  * Onboarding — two steps:
@@ -198,7 +197,7 @@ private fun PenNameStep(
             },
             singleLine = true,
             shape = RoundedCornerShape(100.dp),
-            colors = TextFieldDefaults.colors(
+            colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NoveluneColors.Primary,
                 unfocusedBorderColor = NoveluneColors.Outline,
                 focusedContainerColor = NoveluneColors.Surface,

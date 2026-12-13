@@ -7,17 +7,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberInfiniteTransition
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.drawLine
-import androidx.compose.ui.graphics.drawscope.drawCircle
-import androidx.compose.ui.graphics.drawscope.drawPath
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
 import com.novelune.ui.theme.NoveluneColors
 import androidx.compose.ui.draw.rotate
 
@@ -59,9 +55,9 @@ fun WriterAtDesk(
         val inkBright = NoveluneColors.IllTeal5
 
         // ---- Moon (upper right)
-        drawCircle(ink, u(285f, 52f), radius = 34f * sx)
-        drawCircle(inkMid, u(276f, 44f), radius = 8f * sx)
-        drawCircle(inkMid, u(300f, 61f), radius = 5f * sx)
+        drawCircle(ink, radius = 34f * sx, center = u(285f, 52f))
+        drawCircle(inkMid, radius = 8f * sx, center = u(276f, 44f))
+        drawCircle(inkMid, radius = 5f * sx, center = u(300f, 61f))
 
         // ---- Sparkles
         drawSparkleAt(u(52f, 40f), 7f * sx, inkBright, 0.9f)
@@ -70,7 +66,7 @@ fun WriterAtDesk(
         drawSparkleAt(u(318f, 92f), 5f * sx, inkBright, 0.8f)
 
         // ---- Writer (head + body)
-        drawCircle(inkBright, u(178f, 126f), radius = 13f * sx)
+        drawCircle(inkBright, radius = 13f * sx, center = u(178f, 126f))
         drawRoundRect(
             color = ink,
             topLeft = u(154f, 144f),

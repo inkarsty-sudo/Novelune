@@ -44,9 +44,9 @@ class EditorViewModel(
     private val pendingContent = MutableStateFlow("")
 
     /** Debounced autosave flag; true briefly after a successful save. */
+    private val savedFlashState = MutableStateFlow(false)
     val savedFlash: StateFlow<Boolean> = savedFlashState
 
-    private val savedFlashState = MutableStateFlow(false)
     private var saveJob: Job? = null
     private var flashJob: Job? = null
 

@@ -7,15 +7,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberInfiniteTransition
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.drawscope.drawCircle
-import androidx.compose.ui.graphics.drawscope.drawLine
-import androidx.compose.ui.graphics.drawscope.drawPath
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
 import com.novelune.ui.theme.NoveluneColors
 
 /**
@@ -105,7 +101,7 @@ fun OpenBookScene(
         drawLine(dark, u(139f, 90f), u(139f, 146f), strokeWidth = 3f * sx, cap = androidx.compose.ui.graphics.StrokeCap.Round)
 
         // flat moon accent
-        drawCircle(ink, u(240f, 46f), radius = 12f * sx)
-        drawCircle(dark, u(234f, 40f), radius = 8f * sx)
+        drawCircle(ink, radius = 12f * sx, center = u(240f, 46f))
+        drawCircle(dark, radius = 8f * sx, center = u(234f, 40f))
     }
 }

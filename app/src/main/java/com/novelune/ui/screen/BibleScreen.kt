@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -218,7 +217,7 @@ fun BibleScreen(
                             placeholder = { Text("Free notes for this book…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
                             maxLines = 6,
                             shape = RoundedCornerShape(16.dp),
-                            colors = TextFieldDefaults.colors(
+                            colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = NoveluneColors.Primary,
                                 unfocusedBorderColor = NoveluneColors.Outline,
                                 focusedContainerColor = NoveluneColors.SurfaceContainer,
@@ -263,7 +262,7 @@ private fun EditableField(label: String, value: String, onValueChange: (String) 
         placeholder = { Text(label, style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
         minLines = minLines,
         shape = RoundedCornerShape(12.dp),
-        colors = TextFieldDefaults.colors(
+        colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NoveluneColors.Primary,
             unfocusedBorderColor = NoveluneColors.Outline,
             focusedContainerColor = NoveluneColors.Surface,

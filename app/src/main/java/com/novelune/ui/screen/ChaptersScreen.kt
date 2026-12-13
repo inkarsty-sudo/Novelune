@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,7 +68,6 @@ import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.EditorViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.weight
 
 /** Chapters list — add/rename/delete/reorder chapters for a book. */
 @Composable
@@ -245,7 +244,7 @@ private fun ChapterRow(
                                 onTrailingIconClick = onFinishEdit,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = TextFieldDefaults.colors(
+                                colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = NoveluneColors.Primary,
                                     unfocusedBorderColor = NoveluneColors.Outline,
                                     focusedContainerColor = NoveluneColors.Surface,

@@ -20,7 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,7 +45,6 @@ import com.novelune.ui.theme.NoveluneTypography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.weight
 
 /** New book creation — title + genre, live cover preview, then Create. */
 @Composable
@@ -89,7 +88,7 @@ fun NewBookScreen(
             placeholder = { Text("Untitled story", style = NoveluneTypography.titleMedium, color = NoveluneColors.TextDim) },
             singleLine = true,
             shape = RoundedCornerShape(18.dp),
-            colors = TextFieldDefaults.colors(
+            colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NoveluneColors.Primary,
                 unfocusedBorderColor = NoveluneColors.Outline,
                 focusedContainerColor = NoveluneColors.Surface,
@@ -123,11 +122,12 @@ fun NewBookScreen(
             modifier = Modifier.fillMaxWidth(),
             background = NoveluneColors.Primary,
             onClick = {
-                if (creating || title.isBlank()) return
-                creating = true
-                coroutineScope.launch {
-                    val id = repository.addBook(title.trim(), genre, penName.ifBlank { "Writer" })
-                    onCreated(id)
+                if (!creating && title.isNotBlank()) {
+                    creating = true
+                    coroutineScope.launch {
+                        val id = repository.addBook(title.trim(), genre, penName.ifBlank { "Writer" })
+                        onCreated(id)
+                    }
                 }
             }
         ) {

@@ -7,16 +7,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberInfiniteTransition
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
-import androidx.compose.ui.graphics.drawscope.drawLine
-import androidx.compose.ui.graphics.drawscope.drawCircle
-import androidx.compose.ui.graphics.drawscope.drawPath
 import com.novelune.ui.theme.NoveluneColors
 import androidx.compose.ui.draw.rotate
 
@@ -57,8 +53,8 @@ fun FlyingPapersScene(
         val dark = NoveluneColors.IllMid
 
         // a small moon, upper left
-        drawCircle(ink, u(46f, 40f), radius = 16f * sx)
-        drawCircle(dark, u(40f, 33f), radius = 11f * sx)
+        drawCircle(ink, radius = 16f * sx, center = u(46f, 40f))
+        drawCircle(dark, radius = 11f * sx, center = u(40f, 33f))
 
         // Desk at the bottom
         drawRoundRect(inkLow, u(24f, 158f), Size(272f * sx, 12f * sx), CornerRadius(6f * sx))

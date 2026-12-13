@@ -61,7 +61,6 @@ import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.HomeViewModel
 import java.util.Calendar
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.verticalScroll
 
 /** Home — greeting, shelf, create, daily goal, recent chapters. */

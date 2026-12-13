@@ -9,11 +9,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.drawCircle
-import androidx.compose.ui.graphics.drawscope.drawPath
-import androidx.compose.ui.graphics.drawscope.drawRect
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
-import androidx.compose.ui.graphics.drawscope.drawLine
 import androidx.compose.ui.graphics.StrokeCap
 import com.novelune.domain.model.CoverMotif
 import com.novelune.ui.theme.NoveluneColors
@@ -85,8 +80,8 @@ private fun DrawScope.drawMoonCastle(
 ) {
     val moonCenter = u(0.68f, 0.26f)
     val moonR = w * 0.2f
-    drawCircle(bright, moonCenter, moonR)
-    drawCircle(dark, Offset(moonCenter.x - moonR * 0.38f, moonCenter.y - moonR * 0.22f), moonR * 0.72f)
+    drawCircle(bright, radius = moonR, center = moonCenter)
+    drawCircle(dark, radius = moonR * 0.72f, center = Offset(moonCenter.x - moonR * 0.38f, moonCenter.y - moonR * 0.22f))
 
     // tiny stars
     repeatStars(rng, w, h)
@@ -123,8 +118,8 @@ private fun DrawScope.drawCabinForest(
 ) {
     val moonCenter = u(0.7f, 0.22f)
     val moonR = w * 0.17f
-    drawCircle(bright, moonCenter, moonR)
-    drawCircle(dark, Offset(moonCenter.x - moonR * 0.36f, moonCenter.y - moonR * 0.2f), moonR * 0.72f)
+    drawCircle(bright, radius = moonR, center = moonCenter)
+    drawCircle(dark, radius = moonR * 0.72f, center = Offset(moonCenter.x - moonR * 0.36f, moonCenter.y - moonR * 0.2f))
     repeatStars(rng, w, h)
 
     // pine trees (two sides)
@@ -163,7 +158,7 @@ private fun DrawScope.drawLighthouse(
 ) {
     val cx = w * 0.5f
     // moon
-    drawCircle(soft, u(0.72f, 0.24f), w * 0.13f)
+    drawCircle(soft, radius = w * 0.13f, center = u(0.72f, 0.24f))
 
     // waves
     drawWaveLine(0f, h * 0.78f, w, mid)
@@ -184,7 +179,7 @@ private fun DrawScope.drawLighthouse(
     drawRect(mid, Offset(cx - w * 0.075f, h * 0.3f), Size(w * 0.15f, h * 0.06f))
     drawRect(soft, Offset(cx - w * 0.02f, h * 0.26f), Size(w * 0.04f, h * 0.04f))
     // lamp glow (flat circle)
-    drawCircle(soft, Offset(cx, h * 0.29f), w * 0.035f)
+    drawCircle(soft, radius = w * 0.035f, center = Offset(cx, h * 0.29f))
     // door
     drawRoundRect(dark, Offset(cx - w * 0.032f, h * 0.62f), Size(w * 0.064f, h * 0.1f), CornerRadius(4f))
     // bands
@@ -210,8 +205,8 @@ private fun DrawScope.drawRocket(
     rng: Random, bright: Color, mid: Color, soft: Color
 ) {
     // planet + ring
-    drawCircle(mid, u(0.78f, 0.32f), w * 0.2f)
-    drawCircle(soft, u(0.72f, 0.27f), w * 0.07f)
+    drawCircle(mid, radius = w * 0.2f, center = u(0.78f, 0.32f))
+    drawCircle(soft, radius = w * 0.07f, center = u(0.72f, 0.27f))
     drawPath(
         Path().apply {
             moveTo(w * 0.45f, h * 0.46f)
@@ -224,7 +219,7 @@ private fun DrawScope.drawRocket(
     // rocket
     val rx = w * 0.32f
     val ry = h * 0.62f
-    drawCircle(bright, Offset(rx, ry - h * 0.14f), w * 0.05f)
+    drawCircle(bright, radius = w * 0.05f, center = Offset(rx, ry - h * 0.14f))
     drawPath(
         Path().apply {
             moveTo(rx - w * 0.085f, ry + h * 0.1f)
@@ -251,7 +246,7 @@ private fun DrawScope.drawRocket(
         close()
     }, color = mid)
     // window
-    drawCircle(soft, Offset(rx, ry - h * 0.06f), w * 0.028f)
+    drawCircle(soft, radius = w * 0.028f, center = Offset(rx, ry - h * 0.06f))
 
     // stars
     repeatStars(rng, w, h)
@@ -265,15 +260,15 @@ private fun DrawScope.drawHeartCover(
     repeatStars(rng, w, h)
 
     // small moon
-    drawCircle(bright, u(0.22f, 0.28f), w * 0.11f)
-    drawCircle(soft, u(0.18f, 0.24f), w * 0.04f)
+    drawCircle(bright, radius = w * 0.11f, center = u(0.22f, 0.28f))
+    drawCircle(soft, radius = w * 0.04f, center = u(0.18f, 0.24f))
 
     // heart — flat two-circle + triangle
     val cx = w * 0.56f
     val cy = h * 0.42f
     val scale = w * 0.30f
-    drawCircle(bright, Offset(cx - scale * 0.42f, cy - scale * 0.22f), scale * 0.48f)
-    drawCircle(bright, Offset(cx + scale * 0.42f, cy - scale * 0.22f), scale * 0.48f)
+    drawCircle(bright, radius = scale * 0.48f, center = Offset(cx - scale * 0.42f, cy - scale * 0.22f))
+    drawCircle(bright, radius = scale * 0.48f, center = Offset(cx + scale * 0.42f, cy - scale * 0.22f))
     drawPath(
         Path().apply {
             moveTo(cx - scale * 0.82f, cy + scale * 0.02f)
@@ -283,7 +278,7 @@ private fun DrawScope.drawHeartCover(
         color = bright
     )
     // shine
-    drawCircle(soft, Offset(cx - scale * 0.3f, cy - scale * 0.32f), scale * 0.14f)
+    drawCircle(soft, radius = scale * 0.14f, center = Offset(cx - scale * 0.3f, cy - scale * 0.32f))
 }
 
 private fun DrawScope.drawDarkTree(
@@ -294,8 +289,8 @@ private fun DrawScope.drawDarkTree(
     repeatStars(rng, w, h)
 
     // crescent moon
-    drawCircle(soft, u(0.72f, 0.28f), w * 0.18f)
-    drawCircle(dark, u(0.66f, 0.23f), w * 0.14f)
+    drawCircle(soft, radius = w * 0.18f, center = u(0.72f, 0.28f))
+    drawCircle(dark, radius = w * 0.14f, center = u(0.66f, 0.23f))
 
     // bare tree silhouette
     val baseX = w * 0.34f
@@ -337,7 +332,7 @@ private fun DrawScope.drawWaveLine(x0: Float, y: Float, width: Float, color: Col
     for (i in 0..points) {
         val t = i.toFloat() / points.toFloat()
         val x = x0 + t * width
-        val yy = y + kotlin.math.sin(Math.toDouble(t * Math.PI * 4)).toFloat() * 4f
+        val yy = y + kotlin.math.sin((t * Math.PI * 4).toDouble()).toFloat() * 4f
         path.lineTo(x, yy)
     }
     drawPath(

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberInfiniteTransition
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -19,9 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
-import androidx.compose.ui.graphics.drawscope.drawPath
-import androidx.compose.ui.graphics.drawscope.drawCircle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.illustration.reducedMotionEnabled
@@ -129,13 +126,13 @@ fun SparkleLoader(
                 c.x + Math.cos(rad).toFloat() * radius,
                 c.y + Math.sin(rad).toFloat() * radius
             )
-            val twinkle = if (reduceMotion) 1f else (0.55f + 0.45f * kotlin.math.sin(Math.toDouble(spin * Math.PI * 2 + i * 1.35f)).toFloat())
+            val twinkle = if (reduceMotion) 1f else (0.55f + 0.45f * kotlin.math.sin(spin * Math.PI * 2 + i * 1.35f).toFloat())
             drawPath(
                 path = sparklePath(center.x, center.y, w * 0.09f * twinkle),
                 color = color.copy(alpha = 0.5f + 0.5f * twinkle)
             )
         }
-        drawCircle(color = color, radius = w * 0.06f * (if (reduceMotion) 1f else 0.7f + 0.3f * kotlin.math.sin(Math.toDouble(spin * Math.PI * 2)).toFloat()), center = c)
+        drawCircle(color = color, radius = w * 0.06f * (if (reduceMotion) 1f else 0.7f + 0.3f * kotlin.math.sin(spin * Math.PI * 2).toFloat()), center = c)
     }
 }
 
@@ -178,8 +175,8 @@ fun ConfettiBurst(
             if (localT <= 0f) return@forEach
             val eased = 1f - (1f - localT) * (1f - localT)
             val radius = p.distance * eased * (w.coerceAtMost(h) / 90f)
-            val x = c.x + Math.cos(p.angle) * radius
-            val y = c.y + Math.sin(p.angle) * radius * 0.62f - (1f - localT) * 18f * (w / 200f)
+            val x = c.x + kotlin.math.cos(p.angle) * radius
+            val y = c.y + kotlin.math.sin(p.angle) * radius * 0.62f - (1f - localT) * 18f * (w / 200f)
             val alpha = (1f - localT).coerceAtLeast(0.12f)
             drawPath(
                 sparklePath(x, y, p.size * (1f - localT * 0.55f)),

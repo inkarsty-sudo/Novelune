@@ -8,7 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberInfiniteTransition
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -57,7 +57,7 @@ fun WavyDivider(
         for (i in 0..points) {
             val x = (i.toFloat() / points.toFloat()) * w
             val t = (i.toFloat() / points.toFloat()) * periods * 2f * Math.PI.toFloat() + effectivePhase * 2f * Math.PI.toFloat()
-            val y = midY + (kotlin.math.sin(Math.toDouble(t)) * wave).toFloat()
+            val y = midY + kotlin.math.sin(t) * wave
             path.lineTo(x, y)
         }
         drawPath(
