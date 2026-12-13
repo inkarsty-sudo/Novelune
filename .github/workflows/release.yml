@@ -30,7 +30,7 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --console=plain --stacktrace
 
-      - name: Create release and attach debug APK
+      - name: Create release and attach debug APK (or replace it)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -38,11 +38,17 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             tag="${{ inputs.tag }}"
           fi
-          gh release create "$tag" \
-            app/build/outputs/apk/debug/app-debug.apk \
-            --title "$tag" \
-            --notes "Novelune $tag — fully offline novel-writing Android app.
+          notes="Novelune $tag — fully offline novel-writing Android app.
 
           Fully offline: no accounts, no network, no backend.
 
           Debug APK (debug-signed) — install with unknown-sources enabled. No keystore is committed."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists — replacing the app-debug.apk asset"
+            gh release upload "$tag" app/build/outputs/apk/debug/app-debug.apk --clobber
+          else
+            gh release create "$tag" \
+              app/build/outputs/apk/debug/app-debug.apk \
+              --title "$tag" \
+              --notes "$notes"
+          fi
