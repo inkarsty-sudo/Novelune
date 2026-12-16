@@ -235,6 +235,7 @@ fun NewBookScreen(
                 initialText = coverText,
                 initialTextColor = coverTextColor,
                 onSave = { kind, imagePath, color, effect, text, textColor ->
+                    val oldImagePath = coverImagePath
                     coverKind = kind
                     coverImagePath = imagePath
                     coverColor = color
@@ -242,6 +243,9 @@ fun NewBookScreen(
                     coverText = text
                     coverTextColor = textColor
                     showCoverDialog = false
+                    if (oldImagePath != null && oldImagePath != imagePath) {
+                        java.io.File(oldImagePath).delete()
+                    }
                 },
                 onClose = { showCoverDialog = false }
             )
