@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.Image
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,10 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.novelune.R
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.friendlyDate
 import com.novelune.domain.helpers.greetingFor
@@ -53,6 +50,7 @@ import com.novelune.ui.components.ConfettiBurst
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.illustration.BookCover
+import com.novelune.ui.illustration.HomeHeroScene
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.viewmodel.AppViewModelFactory
@@ -160,13 +158,10 @@ fun HomeScreen(
                 )
             }
 
-            // hero illustration (directly on background)
-            Image(
-                painter = painterResource(R.drawable.ic_home_hero),
-                contentDescription = null,
+            // hero illustration — hand-crafted scene drawn with shapes
+            HomeHeroScene(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
                     .padding(top = 8.dp, bottom = 6.dp)
             )
 

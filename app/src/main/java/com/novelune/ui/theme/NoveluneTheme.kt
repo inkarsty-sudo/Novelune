@@ -50,6 +50,11 @@ object NoveluneColors {
     val IllTeal5 = Color(0xFFE0FAFA)
     val IllDark = Color(0xFF0B1A22)
     val IllMid = Color(0xFF123642)
+
+    // Warm accents for the hand-crafted hero scene (midnight desk)
+    val Cream = Color(0xFFF5E3C8)
+    val Coral = Color(0xFFE8907A)
+    val WarmGlow = Color(0xFFF0C877)
 }
 
 /** Shape language: cards 24–28dp, buttons pill, sheets 32dp. */
