@@ -4,26 +4,26 @@ A fully offline Android app for novel-writing. Plan, write and keep your world c
 
 **New moon, new story.**
 
-Novelune is a Material 3 Expressive-style showcase: playful shape morphs, springy motion,
-wavy progress indicators, and hand-crafted flat vector illustration. Midnight-desk mood,
-teal ink, sparkles, quills and flying papers.
+Novelune is a Material 3-inspired, dark-first showcase: springy motion,
+playful shapes, and a calm midnight-desk mood with teal ink.
 
 ## Features
 
-- **Onboarding** — Welcome screen with language chips and an inline pen-name step.
-- **Home** — Greeting, hero bookshelf illustration, daily word goal (wavy progress bar),
-  recent chapters, quick-create card.
+- **Onboarding** — Welcome screen with a beta chip, an inline pen-name step, and a wavy
+  divider.
+- **Home** — Greeting, hero illustration, daily word goal (linear progress), quick-create
+  card, horizontal books row, recent chapters.
 - **Editor** — Inline-editable title, genre dropdown chip, distraction-free serif editor
-  (Literata), debounced autosave, Save → check pill morph, floating formatting toolbar,
-  word-count pill, Chapters & Preview pills, full-bleed focus mode.
+  (Literata), debounced autosave, Save pill, formatting toolbar, word-count pill, Chapters
+  & Preview pills, New chapter, reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
 - **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
-  Elements — collapsible, with an inline detail editor and a 0/1000 notes card, plus a
-  full reader-style view.
-- **Library** — 2-column cover grid, search, sort, long-press multi-select with morphing
-  flat checkboxes and bulk delete.
-- **Stats** — 7/30-day daily words bar chart, streak sparkle counter, per-book totals.
-- **Settings** — Pen name, daily goal stepper, language, export to Markdown (SAF), about card.
+  Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
+  plus a full reader-style view.
+- **Library** — 2-column cover grid, search, sort, long-press multi-select with flat
+  checkboxes and bulk delete.
+- **Stats** — 7/30-day daily words bar chart (7/30 toggle), streak counter, per-book totals.
+- **Settings** — Pen name, daily goal stepper, export to Markdown per book (SAF), about card.
 
 ## Tech
 
@@ -35,7 +35,8 @@ persistence) · DataStore (preferences) · Coroutines + Flow · ViewModel · Wor
 - Dark palette: `#0B1A22` background, `#14303A` surface container, `#58DAD9` primary
 - Typography: Fredoka (SemiBold) display · Nunito (SemiBold) body · Literata (serif) editor
 - Shape system: cards 24–28dp radius, pill buttons, sheets 32dp top radius
-- All illustration is hand-crafted flat Canvas / Path vector — never photos/bitmaps
+- Hero illustrations are flat-style raster art tuned to the dark palette; covers are
+  drawn in code from the book's genre motif + seed
 
 ## Running
 
@@ -93,14 +94,14 @@ See the in-repo README above; the full walkthrough lives in the repo root at
 entries and ten days of word counts) so no screen is ever empty.
 
 - [ ] Onboarding — Welcome step → Pen-name step (skip and continue both work)
-- [ ] Home — greeting by pen name, hero bookshelf, create card, goal strip, books, chapters
+- [ ] Home — greeting by pen name, hero illustration, create card, goal strip, books, chapters
 - [ ] Editor — title edit, autosave flash pill, formatting toolbar, focus mode,
       chapters sheet, preview reader, word-count pill
 - [ ] Chapters — add / rename / delete / reorder / status chips
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete
 - [ ] Stats — chart window toggle, streak, per-book totals
-- [ ] Settings — pen name, daily goal stepper, language, Markdown export (SAF)
+- [ ] Settings — pen name, daily goal stepper, Markdown export (SAF, per book)
 
 ## Licenses
 

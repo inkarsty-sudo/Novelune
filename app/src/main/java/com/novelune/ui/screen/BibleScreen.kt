@@ -34,10 +34,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,14 +93,17 @@ fun BibleScreen(
         factory = androidx.compose.runtime.remember(repository, bookId) { AppViewModelFactory(repository, bookId) }
     )
     val entries by viewModel.entries.collectAsState()
-
     val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
     var showReader by remember { mutableStateOf(false) }
     var editingEntryId by remember { mutableStateOf<Long?>(null) }
     var editTitle by remember { mutableStateOf("") }
     var editSummary by remember { mutableStateOf("") }
     var editNotes by remember { mutableStateOf("") }
     var notesText by remember { mutableStateOf("") }
+    LaunchedEffect(bookId) {
+        notesText = repository.prefs.bibleNotes(bookId).first()
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)
@@ -222,7 +228,10 @@ fun BibleScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         OutlinedTextField(
                             value = notesText,
-                            onValueChange = { if (it.length <= 1000) notesText = it },
+                            onValueChange = { if (it.length <= 1000) {
+                                notesText = it
+                                scope.launch { repository.prefs.setBibleNotes(bookId, it) }
+                            } },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text("Free notes for this book…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
                             maxLines = 6,

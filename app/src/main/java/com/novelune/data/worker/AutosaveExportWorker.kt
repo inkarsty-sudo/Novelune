@@ -12,9 +12,8 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Periodic auto-export: writes a Markdown snapshot of the most recently opened
- * book into the app's private files directory, once a day. This is a tiny
- * proof-of-concept for WorkManager-backed persistence.
+ * Periodic auto-export: overwrites a single Markdown snapshot of the most recently
+ * opened book into the app's private files directory, once a day.
  */
 class AutosaveExportWorker(
     context: Context,
@@ -30,7 +29,7 @@ class AutosaveExportWorker(
             if (md.isBlank()) return Result.success()
             val dir = File(applicationContext.filesDir, "exports")
             dir.mkdirs()
-            File(dir, "novelune-export-${System.currentTimeMillis()}.md").writeText(md)
+            File(dir, "novelune-export.md").writeText(md)
             return Result.success()
         } catch (e: Exception) {
             return Result.retry()

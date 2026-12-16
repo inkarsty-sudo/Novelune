@@ -61,7 +61,7 @@ class LibraryViewModel(private val repository: NoveluneRepository) : ViewModel()
     fun undo() { clearSelection() }
 }
 
-/** Settings screen state: pen name, daily goal, language, export. */
+/** Settings screen state: pen name, daily goal, export. */
 class SettingsViewModel(private val repository: NoveluneRepository) : ViewModel() {
 
     val penName: StateFlow<String> = repository.prefs.penName.stateIn(
@@ -72,10 +72,6 @@ class SettingsViewModel(private val repository: NoveluneRepository) : ViewModel(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), 500
     )
 
-    val language: StateFlow<String> = repository.prefs.language.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), "en"
-    )
-
     fun setPenName(name: String) {
         viewModelScope.launch { repository.prefs.setPenName(name) }
     }
@@ -84,14 +80,10 @@ class SettingsViewModel(private val repository: NoveluneRepository) : ViewModel(
         viewModelScope.launch { repository.prefs.setDailyGoal(goal) }
     }
 
-    fun setLanguage(lang: String) {
-        viewModelScope.launch { repository.prefs.setLanguage(lang) }
-    }
-
     suspend fun exportMarkdown(bookId: Long): String = repository.exportBookMarkdown(bookId)
 }
 
-/** Onboarding screen state: pen name + language chips. */
+/** Onboarding screen state: pen name. */
 class OnboardingViewModel(private val repository: NoveluneRepository) : ViewModel() {
 
     val penName: StateFlow<String> = repository.prefs.penName.stateIn(
@@ -102,16 +94,8 @@ class OnboardingViewModel(private val repository: NoveluneRepository) : ViewMode
         viewModelScope, SharingStarted.WhileSubscribed(5_000), false
     )
 
-    val language: StateFlow<String> = repository.prefs.language.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), "en"
-    )
-
     fun savePenName(name: String) {
         viewModelScope.launch { repository.prefs.setPenName(name) }
-    }
-
-    fun setLanguage(language: String) {
-        viewModelScope.launch { repository.prefs.setLanguage(language) }
     }
 
     fun finish(done: Boolean) {

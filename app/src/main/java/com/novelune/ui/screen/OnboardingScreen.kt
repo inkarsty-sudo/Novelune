@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,7 +48,7 @@ import androidx.compose.runtime.setValue
 
 /**
  * Onboarding — two steps:
- * 1) Welcome (beta + language chips, writer illustration, wavy divider, CTA)
+ * 1) Welcome (beta chip, writer illustration, wavy divider, CTA)
  * 2) Pen name (pill field, Skip, circular next)
  */
 @Composable
@@ -93,11 +92,6 @@ private fun WelcomeStep(
     repository: NoveluneRepository,
     onContinue: () -> Unit
 ) {
-    val currentLang = remember { mutableStateOf("en") }
-    val onLanguage: (String) -> Unit = { lang ->
-        currentLang.value = lang
-        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { repository.prefs.setLanguage(lang) }
-    }
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -107,8 +101,6 @@ private fun WelcomeStep(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PillChip("Beta", onClick = null, selected = true)
-            PillChip("EN", onClick = { onLanguage("en") }, selected = currentLang.value == "en")
-            PillChip("FR", onClick = { onLanguage("fr") }, selected = currentLang.value == "fr")
         }
 
         Text(

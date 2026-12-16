@@ -22,8 +22,6 @@ class DataStorePrefs(private val context: Context) {
         private val DAILY_GOAL = intPreferencesKey("daily_goal")
         private val LAST_OPENED_BOOK = longPreferencesKey("last_opened_book")
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
-        private val LANGUAGE = stringPreferencesKey("language")
-
         const val DEFAULT_DAILY_GOAL = 500
     }
 
@@ -33,7 +31,14 @@ class DataStorePrefs(private val context: Context) {
     val dailyGoal: Flow<Int> = prefs.data.map { it[DAILY_GOAL] ?: DEFAULT_DAILY_GOAL }
     val lastOpenedBookId: Flow<Long?> = prefs.data.map { it[LAST_OPENED_BOOK] }
     val onboardingDone: Flow<Boolean> = prefs.data.map { it[ONBOARDING_DONE] ?: false }
-    val language: Flow<String> = prefs.data.map { it[LANGUAGE] ?: "en" }
+    // ---------- per-book Bible notes (plain-text, one key per book) ----------
+    private fun notesKey(bookId: Long) = stringPreferencesKey("bible_notes_$bookId")
+
+    fun bibleNotes(bookId: Long): Flow<String> = prefs.data.map { it[notesKey(bookId)] ?: "" }
+
+    suspend fun setBibleNotes(bookId: Long, notes: String) {
+        prefs.edit { it[notesKey(bookId)] = notes }
+    }
 
     suspend fun setPenName(name: String) {
         prefs.edit { it[PEN_NAME] = name.trim() }
@@ -49,12 +54,6 @@ class DataStorePrefs(private val context: Context) {
 
     suspend fun setOnboardingDone(done: Boolean) {
         prefs.edit { it[ONBOARDING_DONE] = done }
-    }
-
-    suspend fun setLanguage(lang: String) {
-        if (lang in setOf("en", "fr")) {
-            prefs.edit { it[LANGUAGE] = lang }
-        }
     }
 
     suspend fun getPenName(): String = penName.first()

@@ -334,10 +334,11 @@ fun EditorScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 PillButton(
-                    text = "Continue writing",
-                    onClick = { /* stay in editor */ },
+                    text = "New chapter",
+                    onClick = { viewModel.addChapter() },
                     height = 48.dp,
-                    modifier = Modifier.width(150.dp)
+                    modifier = Modifier.width(150.dp),
+                    leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.Primary) }
                 )
             }
         }
