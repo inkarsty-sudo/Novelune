@@ -28,8 +28,20 @@ interface BookDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(books: List<BookEntity>): List<Long>
 
-    @Query("UPDATE books SET title = :title, penName = :penName, genre = :genre, coverMotif = :coverMotif, coverSeed = :coverSeed, updatedAt = :updatedAt WHERE id = :id")
-    suspend fun update(id: Long, title: String, penName: String, genre: String, coverMotif: String, coverSeed: Int, updatedAt: Long)
+    @Query("UPDATE books SET title = :title, penName = :penName, genre = :genre, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun update(id: Long, title: String, penName: String, genre: String, updatedAt: Long)
+
+    @Query("UPDATE books SET coverKind = :coverKind, coverImagePath = :coverImagePath, coverColor = :coverColor, coverEffect = :coverEffect, coverText = :coverText, coverTextColor = :coverTextColor, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateCover(
+        id: Long,
+        coverKind: String,
+        coverImagePath: String?,
+        coverColor: String?,
+        coverEffect: String?,
+        coverText: String?,
+        coverTextColor: String?,
+        updatedAt: Long
+    )
 
     @Delete
     suspend fun delete(book: BookEntity)

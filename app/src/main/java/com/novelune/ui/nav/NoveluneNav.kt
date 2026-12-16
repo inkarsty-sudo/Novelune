@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -54,8 +53,6 @@ import com.novelune.ui.screen.SettingsScreen
 import com.novelune.ui.screen.StatsScreen
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 private const val ROUTE_ONBOARDING = "onboarding"
 private const val ROUTE_HOME = "home"
@@ -71,17 +68,6 @@ private const val ROUTE_BIBLE_BASE = "bible"
 fun NoveluneNav(container: AppContainer) {
     val navController = rememberNavController()
     val repository = container.repository
-
-    // First-run seeding (best-effort; never blocks the UI)
-    LaunchedEffect(container) {
-        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-            try {
-                repository.seedIfEmpty("Novelist")
-            } catch (_: Throwable) {
-                // never crash on seeding failure
-            }
-        }
-    }
 
     // Read first-run flag reactively instead of blocking the main thread.
     val onboardingDone by container.prefs.onboardingDone.collectAsState(initial = null)

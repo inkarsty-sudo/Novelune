@@ -1,13 +1,13 @@
 package com.novelune.domain.model
 
-/** Genre of a book. Each genre maps to a signature flat-illustration cover motif. */
-enum class Genre(val displayName: String, val motif: CoverMotif) {
-    Fantasy("Fantasy", CoverMotif.MoonCastle),
-    Mystery("Mystery", CoverMotif.CabinForest),
-    Drama("Drama", CoverMotif.Lighthouse),
-    SciFi("Sci-Fi", CoverMotif.Rocket),
-    Romance("Romance", CoverMotif.Heart),
-    Thriller("Thriller", CoverMotif.DarkTree);
+/** Genre of a book. Genre is a label only — covers are never derived from it. */
+enum class Genre(val displayName: String) {
+    Fantasy("Fantasy"),
+    Mystery("Mystery"),
+    Drama("Drama"),
+    SciFi("Sci-Fi"),
+    Romance("Romance"),
+    Thriller("Thriller");
 
     companion object {
         fun fromKey(key: String): Genre =
@@ -15,18 +15,28 @@ enum class Genre(val displayName: String, val motif: CoverMotif) {
     }
 }
 
-/** Procedural cover motif (flat vector, teal on navy). */
-enum class CoverMotif(val displayName: String) {
-    MoonCastle("Moon + Castle"),
-    CabinForest("Cabin + Forest"),
-    Lighthouse("Lighthouse"),
-    Rocket("Rocket"),
-    Heart("Heart"),
-    DarkTree("Dark Tree");
+/** Cover kind: image (user-imported), color (flat), or studio (image + text/effects). */
+enum class CoverKind(val displayName: String) {
+    IMAGE("Image"),
+    COLOR("Color"),
+    STUDIO("Studio");
 
     companion object {
-        fun fromKey(key: String): CoverMotif =
-            entries.find { it.name == key } ?: MoonCastle
+        fun fromKey(key: String): CoverKind =
+            entries.find { it.name == key } ?: COLOR
+    }
+}
+
+/** Studio overlay effect. */
+enum class CoverEffect(val displayName: String) {
+    NONE("None"),
+    SCRIM("Scrim"),
+    VIGNETTE("Vignette"),
+    WAVE("Wave");
+
+    companion object {
+        fun fromKey(key: String?): CoverEffect =
+            entries.find { it.name == key } ?: NONE
     }
 }
 
@@ -61,8 +71,12 @@ data class Book(
     val title: String,
     val penName: String,
     val genre: Genre,
-    val coverMotif: CoverMotif,
-    val coverSeed: Int,
+    val coverKind: CoverKind = CoverKind.COLOR,
+    val coverImagePath: String? = null,
+    val coverColor: String? = null,
+    val coverEffect: CoverEffect = CoverEffect.NONE,
+    val coverText: String? = null,
+    val coverTextColor: String? = null,
     val createdAt: Long,
     val updatedAt: Long
 ) {
@@ -101,7 +115,6 @@ fun countWords(text: String): Int {
     if (text.isBlank()) return 0
     return text.split(Regex("\\s+")).count { it.isNotBlank() }
 }
-
 
 /** A chapter paired with its parent book (used for Recent Chapters + Stats). */
 data class ChapterWithBook(val chapter: Chapter, val book: Book)

@@ -32,10 +32,4 @@ class AppContainer(val context: Context) {
         dailyDao = dailySessionDao,
         prefs = prefs
     )
-
-    /** Test-friendly accessors (used by SeedData and background workers). */
-    val bookDaoForSeed: BookDao = bookDao
-    val chapterDaoForSeed: ChapterDao = chapterDao
-    val bibleDaoForSeed: BibleDao = bibleDao
-    val dailyDaoForSeed: DailySessionDao = dailySessionDao
 }

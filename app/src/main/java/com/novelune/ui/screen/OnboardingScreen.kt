@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,12 +24,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
@@ -35,21 +43,20 @@ import com.novelune.R
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.illustration.WavyDivider
+import com.novelune.ui.illustration.HomeHeroScene
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 
 /**
  * Onboarding — two steps:
- * 1) Welcome (beta chip, writer illustration, wavy divider, CTA)
+ * 1) Welcome (beta chip, hero illustration, wavy divider, CTA)
  * 2) Pen name (pill field, Skip, circular next)
+ *
+ * Both steps scroll on small screens so no button can go off-screen.
  */
 @Composable
 fun OnboardingScreen(
@@ -57,17 +64,17 @@ fun OnboardingScreen(
     onFinish: () -> Unit
 ) {
     var step by remember { mutableStateOf(0) }
-    val coroutineScope = remember { kotlinx.coroutines.CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob()) }
+    val coroutineScope = remember { CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob()) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(NoveluneColors.Background)
-            .padding(horizontal = 28.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp, vertical = 24.dp)
     ) {
         if (step == 0) {
             WelcomeStep(
-                repository = repository,
                 onContinue = { step = 1 }
             )
         } else {
@@ -89,14 +96,14 @@ fun OnboardingScreen(
 
 @Composable
 private fun WelcomeStep(
-    repository: NoveluneRepository,
     onContinue: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         Row(
-            modifier = Modifier.padding(top = 64.dp, bottom = 18.dp),
+            modifier = Modifier.padding(bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -121,19 +128,14 @@ private fun WelcomeStep(
             modifier = Modifier.padding(top = 10.dp)
         )
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(16.dp))
 
-        Image(
-            painter = painterResource(R.drawable.ic_onboard_writer),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
+        HomeHeroScene(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
         )
 
         WavyDivider(
-            modifier = Modifier.fillMaxWidth().height(24.dp),
+            modifier = Modifier.fillMaxWidth().height(22.dp),
             color = NoveluneColors.Primary,
             periods = 4.5f,
             amplitude = 0.5f
@@ -143,11 +145,13 @@ private fun WelcomeStep(
             text = "Let's turn your ideas into stories.",
             style = NoveluneTypography.bodyLarge.copy(color = NoveluneColors.OnBackground),
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 22.dp)
+            modifier = Modifier.padding(top = 16.dp)
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 36.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp, bottom = 28.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -176,11 +180,11 @@ private fun PenNameStep(
     onSkip: () -> Unit,
     onDone: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        Spacer(Modifier.height(64.dp))
+    var name by remember { mutableStateOf("") }
 
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 32.dp)
+    ) {
         Text(
             text = "Hey,",
             style = NoveluneTypography.displayMedium.copy(lineHeight = 36.sp),
@@ -194,12 +198,9 @@ private fun PenNameStep(
 
         Spacer(Modifier.height(24.dp))
 
-        var name by remember { mutableStateOf("") }
-        var saved by remember { mutableStateOf(false) }
-
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it; saved = false },
+            onValueChange = { name = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Put your pen name", style = NoveluneTypography.bodyLarge, color = NoveluneColors.TextDim) },
             leadingIcon = {
@@ -218,10 +219,8 @@ private fun PenNameStep(
                 focusedTextColor = NoveluneColors.OnBackground,
                 unfocusedTextColor = NoveluneColors.OnBackground
             ),
-            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = NoveluneTypography.labelLarge.fontFamily, fontSize = 17.sp)
+            textStyle = TextStyle(fontFamily = NoveluneTypography.labelLarge.fontFamily, fontSize = 17.sp)
         )
-
-        Spacer(Modifier.height(22.dp))
 
         Image(
             painter = painterResource(R.drawable.ic_onboard_notes),
@@ -229,7 +228,8 @@ private fun PenNameStep(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(250.dp)
+                .height(230.dp)
+                .padding(top = 12.dp)
         )
 
         Text(
@@ -240,10 +240,12 @@ private fun PenNameStep(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(20.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 36.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -266,10 +268,7 @@ private fun PenNameStep(
                     .clip(CircleShape)
                     .background(NoveluneColors.Primary)
                     .clickable(onClickLabel = "Continue") {
-                        if (!saved && name.isNotBlank()) {
-                            saved = true
-                            coroutineScope.launch { repository.prefs.setPenName(name.trim()) }
-                        }
+                        coroutineScope.launch { repository.prefs.setPenName(name.trim()) }
                         onDone()
                     },
                 contentAlignment = Alignment.Center

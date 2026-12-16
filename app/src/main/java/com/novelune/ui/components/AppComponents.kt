@@ -133,7 +133,7 @@ fun PillChip(
     }
 }
 
-/** Flat rounded surface card with a hairline border (28dp radius). */
+/** Flat squircle surface card with a hairline border. */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
@@ -141,7 +141,7 @@ fun AppCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = com.novelune.ui.illustration.SquircleShapeInstance
     val clickModifier = if (onClick != null) {
         modifier
             .clip(shape)

@@ -283,12 +283,10 @@ fun HomeScreen(
                         ) {
                             Column(modifier = Modifier.padding(11.dp)) {
                                 BookCover(
-                                    motif = book.coverMotif,
-                                    seed = book.coverSeed,
+                                    book = book,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(168.dp)
-                                        .clip(RoundedCornerShape(14.dp))
                                 )
                                 Spacer(Modifier.height(10.dp))
                                 Text(book.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 2)
@@ -365,9 +363,9 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         BookCover(
-                            motif = ch.book.coverMotif,
-                            seed = ch.book.coverSeed,
-                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
+                            book = ch.book,
+                            modifier = Modifier.size(46.dp),
+                            compact = true
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(ch.book.title, style = NoveluneTypography.labelMedium, color = NoveluneColors.TextSecondary, maxLines = 1)

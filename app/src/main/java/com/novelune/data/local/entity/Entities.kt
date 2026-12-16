@@ -10,8 +10,12 @@ data class BookEntity(
     val title: String,
     val penName: String,
     val genre: String,
-    val coverMotif: String,
-    val coverSeed: Int,
+    val coverKind: String = "COLOR",
+    val coverImagePath: String? = null,
+    val coverColor: String? = null,
+    val coverEffect: String? = null,
+    val coverText: String? = null,
+    val coverTextColor: String? = null,
     val createdAt: Long,
     val updatedAt: Long
 )

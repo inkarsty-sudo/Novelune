@@ -167,9 +167,8 @@ fun LibraryScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
                                         BookCover(
-                                            motif = book.coverMotif,
-                                            seed = book.coverSeed,
-                                            modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(16.dp))
+                                            book = book,
+                                            modifier = Modifier.fillMaxWidth().height(170.dp)
                                         )
                                         Spacer(Modifier.height(6.dp))
                                         Text(book.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 2)

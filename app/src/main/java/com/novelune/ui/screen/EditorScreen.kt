@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -62,7 +63,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
-import com.novelune.domain.model.CoverMotif
 import com.novelune.domain.model.Genre
 import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
@@ -70,6 +70,10 @@ import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.StatusChip
 import com.novelune.ui.illustration.BookCover
+import com.novelune.ui.illustration.SquircleShapeInstance
+import com.novelune.domain.model.CoverEffect
+import com.novelune.domain.model.CoverKind
+import java.io.File
 import com.novelune.ui.theme.FontFamilyLiterata
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
@@ -102,6 +106,7 @@ fun EditorScreen(
 
     var showChaptersSheet by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
+    var showCoverDialog by remember { mutableStateOf(false) }
     var bold by remember { mutableStateOf(false) }
     var italic by remember { mutableStateOf(false) }
     var underline by remember { mutableStateOf(false) }
@@ -212,16 +217,36 @@ fun EditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                AppCard(
-                    modifier = Modifier.size(78.dp, 94.dp),
-                    background = NoveluneColors.Surface,
-                    onClick = null
+                Box(
+                    modifier = Modifier
+                        .size(78.dp, 94.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(onClickLabel = "Change cover", enabled = book != null) {
+                            if (book != null) showCoverDialog = true
+                        }
                 ) {
-                    BookCover(
-                        motif = book?.coverMotif ?: CoverMotif.MoonCastle,
-                        seed = book?.coverSeed ?: 7,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    if (book != null) {
+                        BookCover(
+                            book = book!!,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(4.dp)
+                                .size(24.dp)
+                                .background(NoveluneColors.Primary, CircleShape)
+                        ) {
+                            Icon(Icons.Rounded.Image, contentDescription = "Change cover", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(14.dp).padding(4.dp))
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(NoveluneColors.SurfaceContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Image, contentDescription = null, tint = NoveluneColors.TextDim)
+                        }
+                    }
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     InlineBookTitle(
@@ -313,9 +338,9 @@ fun EditorScreen(
                 }
             }
 
-            // bottom bar
+            // bottom bar — rows so nothing is clipped on narrow screens
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -324,20 +349,23 @@ fun EditorScreen(
                     onClick = { showChaptersSheet = true },
                     variant = PillVariant.Secondary,
                     height = 48.dp,
+                    modifier = Modifier.weight(1f),
                     leadingIcon = { Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.Primary) }
                 )
                 PillButton(
                     text = "Preview",
                     onClick = { showPreview = true },
                     variant = PillVariant.Ghost,
-                    height = 48.dp
+                    height = 48.dp,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.weight(1f))
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp)) {
                 PillButton(
                     text = "New chapter",
                     onClick = { viewModel.addChapter() },
                     height = 48.dp,
-                    modifier = Modifier.width(150.dp),
+                    modifier = Modifier.weight(1f),
                     leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.Primary) }
                 )
             }
@@ -367,6 +395,28 @@ fun EditorScreen(
             underline = underline,
             center = centerText,
             onClose = { showPreview = false }
+        )
+    }
+
+    if (showCoverDialog && book != null) {
+        CoverStudioDialog(
+            title = book!!.title,
+            defaultGenre = book!!.genre,
+            initialKind = book!!.coverKind,
+            initialImagePath = book!!.coverImagePath,
+            initialColor = book!!.coverColor,
+            initialEffect = book!!.coverEffect,
+            initialText = book!!.coverText,
+            initialTextColor = book!!.coverTextColor,
+            onSave = { kind, imagePath, color, effect, text, textColor ->
+                showCoverDialog = false
+                val old = book!!.coverImagePath
+                coroutineScope.launch {
+                    repository.updateBookCover(bookId, kind, imagePath, color, effect, text, textColor)
+                    if (old != null && old != imagePath) File(old).delete()
+                }
+            },
+            onClose = { showCoverDialog = false }
         )
     }
 }

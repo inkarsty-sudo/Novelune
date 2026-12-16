@@ -20,7 +20,7 @@ import com.novelune.data.local.entity.DailySessionEntity
         BibleEntryEntity::class,
         DailySessionEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

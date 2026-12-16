@@ -15,7 +15,8 @@ import com.novelune.domain.model.BibleType
 import com.novelune.domain.model.Book
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
-import com.novelune.domain.model.CoverMotif
+import com.novelune.domain.model.CoverEffect
+import com.novelune.domain.model.CoverKind
 import com.novelune.domain.model.DailySession
 import com.novelune.domain.model.Genre
 import com.novelune.domain.model.ChapterWithBook
@@ -27,9 +28,19 @@ import kotlinx.coroutines.flow.map
 import java.util.Calendar
 import java.util.Date
 
+/** Cover specification for a newly created book. */
+data class CoverSpec(
+    val kind: CoverKind = CoverKind.COLOR,
+    val imagePath: String? = null,
+    val color: String? = null,
+    val effect: CoverEffect = CoverEffect.NONE,
+    val text: String? = null,
+    val textColor: String? = null
+)
+
 /**
  * Facade over the Room DAOs + DataStore. Converts entities -> domain models and
- * applies business rules (word-delta tracking, first-run seeding, exports).
+ * applies business rules (word-delta tracking, exports).
  */
 class NoveluneRepository(
     private val bookDao: BookDao,
@@ -45,8 +56,12 @@ class NoveluneRepository(
         title = title,
         penName = penName,
         genre = Genre.fromKey(genre),
-        coverMotif = CoverMotif.fromKey(coverMotif),
-        coverSeed = coverSeed,
+        coverKind = CoverKind.fromKey(coverKind),
+        coverImagePath = coverImagePath,
+        coverColor = coverColor,
+        coverEffect = CoverEffect.fromKey(coverEffect),
+        coverText = coverText,
+        coverTextColor = coverTextColor,
         createdAt = createdAt,
         updatedAt = updatedAt
     )
@@ -78,15 +93,19 @@ class NoveluneRepository(
 
     fun book(id: Long): Flow<Book?> = bookDao.getById(id).map { it?.toModel() }
 
-    suspend fun addBook(title: String, genre: Genre, penName: String): Long {
+    suspend fun addBook(title: String, genre: Genre, penName: String, cover: CoverSpec = CoverSpec()): Long {
         val now = System.currentTimeMillis()
         return bookDao.insert(
             BookEntity(
                 title = title.ifBlank { "Untitled story" },
                 penName = penName,
                 genre = genre.name,
-                coverMotif = genre.motif.name,
-                coverSeed = (title.ifBlank { "story" }.hashCode()).let { if (it == 0) 1 else it },
+                coverKind = cover.kind.name,
+                coverImagePath = cover.imagePath,
+                coverColor = cover.color,
+                coverEffect = cover.effect.name,
+                coverText = cover.text,
+                coverTextColor = cover.textColor,
                 createdAt = now,
                 updatedAt = now
             )
@@ -99,8 +118,27 @@ class NoveluneRepository(
             title = title ?: book.title,
             penName = book.penName,
             genre = (genre ?: book.genre).name,
-            coverMotif = (genre ?: book.genre).motif.name,
-            coverSeed = book.coverSeed,
+            updatedAt = System.currentTimeMillis()
+        )
+    }
+
+    suspend fun updateBookCover(
+        bookId: Long,
+        kind: CoverKind,
+        imagePath: String?,
+        color: String?,
+        effect: CoverEffect,
+        text: String?,
+        textColor: String?
+    ) {
+        bookDao.updateCover(
+            id = bookId,
+            coverKind = kind.name,
+            coverImagePath = imagePath,
+            coverColor = color,
+            coverEffect = effect.name,
+            coverText = text,
+            coverTextColor = textColor,
             updatedAt = System.currentTimeMillis()
         )
     }
@@ -184,13 +222,12 @@ class NoveluneRepository(
         orderedIds.forEachIndexed { index, id -> chapterDao.updateSortOrder(id, index) }
         val book = bookDao.getByIdOnce(bookId)
         if (book != null) {
-            bookDao.update(book.id, book.title, book.penName, book.genre, book.coverMotif, book.coverSeed, System.currentTimeMillis())
+            bookDao.update(book.id, book.title, book.penName, book.genre, System.currentTimeMillis())
         }
     }
 
     // ---------- Story Bible ----------
     fun allChapters(): Flow<List<Chapter>> = chapterDao.all().map { list -> list.map { it.toModel() } }
-
 
     fun bibleEntries(bookId: Long): Flow<List<BibleEntry>> =
         bibleDao.getByBook(bookId).map { list -> list.map { it.toModel() } }
@@ -266,7 +303,7 @@ class NoveluneRepository(
         sb.append("# ").append(book.title).append("\n\n")
         sb.append("*Pen name:* ").append(book.penName).append("  \n")
         sb.append("*Genre:* ").append(Genre.fromKey(book.genre).displayName).append("  \n")
-        sb.append("*Cover motif:* ").append(CoverMotif.fromKey(book.coverMotif).displayName).append("\n\n")
+        sb.append("*Cover:* ").append(CoverKind.fromKey(book.coverKind).displayName).append("\n\n")
         sb.append("---\n\n")
         chapters.sortedBy { it.sortOrder }.forEachIndexed { i, ch ->
             sb.append("## Chapter ").append(i + 1).append(" — ").append(ch.title).append("\n\n")
@@ -274,15 +311,4 @@ class NoveluneRepository(
         }
         return sb.toString()
     }
-
-    // ---------- First-run seeding ----------
-    suspend fun needsSeed(): Boolean = bookDao.count() == 0
-
-    /** First-run demo data: a few books, chapters, bible entries, sessions. */
-    suspend fun seedIfEmpty(defaultPenName: String) {
-        if (!needsSeed()) return
-        val penName = prefs.getPenName().ifBlank { defaultPenName }
-        com.novelune.data.local.seed.SeedData.seed(bookDao, chapterDao, bibleDao, dailyDao, penName)
-    }
-
 }
