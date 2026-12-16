@@ -11,7 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.StrokeCap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.theme.NoveluneColors
 
@@ -217,9 +217,9 @@ fun HomeHeroScene(modifier: Modifier = Modifier) {
         // ---- book stack on the right (above desk)
         val stackX = 0.72f
         val books = listOf(
-            Triple(surfaceHighest, 0.105f),
-            Triple(coral, 0.080f),
-            Triple(teal, 0.100f)
+            surfaceHighest to 0.105f,
+            coral to 0.080f,
+            teal to 0.100f
         )
         var stackBase = deskY
         books.forEach { (color, bookH) ->
@@ -255,9 +255,9 @@ fun HomeHeroScene(modifier: Modifier = Modifier) {
             color = coral
         )
         // leaves
-        drawLeaf(Offset(w * potX, potBase * h - h * 0.090f), h * 0.052f, teal, -28f)
-        drawLeaf(Offset(w * (potX - 0.012f), potBase * h - h * 0.090f), h * 0.044f, tealLight, 18f)
-        drawLeaf(Offset(w * potX, potBase * h - h * 0.100f), h * 0.058f, teal, 0f)
+        drawLeaf(Offset(w * (potX - 0.022f), potBase * h - h * 0.095f), h * 0.052f, teal)
+        drawLeaf(Offset(w * potX, potBase * h - h * 0.100f), h * 0.058f, tealLight)
+        drawLeaf(Offset(w * (potX + 0.022f), potBase * h - h * 0.095f), h * 0.052f, teal)
     }
 }
 
@@ -265,7 +265,7 @@ private fun DrawScope.drawSpark(center: Offset, radius: Float, color: Color) {
     drawPath(sparklePath(center.x, center.y, radius), color = color)
 }
 
-private fun DrawScope.drawLeaf(center: Offset, size: Float, color: Color, rotationDeg: Float) {
+private fun DrawScope.drawLeaf(center: Offset, size: Float, color: Color) {
     drawPath(
         Path().apply {
             moveTo(center.x, center.y - size)
@@ -273,8 +273,6 @@ private fun DrawScope.drawLeaf(center: Offset, size: Float, color: Color, rotati
             quadraticTo(center.x - size * 0.55f, center.y - size * 0.25f, center.x, center.y - size)
             close()
         },
-        color = color,
-        rotation = rotationDeg,
-        pivot = center
+        color = color
     )
 }
