@@ -1,0 +1,18 @@
+# Gradle
+.gradle/
+build/
+*/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+*.apk
+*.aab
+*.ap_
+
+# Never commit the keystore or signing material
+*.jks
+*.keystore
+*.pem

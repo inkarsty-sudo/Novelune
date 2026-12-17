@@ -1,0 +1,178 @@
+package com.novelune.ui.screen
+
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.novelune.data.repository.NoveluneRepository
+import com.novelune.domain.helpers.friendlyShortDate
+import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.PillChip
+import com.novelune.ui.components.SectionLabel
+import com.novelune.ui.illustration.TwinkleSparkle
+import com.novelune.ui.theme.NoveluneColors
+import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.viewmodel.AppViewModelFactory
+import com.novelune.ui.viewmodel.StatsViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.layout.width
+
+/** Stats — daily words bar chart (7/30 days), streak sparkle, per-book totals. */
+@Composable
+fun StatsScreen(
+    repository: NoveluneRepository
+) {
+    val viewModel: StatsViewModel = viewModel(
+        factory = androidx.compose.runtime.remember(repository) { AppViewModelFactory(repository) }
+    )
+    val todayWords by viewModel.todayWords.collectAsState()
+    val sessions by viewModel.sessions30.collectAsState()
+    val perBook by viewModel.perBook.collectAsState()
+    val streak by viewModel.streak.collectAsState()
+
+    var daysWindow by remember { mutableStateOf(7) }
+    val days = sessions.takeLast(daysWindow)
+    val maxWords = maxOf(1, days.maxOfOrNull { it.second } ?: 1)
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 22.dp).padding(top = 56.dp)) {
+            Text("Stats", style = NoveluneTypography.headlineLarge, color = NoveluneColors.OnBackground)
+            Text("How you're writing.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 2.dp))
+        }
+
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)
+        ) {
+            Spacer(Modifier.height(14.dp))
+
+            // streak card
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.SurfaceContainerHigh) {
+                Row(
+                    modifier = Modifier.padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TwinkleSparkle(
+                        modifier = Modifier.size(30.dp),
+                        color = NoveluneColors.Primary,
+                        size = 30.dp
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("$streak day streak", style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp), color = NoveluneColors.OnBackground)
+                        Text("Words written today: $todayWords", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
+                    }
+                    Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(32.dp))
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Chart
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Daily words", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
+                        PillChip("7", onClick = { daysWindow = 7 }, selected = daysWindow == 7)
+                        PillChip("30", onClick = { daysWindow = 30 }, selected = daysWindow == 30)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    ) {
+                        if (days.isEmpty()) return@Canvas
+                        val barSlot = size.width / days.size.toFloat()
+                        val barWidth = (barSlot * 0.52f).coerceAtMost(28.dp.toPx())
+                        days.forEachIndexed { i, (date, words) ->
+                            val barHeight = size.height * (words.toFloat() / maxWords.toFloat())
+                            val x = i * barSlot + (barSlot - barWidth) / 2f
+                            val y = size.height - barHeight
+                            drawRoundRect(
+                                color = NoveluneColors.Primary,
+                                topLeft = Offset(x, y),
+                                size = Size(barWidth, barHeight),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (days.isEmpty()) {
+                        Text("No data yet — start writing!", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
+                    } else {
+                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        days.forEach { (date, _) ->
+                            Text(
+                                text = friendlyShortDate(date),
+                                style = NoveluneTypography.labelMedium,
+                                color = NoveluneColors.TextDim
+                            )
+                        }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // per-book totals
+            SectionLabel("Per book")
+            Spacer(Modifier.height(10.dp))
+            perBook.forEach { total ->
+                AppCard(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), background = NoveluneColors.Surface) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(total.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 1)
+                            Text("${total.chapters} ${if (total.chapters == 1) "chapter" else "chapters"}", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                        }
+                        Text("${total.words}", style = NoveluneTypography.titleLarge.copy(fontSize = 20.sp), color = NoveluneColors.Primary)
+                    }
+                }
+            }
+            Spacer(Modifier.height(40.dp))
+        }
+    }
+}

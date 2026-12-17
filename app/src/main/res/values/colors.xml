@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="novelune_background">#0B1A22</color>
+    <color name="novelune_surface">#10242F</color>
+    <color name="novelune_surface_container">#14303A</color>
+    <color name="novelune_primary">#58DAD9</color>
+    <color name="novelune_on_primary">#05262B</color>
+    <color name="novelune_primary_container">#1C5B66</color>
+    <color name="novelune_on_primary_container">#A9F1EE</color>
+    <color name="novelune_secondary">#2AA7B0</color>
+    <color name="novelune_tertiary">#7EE8F2</color>
+    <color name="novelune_outline">#22434E</color>
+    <color name="novelune_text">#DFF3F4</color>
+    <color name="novelune_text_secondary">#8FB2B8</color>
+</resources>

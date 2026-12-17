@@ -1,0 +1,434 @@
+package com.novelune.ui.screen
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.novelune.data.repository.NoveluneRepository
+import com.novelune.domain.helpers.friendlyDate
+import com.novelune.domain.helpers.greetingFor
+import com.novelune.domain.model.countWords
+import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.ConfettiBurst
+import com.novelune.ui.components.PillChip
+import com.novelune.ui.components.SectionLabel
+import com.novelune.ui.illustration.BookCover
+import com.novelune.ui.illustration.HomeHeroScene
+import com.novelune.ui.theme.NoveluneColors
+import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.viewmodel.AppViewModelFactory
+import com.novelune.ui.viewmodel.HomeViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Calendar
+
+/** Home — greeting, hero illustration, create card, goal, recent chapters. */
+@Composable
+fun HomeScreen(
+    repository: NoveluneRepository,
+    onOpenBook: (Long) -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onCreateBook: () -> Unit
+) {
+    val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        factory = androidx.compose.runtime.remember(repository) { AppViewModelFactory(repository) }
+    )
+    val books by viewModel.books.collectAsState()
+    val recentChapters by viewModel.recentChapters.collectAsState()
+    val penName by viewModel.penName.collectAsState()
+    val todayWords by viewModel.todayWords.collectAsState()
+    val dailyGoal by viewModel.dailyGoal.collectAsState()
+    val goalProgress by viewModel.goalProgress.collectAsState()
+
+    var confettiActive by remember { mutableStateOf(false) }
+    var celebratedToday by remember { mutableStateOf(false) }
+    LaunchedEffect(goalProgress) {
+        if (goalProgress >= 1f && !celebratedToday) {
+            celebratedToday = true
+            confettiActive = true
+            delay(1100)
+            confettiActive = false
+        }
+    }
+
+    val greeting = greetingFor(Calendar.getInstance())
+    val displayName = penName.ifBlank { "writer" }
+    var menuBookId by remember { mutableStateOf<Long?>(null) }
+    var pendingDeleteBookId by remember { mutableStateOf<Long?>(null) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NoveluneColors.Background)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            // header — wordmark + avatar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 54.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Novelune",
+                    style = NoveluneTypography.titleLarge.copy(
+                        fontFamily = com.novelune.ui.theme.FontFamilyFredoka,
+                        color = NoveluneColors.Primary
+                    )
+                )
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(NoveluneColors.Primary)
+                        .clickable(onClickLabel = "Open settings") { onOpenSettings() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = displayName.take(1).uppercase(),
+                        style = NoveluneTypography.titleMedium.copy(color = NoveluneColors.OnPrimary)
+                    )
+                }
+            }
+
+            // greeting
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+            ) {
+                Text(
+                    text = "$greeting,",
+                    style = NoveluneTypography.headlineMedium.copy(lineHeight = 36.sp),
+                    color = NoveluneColors.OnBackground
+                )
+                Text(
+                    text = displayName,
+                    style = NoveluneTypography.headlineMedium.copy(lineHeight = 38.sp, color = NoveluneColors.Primary),
+                    color = NoveluneColors.Primary
+                )
+                Text(
+                    text = "Let's keep your stories alive.",
+                    style = NoveluneTypography.bodyMedium,
+                    color = NoveluneColors.TextSecondary,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
+            // hero illustration — hand-crafted scene drawn with shapes
+            HomeHeroScene(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 6.dp)
+            )
+
+            // create new book CTA
+            AppCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                background = NoveluneColors.SurfaceContainerHigh,
+                onClick = onCreateBook
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(NoveluneColors.Primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.OnPrimary)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Create a New Book", style = NoveluneTypography.titleLarge, color = NoveluneColors.OnBackground)
+                        Text("Bring your next story to life.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(NoveluneColors.PrimaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = "Create", tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+
+            // daily goal card
+            AppCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 18.dp),
+                background = NoveluneColors.Surface
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Today's goal", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
+                        Text(
+                            "$todayWords / $dailyGoal",
+                            style = NoveluneTypography.labelMedium,
+                            color = NoveluneColors.TextSecondary
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    LinearProgress(progress = goalProgress)
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${(goalProgress * 100).toInt()}% of your daily words",
+                            style = NoveluneTypography.bodySmall,
+                            color = NoveluneColors.TextDim
+                        )
+                        if (goalProgress >= 1f) {
+                            PillChip("Goal hit!", onClick = null, selected = true)
+                        }
+                    }
+                }
+            }
+
+            // YOUR BOOKS
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 22.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Your Books", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
+                Row(
+                    modifier = Modifier
+                        .clickable(onClickLabel = "See all") { onOpenLibrary() }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("See all", style = NoveluneTypography.labelLarge, color = NoveluneColors.Primary)
+                    Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(16.dp))
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp)
+            ) {
+                books.forEach { book ->
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 14.dp)
+                            .width(142.dp)
+                    ) {
+                        AppCard(
+                            modifier = Modifier.width(142.dp),
+                            onClick = { onOpenBook(book.id) }
+                        ) {
+                            Column(modifier = Modifier.padding(11.dp)) {
+                                BookCover(
+                                    book = book,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(168.dp)
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                Text(book.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 2)
+                                Text(friendlyDate(book.updatedAt), style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                            }
+                        }
+                        Box(modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(36.dp), contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.MoreVert,
+                                contentDescription = "Book options",
+                                tint = NoveluneColors.OnBackground,
+                                modifier = Modifier.clickable(onClickLabel = "Options") { menuBookId = book.id }
+                            )
+                            DropdownMenu(
+                                expanded = menuBookId == book.id,
+                                onDismissRequest = { menuBookId = null }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Open", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
+                                    onClick = {
+                                        menuBookId = null
+                                        onOpenBook(book.id)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Delete", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
+                                    onClick = {
+                                        menuBookId = null
+                                        pendingDeleteBookId = book.id
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                if (books.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .width(280.dp)
+                            .height(150.dp)
+                            .background(NoveluneColors.Surface, RoundedCornerShape(22.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("No books yet — create one above.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
+                    }
+                }
+            }
+
+            // Recent chapters
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 22.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Recent Chapters", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
+            }
+
+            recentChapters.forEach { ch ->
+                AppCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 5.dp),
+                    background = NoveluneColors.Surface,
+                    onClick = { onOpenBook(ch.book.id) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        BookCover(
+                            book = ch.book,
+                            modifier = Modifier.size(46.dp),
+                            compact = true
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(ch.book.title, style = NoveluneTypography.labelMedium, color = NoveluneColors.TextSecondary, maxLines = 1)
+                            Text(ch.chapter.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 1)
+                            Text("${countWords(ch.chapter.content)} words", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                        }
+                        Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.TextSecondary)
+                    }
+                }
+            }
+            if (recentChapters.isEmpty()) {
+                SectionLabel("Your chapters will appear here as you write.", modifier = Modifier.padding(horizontal = 24.dp))
+            }
+
+            Spacer(Modifier.height(40.dp))
+        }
+        ConfettiBurst(
+            active = confettiActive,
+            modifier = Modifier
+                .size(220.dp)
+                .align(Alignment.Center)
+        )
+
+    // delete confirmation — launched from the book dropdown
+    if (pendingDeleteBookId != null) {
+        com.novelune.ui.components.ConfirmDeleteDialog(
+            title = "Delete this book?",
+            message = "This deletes the book, all its chapters and Bible entries. This cannot be undone.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                val id = pendingDeleteBookId
+                pendingDeleteBookId = null
+                if (id != null) {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        repository.deleteBook(id)
+                    }
+                }
+            },
+            onDismiss = { pendingDeleteBookId = null }
+        )
+    }
+    }
+}
+
+@Composable
+private fun LinearProgress(progress: Float) {
+    val animated by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(900),
+        label = "linear-progress"
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(10.dp)
+            .clip(RoundedCornerShape(100.dp))
+            .background(NoveluneColors.SurfaceContainerHighest)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(animated)
+                .height(10.dp)
+                .clip(RoundedCornerShape(100.dp))
+                .background(NoveluneColors.Primary)
+        )
+    }
+}
