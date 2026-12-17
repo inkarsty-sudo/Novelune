@@ -102,7 +102,13 @@ fun ChaptersScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(book?.title ?: "", style = NoveluneTypography.headlineMedium, color = NoveluneColors.OnBackground, maxLines = 1)
-                Text("${chapters.size} ${if (chapters.size == 1) "chapter" else "chapters"}", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                val totalWords = listOfChapters.sumOf { countWords(it.content) }
+                Text(
+                    "${chapters.size} ${if (chapters.size == 1) "chapter" else "chapters"}" +
+                        " · ${java.text.NumberFormat.getIntegerInstance().format(totalWords)} words",
+                    style = NoveluneTypography.bodySmall,
+                    color = NoveluneColors.TextSecondary
+                )
             }
             IconPill("Add chapter", onClick = { viewModel.addChapter() }, size = 46.dp, shape = RoundedCornerShape(100.dp)) {
                 Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.Primary)

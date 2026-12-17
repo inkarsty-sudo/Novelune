@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ fun StatsScreen(
     val sessions by viewModel.sessions30.collectAsState()
     val perBook by viewModel.perBook.collectAsState()
     val streak by viewModel.streak.collectAsState()
+    val allTimeWords by viewModel.allTimeWords.collectAsState()
 
     var daysWindow by remember { mutableStateOf(7) }
     val days = sessions.takeLast(daysWindow)
@@ -95,6 +97,33 @@ fun StatsScreen(
                         Text("Words written today: $todayWords", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
                     }
                     Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(32.dp))
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // all-time total
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Star, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("All-time words", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
+                        Text("Everything you've written in Novelune", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                    }
+                    Text(
+                        java.text.NumberFormat.getIntegerInstance().format(allTimeWords),
+                        style = NoveluneTypography.titleLarge.copy(fontSize = 20.sp),
+                        color = NoveluneColors.Primary
+                    )
                 }
             }
 

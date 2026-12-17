@@ -77,6 +77,8 @@ fun HomeScreen(
     val todayWords by viewModel.todayWords.collectAsState()
     val dailyGoal by viewModel.dailyGoal.collectAsState()
     val goalProgress by viewModel.goalProgress.collectAsState()
+    val lastOpenedBookId by viewModel.lastOpenedBookId.collectAsState()
+    val resumeBook = lastOpenedBookId?.let { id -> books.firstOrNull { it.id == id } }
 
     var confettiActive by remember { mutableStateOf(false) }
     var celebratedToday by remember { mutableStateOf(false) }
@@ -166,11 +168,53 @@ fun HomeScreen(
                     .padding(top = 8.dp, bottom = 6.dp)
             )
 
+            // resume — continue the last opened book, when it still exists
+            if (resumeBook != null) {
+                AppCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                        .padding(top = 6.dp),
+                    background = NoveluneColors.PrimaryContainer,
+                    onClick = { onOpenBook(resumeBook.id) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(NoveluneColors.Primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.OnPrimary)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Continue writing", style = NoveluneTypography.titleLarge, color = NoveluneColors.OnBackground)
+                            Text(resumeBook.title, style = NoveluneTypography.bodySmall, color = NoveluneColors.OnPrimaryContainer, maxLines = 1)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(NoveluneColors.Primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = "Resume", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+
             // create new book CTA
             AppCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
+                    .padding(top = if (resumeBook != null) 12.dp else 0.dp),
                 background = NoveluneColors.SurfaceContainerHigh,
                 onClick = onCreateBook
             ) {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.provider.OpenableColumns
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.ui.components.AppCard
@@ -52,10 +54,11 @@ import com.novelune.ui.viewmodel.SettingsViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 
-/** Settings — pen name, daily goal stepper, export, about. */
+/** Settings — pen name, daily goal stepper, export, import, about. */
 @Composable
 fun SettingsScreen(
-    repository: NoveluneRepository
+    repository: NoveluneRepository,
+    onOpenBook: (Long) -> Unit
 ) {
     val context = LocalContext.current
     val viewModel: SettingsViewModel = viewModel(
@@ -69,6 +72,46 @@ fun SettingsScreen(
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var exporting by remember { mutableStateOf<Long?>(null) }
     var pendingBook by remember { mutableStateOf<Long?>(null) }
+
+    var importing by remember { mutableStateOf(false) }
+    var importStatus by remember { mutableStateOf<String?>(null) }
+    var importedBookId by remember { mutableStateOf<Long?>(null) }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        importing = true
+        importStatus = null
+        importedBookId = null
+        scope.launch {
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.use {
+                    it.readBytes().toString(Charsets.UTF_8)
+                }
+                val displayName = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+                } ?: uri.lastPathSegment ?: "import.md"
+                if (text == null) {
+                    importStatus = "Couldn't read that file."
+                } else {
+                    val result = repository.importBookMarkdown(displayName, text)
+                    if (result == null) {
+                        importStatus = "Nothing to import — no chapters found in that file."
+                    } else {
+                        importedBookId = result.bookId
+                        importStatus = "Imported “${result.title}” · ${result.chapterCount} " +
+                            (if (result.chapterCount == 1) "chapter" else "chapters")
+                    }
+                }
+            } catch (e: Exception) {
+                importStatus = "Import failed."
+            } finally {
+                importing = false
+            }
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/markdown")
@@ -203,6 +246,67 @@ fun SettingsScreen(
                     }
                     if (exportStatus != null) {
                         Text(exportStatus!!, style = NoveluneTypography.bodySmall, color = NoveluneColors.Tertiary, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // import — bring a .md file in as a new book
+            SectionLabel("Import")
+            Spacer(Modifier.height(8.dp))
+            AppCard(
+                modifier = Modifier.fillMaxWidth(),
+                background = NoveluneColors.Surface,
+                onClick = {
+                    if (!importing) {
+                        importStatus = null
+                        importedBookId = null
+                        importLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*"))
+                    }
+                }
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.FileUpload, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Import from Markdown", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
+                            Text("Bring a .md file in as a new book", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                        }
+                        Text(
+                            if (importing) "Importing…" else "Choose file",
+                            style = NoveluneTypography.labelMedium,
+                            color = if (importing) NoveluneColors.TextDim else NoveluneColors.Primary
+                        )
+                    }
+                    if (importStatus != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                importStatus!!,
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.Tertiary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (importedBookId != null) {
+                                Text(
+                                    "Open book →",
+                                    style = NoveluneTypography.labelLarge,
+                                    color = NoveluneColors.Primary,
+                                    modifier = Modifier
+                                        .clickable(onClickLabel = "Open imported book") { onOpenBook(importedBookId!!) }
+                                        .padding(start = 10.dp, top = 6.dp, bottom = 6.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }

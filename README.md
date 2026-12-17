@@ -14,8 +14,9 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 - **Book onboarding** — One page per piece of book info: name → cover → genre(s) → writing
   mode (write directly, or guided writing with characters, description, synopsis and
   setting pages); guided answers are seeded into the Story Bible.
-- **Home** — Greeting, hero illustration, daily word goal (linear progress), quick-create
-  card, horizontal books row, recent chapters.
+- **Home** — Greeting, hero illustration, continue-writing card (resumes the last opened
+  book), daily word goal (linear progress), quick-create card, horizontal books row,
+  recent chapters.
 - **Editor** — Inline-editable title, genre dropdown chip, distraction-free serif editor
   (Literata), debounced autosave, Save pill, formatting toolbar, word-count pill, Chapters
   & Preview pills, New chapter, reader preview.
@@ -25,8 +26,11 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   plus a full reader-style view.
 - **Library** — 2-column cover grid, search, sort, long-press multi-select with flat
   checkboxes and bulk delete.
-- **Stats** — 7/30-day daily words bar chart (7/30 toggle), streak counter, per-book totals.
-- **Settings** — Pen name, daily goal stepper, export to Markdown per book (SAF), about card.
+- **Stats** — 7/30-day daily words bar chart (7/30 toggle), streak counter, all-time total,
+  per-book totals.
+- **Settings** — Pen name, daily goal stepper, export to Markdown per book (SAF), import a
+  Markdown file as a new book (SAF — `# ` title, `## ` chapters, round-trips with export),
+  about card.
 
 ## Tech
 
@@ -98,14 +102,14 @@ entries and ten days of word counts) so no screen is ever empty.
 
 - [ ] Onboarding — Welcome step → Pen-name step (skip and continue both work)
 - [ ] Book onboarding — name → cover → genre(s) → mode (direct | guided) → guided pages → create
-- [ ] Home — greeting by pen name, hero illustration, create card, goal strip, books, chapters
+- [ ] Home — greeting by pen name, hero illustration, resume card, create card, goal strip, books, chapters
 - [ ] Editor — title edit, autosave flash pill, formatting toolbar, focus mode,
       chapters sheet, preview reader, word-count pill
 - [ ] Chapters — add / rename / delete / reorder / status chips
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete
-- [ ] Stats — chart window toggle, streak, per-book totals
-- [ ] Settings — pen name, daily goal stepper, Markdown export (SAF, per book)
+- [ ] Stats — chart window toggle, streak, all-time total, per-book totals
+- [ ] Settings — pen name, daily goal stepper, Markdown export (SAF, per book), Markdown import
 
 ## Licenses
 

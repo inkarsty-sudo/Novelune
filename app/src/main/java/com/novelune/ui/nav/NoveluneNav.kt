@@ -132,7 +132,10 @@ fun NoveluneNav(container: AppContainer) {
                     StatsScreen(repository = repository)
                 }
                 composable(ROUTE_SETTINGS) {
-                    SettingsScreen(repository = repository)
+                    SettingsScreen(
+                        repository = repository,
+                        onOpenBook = { bookId -> navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
+                    )
                 }
                 composable("$ROUTE_EDITOR_BASE/{bookId}") { entry ->
                     val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L

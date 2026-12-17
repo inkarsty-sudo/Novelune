@@ -10,6 +10,7 @@ import com.novelune.data.local.entity.ChapterEntity
 import com.novelune.data.local.entity.DailySessionEntity
 import com.novelune.data.prefs.DataStorePrefs
 import com.novelune.domain.helpers.dateKey
+import com.novelune.domain.helpers.parseMarkdownBook
 import com.novelune.domain.model.BibleEntry
 import com.novelune.domain.model.BibleType
 import com.novelune.domain.model.Book
@@ -27,6 +28,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.Calendar
 import java.util.Date
+
+/** Result of importing a Markdown document as a new book. */
+data class ImportedBook(
+    val bookId: Long,
+    val title: String,
+    val chapterCount: Int
+)
 
 /** Cover specification for a newly created book. */
 data class CoverSpec(
@@ -110,6 +118,39 @@ class NoveluneRepository(
                 updatedAt = now
             )
         )
+    }
+
+    /**
+     * Imports a Markdown document as a new book: the first `# ` heading (or the file
+     * name) becomes the title and `## ` headings become chapters. Unlike writing,
+     * an import does not credit today's word count. Returns null when the document
+     * holds no importable text.
+     */
+    suspend fun importBookMarkdown(fileName: String, markdown: String): ImportedBook? {
+        val fallback = fileName.substringBeforeLast('.').ifBlank { "Imported story" }
+        val parsed = parseMarkdownBook(markdown, fallback)
+        if (parsed.chapters.isEmpty()) return null
+
+        val title = parsed.title.ifBlank { fallback }
+        val now = System.currentTimeMillis()
+        val bookId = addBook(
+            title = title,
+            genres = listOf(Genre.Fantasy),
+            penName = prefs.getPenName().ifBlank { "Writer" }
+        )
+        parsed.chapters.forEachIndexed { index, chapter ->
+            chapterDao.insert(
+                ChapterEntity(
+                    bookId = bookId,
+                    title = chapter.title.ifBlank { "Untitled chapter" },
+                    content = chapter.content,
+                    sortOrder = index,
+                    status = ChapterStatus.Draft.name,
+                    updatedAt = now
+                )
+            )
+        }
+        return ImportedBook(bookId = bookId, title = title, chapterCount = parsed.chapters.size)
     }
 
     suspend fun updateBook(book: Book, genres: List<Genre>? = null, title: String? = null) {
