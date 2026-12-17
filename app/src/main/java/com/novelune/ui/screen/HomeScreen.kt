@@ -92,6 +92,7 @@ fun HomeScreen(
     val greeting = greetingFor(Calendar.getInstance())
     val displayName = penName.ifBlank { "writer" }
     var menuBookId by remember { mutableStateOf<Long?>(null) }
+    var pendingDeleteBookId by remember { mutableStateOf<Long?>(null) }
 
     Box(
         modifier = Modifier
@@ -315,9 +316,7 @@ fun HomeScreen(
                                     text = { Text("Delete", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
                                     onClick = {
                                         menuBookId = null
-                                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                                            repository.deleteBook(book.id)
-                                        }
+                                        pendingDeleteBookId = book.id
                                     }
                                 )
                             }
@@ -388,6 +387,25 @@ fun HomeScreen(
                 .size(220.dp)
                 .align(Alignment.Center)
         )
+
+    // delete confirmation — launched from the book dropdown
+    if (pendingDeleteBookId != null) {
+        com.novelune.ui.components.ConfirmDeleteDialog(
+            title = "Delete this book?",
+            message = "This deletes the book, all its chapters and Bible entries. This cannot be undone.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                val id = pendingDeleteBookId
+                pendingDeleteBookId = null
+                if (id != null) {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        repository.deleteBook(id)
+                    }
+                }
+            },
+            onDismiss = { pendingDeleteBookId = null }
+        )
+    }
     }
 }
 

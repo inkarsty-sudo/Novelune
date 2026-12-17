@@ -107,6 +107,7 @@ fun EditorScreen(
     var showChaptersSheet by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var showCoverDialog by remember { mutableStateOf(false) }
+    var pendingDeleteChapter by remember { mutableStateOf<com.novelune.domain.model.Chapter?>(null) }
     var bold by remember { mutableStateOf(false) }
     var italic by remember { mutableStateOf(false) }
     var underline by remember { mutableStateOf(false) }
@@ -381,8 +382,22 @@ fun EditorScreen(
                 showChaptersSheet = false
             },
             onAdd = { viewModel.addChapter() },
-            onDelete = { ch -> viewModel.deleteChapter(ch.id) },
+            onDelete = { ch -> pendingDeleteChapter = ch },
             onClose = { showChaptersSheet = false }
+        )
+    }
+
+    if (pendingDeleteChapter != null) {
+        com.novelune.ui.components.ConfirmDeleteDialog(
+            title = "Delete this chapter?",
+            message = "This deletes “${pendingDeleteChapter?.title ?: "this chapter"}” and its content. This cannot be undone.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                val ch = pendingDeleteChapter
+                pendingDeleteChapter = null
+                if (ch != null) viewModel.deleteChapter(ch.id)
+            },
+            onDismiss = { pendingDeleteChapter = null }
         )
     }
 

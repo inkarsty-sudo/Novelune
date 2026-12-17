@@ -101,6 +101,7 @@ fun BibleScreen(
     var editTitle by remember { mutableStateOf("") }
     var editSummary by remember { mutableStateOf("") }
     var editNotes by remember { mutableStateOf("") }
+    var pendingDeleteEntryId by remember { mutableStateOf<Long?>(null) }
     var notesText by remember { mutableStateOf("") }
     LaunchedEffect(bookId) {
         notesText = repository.prefs.bibleNotes(bookId).first()
@@ -194,7 +195,7 @@ fun BibleScreen(
                                                     }, modifier = Modifier.size(40.dp)) {
                                                         Icon(Icons.Rounded.Edit, contentDescription = "Edit entry", tint = NoveluneColors.TextSecondary, modifier = Modifier.size(18.dp))
                                                     }
-                                                    IconButton(onClick = { viewModel.deleteEntry(entry.id) }, modifier = Modifier.size(40.dp)) {
+                                                    IconButton(onClick = { pendingDeleteEntryId = entry.id }, modifier = Modifier.size(40.dp)) {
                                                         Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = NoveluneColors.TextDim, modifier = Modifier.size(18.dp))
                                                     }
                                                 }
@@ -268,6 +269,20 @@ fun BibleScreen(
             ReaderMode(
                 entries = entries,
                 onClose = { showReader = false }
+            )
+        }
+
+        if (pendingDeleteEntryId != null) {
+            com.novelune.ui.components.ConfirmDeleteDialog(
+                title = "Delete this entry?",
+                message = "This deletes the story Bible entry and its notes. This cannot be undone.",
+                confirmLabel = "Delete",
+                onConfirm = {
+                    val id = pendingDeleteEntryId
+                    pendingDeleteEntryId = null
+                    if (id != null) viewModel.deleteEntry(id)
+                },
+                onDismiss = { pendingDeleteEntryId = null }
             )
         }
     }

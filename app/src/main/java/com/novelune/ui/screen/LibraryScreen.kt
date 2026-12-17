@@ -72,6 +72,7 @@ fun LibraryScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
 
     var showSortMenu by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val selectedCount = selection.size
 
@@ -133,7 +134,7 @@ fun LibraryScreen(
                 Spacer(Modifier.weight(1f))
                 PillButton(
                     text = "Delete",
-                    onClick = { viewModel.deleteSelected() },
+                    onClick = { showDeleteConfirm = true },
                     variant = com.novelune.ui.components.PillVariant.Danger,
                     height = 44.dp
                 )
@@ -188,6 +189,19 @@ fun LibraryScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (showDeleteConfirm) {
+        com.novelune.ui.components.ConfirmDeleteDialog(
+            title = "Delete $selectedCount ${if (selectedCount == 1) "book" else "books"}?",
+            message = "This deletes the selected books and everything inside them. This cannot be undone.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                showDeleteConfirm = false
+                viewModel.deleteSelected()
+            },
+            onDismiss = { showDeleteConfirm = false }
+        )
     }
 }
 

@@ -89,6 +89,7 @@ fun ChaptersScreen(
     var editingTitle by remember { mutableStateOf("") }
     var draggedId by remember { mutableStateOf<Long?>(null) }
     var dragOffset by remember { mutableStateOf(0f) }
+    var pendingDeleteChapterId by remember { mutableStateOf<Long?>(null) }
 
     val listOfChapters = chapters.sortedBy { it.sortOrder }
 
@@ -144,7 +145,7 @@ fun ChaptersScreen(
                             onStatusClick = { next ->
                                 viewModel.setChapterStatus(ch.id, next)
                             },
-                            onDelete = { viewModel.deleteChapter(ch.id) },
+                            onDelete = { pendingDeleteChapterId = ch.id },
                             onDragDelta = { delta ->
                                 dragOffset += delta
                                 draggedId = ch.id
@@ -165,6 +166,20 @@ fun ChaptersScreen(
                     }
                 }
             }
+        }
+
+        if (pendingDeleteChapterId != null) {
+            com.novelune.ui.components.ConfirmDeleteDialog(
+                title = "Delete this chapter?",
+                message = "This deletes the chapter and its content. This cannot be undone.",
+                confirmLabel = "Delete",
+                onConfirm = {
+                    val id = pendingDeleteChapterId
+                    pendingDeleteChapterId = null
+                    if (id != null) viewModel.deleteChapter(id)
+                },
+                onDismiss = { pendingDeleteChapterId = null }
+            )
         }
 
         PillButton(

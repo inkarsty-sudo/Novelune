@@ -5,7 +5,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -192,4 +195,63 @@ fun SectionLabel(
         style = NoveluneTypography.labelMedium.copy(letterSpacing = 1.6.sp),
         color = color
     )
+}
+
+/**
+ * Destructive-action confirmation dialog. Uses the same flat full-screen layout as
+ * the other modal dialogs. Keeps delete flows safe without being paternalistic.
+ */
+@Composable
+fun ConfirmDeleteDialog(
+    title: String,
+    message: String,
+    confirmLabel: String = "Delete",
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(NoveluneColors.Background),
+            contentAlignment = Alignment.Center
+        ) {
+            AppCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp),
+                background = NoveluneColors.Surface
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text(title, style = NoveluneTypography.headlineMedium, color = NoveluneColors.OnBackground)
+                    Text(message, style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 8.dp))
+                    Row(
+                        modifier = Modifier.padding(top = 22.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+                    ) {
+                        PillButton(
+                            text = "Cancel",
+                            onClick = onDismiss,
+                            variant = PillVariant.Ghost,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PillButton(
+                            text = confirmLabel,
+                            onClick = {
+                                onConfirm()
+                                onDismiss()
+                            },
+                            variant = PillVariant.Danger,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

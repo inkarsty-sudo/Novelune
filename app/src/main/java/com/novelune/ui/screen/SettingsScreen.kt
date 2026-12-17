@@ -223,7 +223,7 @@ fun SettingsScreen(
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text("Novelune", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
-                        Text("New moon, new story — 0.1.0", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                        Text("New moon, new story.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
                         Text("Fully offline. No accounts.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
                     }
                 }
