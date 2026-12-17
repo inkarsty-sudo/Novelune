@@ -193,8 +193,10 @@ private fun StudioCover(
                 CoverEffect.SCRIM -> {
                     drawRect(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.68f)),
-                            stops = listOf(0f, 0.42f, 0.66f, 1f)
+                            0f to Color.Transparent,
+                            0.42f to Color.Transparent,
+                            0.66f to Color.Black.copy(alpha = 0.5f),
+                            1f to Color.Black.copy(alpha = 0.68f)
                         ),
                         topLeft = androidx.compose.ui.geometry.Offset(0f, 0f),
                         size = size
@@ -203,8 +205,8 @@ private fun StudioCover(
                 CoverEffect.VIGNETTE -> {
                     drawRect(
                         Brush.radialGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)),
-                            stops = listOf(0.3f, 1f),
+                            0.3f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.55f),
                             center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
                             radius = maxOf(size.width, size.height) * 0.78f
                         ),

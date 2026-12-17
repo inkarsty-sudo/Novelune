@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -166,12 +167,12 @@ fun NewBookScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Genre.entries.slice(0..2).forEach { g ->
-                        GenreChip(g, genre == g) { genre = g }
+                        GenreChip(g, genre == g, Modifier.weight(1f)) { genre = g }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Genre.entries.slice(3, 6).forEach { g ->
-                        GenreChip(g, genre == g) { genre = g }
+                    Genre.entries.slice(3..5).forEach { g ->
+                        GenreChip(g, genre == g, Modifier.weight(1f)) { genre = g }
                     }
                 }
             }
@@ -257,7 +258,8 @@ fun NewBookScreen(
 private fun GenreChip(
     genre: Genre,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    PillChip("${genre.displayName}", onClick = onClick, selected = selected, modifier = Modifier.weight(1f))
+    PillChip("${genre.displayName}", onClick = onClick, selected = selected, modifier = modifier)
 }

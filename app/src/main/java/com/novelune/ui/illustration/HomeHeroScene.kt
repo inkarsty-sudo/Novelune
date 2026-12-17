@@ -1,6 +1,7 @@
 package com.novelune.ui.illustration
 
 import androidx.compose.foundation.Canvas
+import kotlin.math.pow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable

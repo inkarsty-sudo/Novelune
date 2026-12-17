@@ -96,7 +96,7 @@ fun CoverStudioDialog(
     var textColor by remember { mutableStateOf(initialTextColor ?: TEXT_COLOR_SWATCHES.first()) }
 
     val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent("image/*")
+        contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         copyImageIntoCovers(context, uri)?.let { copied ->
@@ -185,9 +185,9 @@ fun CoverStudioDialog(
                     // kind chips
                     SectionLabel("Cover type")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        CoverKindOption("Image", kind == CoverKind.IMAGE) { kind = CoverKind.IMAGE }
-                        CoverKindOption("Color", kind == CoverKind.COLOR) { kind = CoverKind.COLOR }
-                        CoverKindOption("Studio", kind == CoverKind.STUDIO) { kind = CoverKind.STUDIO }
+                        CoverKindOption("Image", kind == CoverKind.IMAGE, Modifier.weight(1f)) { kind = CoverKind.IMAGE }
+                        CoverKindOption("Color", kind == CoverKind.COLOR, Modifier.weight(1f)) { kind = CoverKind.COLOR }
+                        CoverKindOption("Studio", kind == CoverKind.STUDIO, Modifier.weight(1f)) { kind = CoverKind.STUDIO }
                     }
 
                     when (kind) {
@@ -295,10 +295,9 @@ private fun copyImageIntoCovers(context: Context, uri: android.net.Uri): String?
 }
 
 @Composable
-private fun CoverKindOption(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun CoverKindOption(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .height(44.dp)
             .clip(RoundedCornerShape(100.dp))
             .background(if (selected) NoveluneColors.Primary else NoveluneColors.Surface)
