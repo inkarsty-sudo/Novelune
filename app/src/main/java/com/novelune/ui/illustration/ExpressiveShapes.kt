@@ -77,7 +77,7 @@ class CookieShape : androidx.compose.ui.graphics.Shape {
         val cx = w / 2f
         val cy = h / 2f
 
-        val midAngle = -Math.PI / 4f      // bite at upper right
+        val midAngle = -Math.PI.toFloat() / 4f      // bite at upper right
         val wedge = 0.62f                  // half-wedge in radians
 
         fun point(angle: Float, radius: Float) = Offset(

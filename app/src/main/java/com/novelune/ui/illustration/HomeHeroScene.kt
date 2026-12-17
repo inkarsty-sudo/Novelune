@@ -44,7 +44,7 @@ fun HomeHeroScene(modifier: Modifier = Modifier) {
         val steps = 48
         for (i in 0..steps) {
             val x = card.left + (card.width * i.toFloat() / steps.toFloat())
-            val y = lineY + kotlin.math.sin(i.toFloat() / steps.toFloat() * 2.4f * Math.PI) * h * 0.052f
+            val y = lineY + kotlin.math.sin(i.toFloat() / steps.toFloat() * 2.4f * Math.PI.toFloat()) * h * 0.052f
             wave.lineTo(x, y)
         }
         wave.lineTo(card.right, card.bottom)
@@ -103,7 +103,7 @@ private fun DrawScope.drawSquircle(card: androidx.compose.ui.geometry.Rect, colo
 }
 
 private fun DrawScope.drawCookie(cx: Float, cy: Float, r: Float, color: Color) {
-    val midAngle = -Math.PI / 4f
+    val midAngle = -Math.PI.toFloat() / 4f
     val wedge = 0.62f
     val rimLo = midAngle + wedge
     val rimHi = midAngle - wedge + 2f * Math.PI.toFloat()

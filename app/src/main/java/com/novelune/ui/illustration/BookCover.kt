@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.lazy.rememberAsyncImagePainter
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -94,6 +97,13 @@ internal fun parseHexColor(hex: String): Color {
     }
 }
 
+/** Decodes a local image file into an [ImageBitmap] (off the UI thread isn't needed for small covers). */
+private fun loadBitmap(path: String): ImageBitmap? = try {
+    BitmapFactory.decodeFile(path)?.asImageBitmap()
+} catch (_: Exception) {
+    null
+}
+
 private fun Color.luminance(): Float {
     return 0.2126f * red + 0.7152f * green + 0.0722f * blue
 }
@@ -107,9 +117,12 @@ private fun IdleCover(imagePath: String?, modifier: Modifier) {
         modifier = modifier.background(NoveluneColors.SurfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
-        if (imagePath != null && File(imagePath).exists()) {
+        val fileBitmap = remember(imagePath) {
+            if (imagePath != null && File(imagePath).exists()) loadBitmap(imagePath!!) else null
+        }
+        if (fileBitmap != null) {
             Image(
-                painter = rememberAsyncImagePainter(File(imagePath)),
+                painter = BitmapPainter(fileBitmap),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -165,9 +178,10 @@ private fun StudioCover(
 ) {
     val hasImage = imagePath != null && !imagePath.isBlank() && File(imagePath).exists()
     Box(modifier = modifier.background(NoveluneColors.SurfaceContainerHigh)) {
-        if (hasImage) {
+        val fileBitmap = remember(imagePath) { if (hasImage) loadBitmap(imagePath!!) else null }
+        if (fileBitmap != null) {
             Image(
-                painter = rememberAsyncImagePainter(File(imagePath!!)),
+                painter = BitmapPainter(fileBitmap),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -207,7 +221,7 @@ private fun StudioCover(
                     val points = 48
                     for (i in 0..points) {
                         val x = (i.toFloat() / points.toFloat()) * w
-                        val y = midY + kotlin.math.sin(i.toFloat() / points.toFloat() * 3.2f * Math.PI) * h * 0.05f
+                        val y = midY + kotlin.math.sin(i.toFloat() / points.toFloat() * 3.2f * Math.PI.toFloat()) * h * 0.05f
                         path.lineTo(x, y)
                     }
                     path.lineTo(w, h)
