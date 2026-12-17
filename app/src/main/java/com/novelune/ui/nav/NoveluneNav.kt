@@ -43,11 +43,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.novelune.di.AppContainer
 import com.novelune.ui.screen.BibleScreen
+import com.novelune.ui.screen.BookOnboardingScreen
 import com.novelune.ui.screen.ChaptersScreen
 import com.novelune.ui.screen.EditorScreen
 import com.novelune.ui.screen.HomeScreen
 import com.novelune.ui.screen.LibraryScreen
-import com.novelune.ui.screen.NewBookScreen
 import com.novelune.ui.screen.OnboardingScreen
 import com.novelune.ui.screen.SettingsScreen
 import com.novelune.ui.screen.StatsScreen
@@ -112,7 +112,7 @@ fun NoveluneNav(container: AppContainer) {
                     )
                 }
                 composable(ROUTE_NEW_BOOK) {
-                    NewBookScreen(
+                    BookOnboardingScreen(
                         repository = repository,
                         onCreated = { bookId ->
                             navController.navigate("$ROUTE_EDITOR_BASE/$bookId") {

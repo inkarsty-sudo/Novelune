@@ -11,6 +11,9 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 
 - **Onboarding** — Welcome screen with a beta chip, an inline pen-name step, and a wavy
   divider.
+- **Book onboarding** — One page per piece of book info: name → cover → genre(s) → writing
+  mode (write directly, or guided writing with characters, description, synopsis and
+  setting pages); guided answers are seeded into the Story Bible.
 - **Home** — Greeting, hero illustration, daily word goal (linear progress), quick-create
   card, horizontal books row, recent chapters.
 - **Editor** — Inline-editable title, genre dropdown chip, distraction-free serif editor
@@ -82,7 +85,7 @@ app/src/main/java/com/novelune/
 │   ├── components/  # Pill/AppCard/StatusChip/Accordion/FlatCheckbox/Morph/WavyProgress/SparkleLoader/Confetti
 │   ├── illustration/ # WriterAtDesk, BookshelfScene, OpenBookScene, FlyingPapersScene, BookCover, Sparkle
 │   ├── nav/         # NoveluneNav (NavHost + bottom navigation)
-│   ├── screen/      # Onboarding / Home / NewBook / Editor / Chapters / Bible / Library / Stats / Settings
+│   ├── screen/      # Onboarding / BookOnboarding / Home / Editor / Chapters / Bible / Library / Stats / Settings
 │   └── theme/      # NoveluneTheme, NoveluneColors, NoveluneTypography, NoveluneShapes, MotionTokens
 └── MainActivity.kt / NoveluneApp.kt
 ```
@@ -94,6 +97,7 @@ See the in-repo README above; the full walkthrough lives in the repo root at
 entries and ten days of word counts) so no screen is ever empty.
 
 - [ ] Onboarding — Welcome step → Pen-name step (skip and continue both work)
+- [ ] Book onboarding — name → cover → genre(s) → mode (direct | guided) → guided pages → create
 - [ ] Home — greeting by pen name, hero illustration, create card, goal strip, books, chapters
 - [ ] Editor — title edit, autosave flash pill, formatting toolbar, focus mode,
       chapters sheet, preview reader, word-count pill

@@ -147,7 +147,8 @@ class EditorViewModel(
     fun updateGenre(genre: Genre) {
         val b = book.value ?: return
         viewModelScope.launch {
-            repository.updateBook(b, genre = genre)
+            // Move the picked genre to primary while keeping the rest of the selection.
+            repository.updateBook(b, genres = listOf(genre) + b.genres.filter { it != genre })
         }
     }
 }

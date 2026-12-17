@@ -12,6 +12,19 @@ enum class Genre(val displayName: String) {
     companion object {
         fun fromKey(key: String): Genre =
             entries.find { it.name == key } ?: Fantasy
+
+        /**
+         * Parses a stored genre column: comma-separated keys (books may carry several
+         * genres). Unknown or empty input falls back to a single [Fantasy].
+         */
+        fun listFromKey(key: String): List<Genre> =
+            key.split(',')
+                .mapNotNull { part -> entries.find { it.name == part.trim() } }
+                .ifEmpty { listOf(Fantasy) }
+
+        /** Encodes a genre selection for storage; empty selections fall back to [Fantasy]. */
+        fun encodeList(genres: List<Genre>): String =
+            genres.ifEmpty { listOf(Fantasy) }.joinToString(",") { it.name }
     }
 }
 
@@ -70,7 +83,8 @@ data class Book(
     val id: Long,
     val title: String,
     val penName: String,
-    val genre: Genre,
+    /** One or more genres; the first one is the primary (shown on covers). */
+    val genres: List<Genre>,
     val coverKind: CoverKind = CoverKind.COLOR,
     val coverImagePath: String? = null,
     val coverColor: String? = null,
@@ -80,6 +94,10 @@ data class Book(
     val createdAt: Long,
     val updatedAt: Long
 ) {
+    /** Primary genre — first of the selection; falls back to [Genre.Fantasy]. */
+    val genre: Genre
+        get() = genres.firstOrNull() ?: Genre.Fantasy
+
     fun coverKey(): String = "book-cover-$id"
 }
 

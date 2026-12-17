@@ -125,7 +125,7 @@ fun CoverStudioDialog(
             id = 0,
             title = title.ifBlank { "Untitled" },
             penName = "",
-            genre = genre,
+            genres = listOf(genre),
             coverKind = kind,
             coverImagePath = imagePath,
             coverColor = color,

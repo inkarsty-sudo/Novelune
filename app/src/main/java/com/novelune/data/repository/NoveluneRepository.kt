@@ -55,7 +55,7 @@ class NoveluneRepository(
         id = id,
         title = title,
         penName = penName,
-        genre = Genre.fromKey(genre),
+        genres = Genre.listFromKey(genre),
         coverKind = CoverKind.fromKey(coverKind),
         coverImagePath = coverImagePath,
         coverColor = coverColor,
@@ -93,13 +93,13 @@ class NoveluneRepository(
 
     fun book(id: Long): Flow<Book?> = bookDao.getById(id).map { it?.toModel() }
 
-    suspend fun addBook(title: String, genre: Genre, penName: String, cover: CoverSpec = CoverSpec()): Long {
+    suspend fun addBook(title: String, genres: List<Genre>, penName: String, cover: CoverSpec = CoverSpec()): Long {
         val now = System.currentTimeMillis()
         return bookDao.insert(
             BookEntity(
                 title = title.ifBlank { "Untitled story" },
                 penName = penName,
-                genre = genre.name,
+                genre = Genre.encodeList(genres),
                 coverKind = cover.kind.name,
                 coverImagePath = cover.imagePath,
                 coverColor = cover.color,
@@ -112,12 +112,12 @@ class NoveluneRepository(
         )
     }
 
-    suspend fun updateBook(book: Book, genre: Genre? = null, title: String? = null) {
+    suspend fun updateBook(book: Book, genres: List<Genre>? = null, title: String? = null) {
         bookDao.update(
             id = book.id,
             title = title ?: book.title,
             penName = book.penName,
-            genre = (genre ?: book.genre).name,
+            genre = Genre.encodeList(genres ?: book.genres),
             updatedAt = System.currentTimeMillis()
         )
     }
@@ -302,7 +302,9 @@ class NoveluneRepository(
         val sb = StringBuilder()
         sb.append("# ").append(book.title).append("\n\n")
         sb.append("*Pen name:* ").append(book.penName).append("  \n")
-        sb.append("*Genre:* ").append(Genre.fromKey(book.genre).displayName).append("  \n")
+        sb.append("*Genre:* ")
+            .append(Genre.listFromKey(book.genre).joinToString(" · ") { it.displayName })
+            .append("  \n")
         sb.append("*Cover:* ").append(CoverKind.fromKey(book.coverKind).displayName).append("\n\n")
         sb.append("---\n\n")
         chapters.sortedBy { it.sortOrder }.forEachIndexed { i, ch ->
