@@ -5,129 +5,274 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.theme.NoveluneColors
 
 /**
- * Simple, clean hero scene for the home screen. Big squircle card, one moon,
- * a hand-placed star, a cookie shape, a wavy horizon. Flat shapes only.
+ * Hand-crafted home hero — a cozy midnight desk with an open glowing book, a
+ * lamp, a quill, a stack of books and a small plant. Flat shapes only, drawn in
+ * code — no photos, no raster.
  */
 @Composable
 fun HomeHeroScene(modifier: Modifier = Modifier) {
-    val tealDark = NoveluneColors.PrimaryContainer
-    val teal = NoveluneColors.Primary
-    val warm = NoveluneColors.WarmGlow
-    val coral = NoveluneColors.Coral
     val cream = NoveluneColors.Cream
+    val coral = NoveluneColors.Coral
+    val warm = NoveluneColors.WarmGlow
+    val ink = NoveluneColors.OnPrimary
+    val bg = NoveluneColors.Background
+    val surface = NoveluneColors.SurfaceContainer
+    val surfaceHigh = NoveluneColors.SurfaceContainerHigh
+    val surfaceHighest = NoveluneColors.SurfaceContainerHighest
+    val teal = NoveluneColors.Primary
+    val tealDark = NoveluneColors.Secondary
+    val tealContainer = NoveluneColors.PrimaryContainer
+    val tealLight = NoveluneColors.Tertiary
 
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(210.dp)
-    ) {
+    Canvas(modifier = modifier.fillMaxWidth().height(224.dp)) {
         val w = size.width
         val h = size.height
+        fun u(x: Float, y: Float) = Offset(x * w, y * h)
 
-        // squircle card backdrop
-        val card = androidx.compose.ui.geometry.Rect(w * 0.04f, h * 0.06f, w * 0.96f, h * 0.94f)
-        drawSquircle(card, tealDark)
+        // ---- focal disc behind the desk
+        val disc = u(0.37f, 0.60f)
+        drawCircle(color = surface.copy(alpha = 0.85f), radius = h * 0.46f, center = disc)
 
-        // wavy horizon band at the bottom inside the card
-        val lineY = h * 0.66f
-        val wave = Path()
-        wave.moveTo(card.left, lineY)
-        val steps = 48
-        for (i in 0..steps) {
-            val x = card.left + (card.width * i.toFloat() / steps.toFloat())
-            val y = lineY + kotlin.math.sin(i.toFloat() / steps.toFloat() * 2.4f * Math.PI.toFloat()) * h * 0.052f
-            wave.lineTo(x, y)
+        // ---- crescent moon, top right
+        val moon = u(0.83f, 0.18f)
+        drawCircle(color = warm, radius = h * 0.135f, center = moon)
+        drawCircle(color = bg, radius = h * 0.108f, center = Offset(moon.x - h * 0.062f, moon.y - h * 0.038f))
+
+        // ---- sparkles scattered around
+        drawSpark(u(0.10f, 0.20f), h * 0.052f, warm)
+        drawSpark(u(0.66f, 0.10f), h * 0.038f, tealLight)
+        drawSpark(u(0.55f, 0.44f), h * 0.032f, coral)
+        drawSpark(u(0.90f, 0.40f), h * 0.030f, tealLight)
+
+        // ---- desk plank
+        val deskY = 0.74f
+        val deskH = 0.055f
+        drawRoundRect(
+            color = surfaceHigh,
+            topLeft = u(0.045f, deskY),
+            size = Size(w * 0.905f, h * deskH),
+            cornerRadius = CornerRadius(6f)
+        )
+
+        // ---- desk lamp (left, standing on the desk plank)
+        val lampX = 0.17f
+        drawRoundRect(
+            color = coral,
+            topLeft = u(lampX - 0.028f, deskY - 0.020f),
+            size = Size(w * 0.056f, h * 0.032f),
+            cornerRadius = CornerRadius(5f)
+        )
+        drawLine(
+            color = coral,
+            start = u(lampX, deskY - 0.018f),
+            end = u(lampX, 0.40f),
+            strokeWidth = h * 0.022f,
+            cap = StrokeCap.Round
+        )
+        // shade — cone facing the book
+        val shadeTip = u(lampX, 0.40f)
+        drawPath(
+            Path().apply {
+                moveTo(shadeTip.x - w * 0.004f, shadeTip.y - h * 0.055f)
+                lineTo(shadeTip.x + w * 0.088f, shadeTip.y - h * 0.052f)
+                lineTo(shadeTip.x + w * 0.088f, shadeTip.y + h * 0.028f)
+                lineTo(shadeTip.x - w * 0.004f, shadeTip.y + h * 0.045f)
+                close()
+            },
+            color = coral
+        )
+        // warm beam toward the open book
+        val book = u(0.47f, 0.585f)
+        drawPath(
+            Path().apply {
+                moveTo(shadeTip.x + w * 0.088f, shadeTip.y - h * 0.02f)
+                lineTo(book.x - w * 0.055f, book.y - h * 0.055f)
+                lineTo(book.x - w * 0.055f, book.y + h * 0.10f)
+                close()
+            },
+            color = warm.copy(alpha = 0.22f)
+        )
+        drawCircle(color = warm, radius = h * 0.032f, center = Offset(shadeTip.x + w * 0.088f, shadeTip.y - h * 0.01f))
+
+        // ---- open book on the desk (center)
+        val cx = book.x
+        val cy = book.y + h * 0.10f
+        val bookW = w * 0.155f
+        val bookH = h * 0.17f
+        // teal cover under pages
+        drawPath(
+            Path().apply {
+                moveTo(cx, cy - bookH * 0.58f)
+                lineTo(cx - bookW, cy - bookH * 0.40f)
+                lineTo(cx - bookW, cy + bookH * 0.52f)
+                lineTo(cx, cy + bookH * 0.40f)
+                close()
+            },
+            color = tealDark
+        )
+        drawPath(
+            Path().apply {
+                moveTo(cx, cy - bookH * 0.58f)
+                lineTo(cx + bookW, cy - bookH * 0.40f)
+                lineTo(cx + bookW, cy + bookH * 0.52f)
+                lineTo(cx, cy + bookH * 0.40f)
+                close()
+            },
+            color = tealDark
+        )
+        // cream pages (slightly inset)
+        val pageInset = h * 0.016f
+        drawPath(
+            Path().apply {
+                moveTo(cx, cy - bookH * 0.50f)
+                lineTo(cx - bookW + pageInset, cy - bookH * 0.34f)
+                lineTo(cx - bookW + pageInset, cy + bookH * 0.44f)
+                lineTo(cx, cy + bookH * 0.36f)
+                close()
+            },
+            color = cream
+        )
+        drawPath(
+            Path().apply {
+                moveTo(cx, cy - bookH * 0.50f)
+                lineTo(cx + bookW - pageInset, cy - bookH * 0.34f)
+                lineTo(cx + bookW - pageInset, cy + bookH * 0.44f)
+                lineTo(cx, cy + bookH * 0.36f)
+                close()
+            },
+            color = cream
+        )
+        // crease
+        drawLine(
+            color = ink.copy(alpha = 0.55f),
+            start = Offset(cx, cy - bookH * 0.50f),
+            end = Offset(cx, cy + bookH * 0.36f),
+            strokeWidth = h * 0.008f,
+            cap = StrokeCap.Round
+        )
+        // text lines on the pages — left page
+        val textLineColor = ink.copy(alpha = 0.42f)
+        for (i in 0 until 3) {
+            val ty = cy - bookH * 0.24f + i * bookH * 0.19f
+            drawLine(
+                color = textLineColor,
+                start = Offset(cx - bookW + pageInset * 2f, ty),
+                end = Offset(cx - pageInset * 1.5f, ty),
+                strokeWidth = h * 0.012f,
+                cap = StrokeCap.Round
+            )
         }
-        wave.lineTo(card.right, card.bottom)
-        wave.lineTo(card.left, card.bottom)
-        wave.close()
-        drawPath(wave, color = NoveluneColors.Secondary.copy(alpha = 0.55f))
+        // text lines on the right page (shorter — a fresh story)
+        for (i in 0 until 2) {
+            val ty = cy - bookH * 0.24f + i * bookH * 0.19f
+            drawLine(
+                color = textLineColor,
+                start = Offset(cx + pageInset * 1.5f, ty),
+                end = Offset(cx + bookW - pageInset * 2f, ty),
+                strokeWidth = h * 0.012f,
+                cap = StrokeCap.Round
+            )
+        }
 
-        // crescent moon — top right
-        val moonCx = w * 0.72f
-        val moonCy = h * 0.30f
-        val moonR = h * 0.115f
-        drawCircle(color = warm, radius = moonR, center = Offset(moonCx, moonCy))
-        drawCircle(color = tealDark, radius = moonR * 0.78f, center = Offset(moonCx - moonR * 0.45f, moonCy - moonR * 0.3f))
+        // ---- quill in a small cup on the book's right page edge
+        val cupX = cx + bookW + w * 0.035f
+        val cupY = cy + bookH * 0.28f
+        drawRoundRect(
+            color = tealContainer,
+            topLeft = Offset(cupX - w * 0.021f, cupY - h * 0.012f),
+            size = Size(w * 0.042f, h * 0.085f),
+            cornerRadius = CornerRadius(5f)
+        )
+        // quill shaft + feather silhouette
+        val tipX = cupX + w * 0.035f
+        val tipY = cupY + h * 0.16f
+        drawLine(
+            color = coral,
+            start = Offset(cupX + w * 0.002f, cupY - h * 0.01f),
+            end = Offset(tipX, tipY),
+            strokeWidth = h * 0.011f,
+            cap = StrokeCap.Round
+        )
+        drawPath(
+            Path().apply {
+                moveTo(tipX, tipY)
+                lineTo(tipX + w * 0.052f, tipY - h * 0.30f)
+                quadraticTo(tipX + w * 0.075f, tipY - h * 0.10f, tipX + w * 0.032f, tipY - h * 0.04f)
+                close()
+            },
+            color = warm
+        )
 
-        // 4-point star — a little off center, cream
-        val starCx = w * 0.36f
-        val starCy = h * 0.44f
-        val starR = h * 0.16f
-        drawPath(sparklePath(starCx, starCy, starR), color = cream)
+        // ---- book stack on the right (above desk)
+        val stackX = 0.72f
+        val books = listOf(
+            surfaceHighest to 0.105f,
+            coral to 0.080f,
+            teal to 0.100f
+        )
+        var stackBase = deskY
+        books.forEach { (color, bookH) ->
+            val top = stackBase - bookH
+            drawRoundRect(
+                color = color,
+                topLeft = u(stackX, top),
+                size = Size(w * 0.20f, h * bookH),
+                cornerRadius = CornerRadius(4f)
+            )
+            // spine line
+            drawLine(
+                color = ink.copy(alpha = 0.30f),
+                start = u(stackX + 0.028f, top + bookH * 0.24f),
+                end = u(stackX + 0.028f, top + bookH * 0.76f),
+                strokeWidth = h * 0.008f,
+                cap = StrokeCap.Round
+            )
+            stackBase = top
+        }
 
-        // small stars around
-        drawPath(sparklePath(w * 0.15f, h * 0.30f, h * 0.052f), color = NoveluneColors.Tertiary)
-        drawPath(sparklePath(w * 0.52f, h * 0.18f, h * 0.04f), color = NoveluneColors.OnBackground.copy(alpha = 0.7f))
-        drawPath(sparklePath(w * 0.60f, h * 0.78f, h * 0.042f), color = coral)
-
-        // cookie planet — bottom left, inside the wave area
-        val cookieCx = w * 0.24f
-        val cookieCy = h * 0.80f
-        val cookieR = h * 0.085f
-        drawCookie(cookieCx, cookieCy, cookieR, coral)
-        // tiny shine dot
-        drawCircle(color = coral.copy(alpha = 0.6f), radius = cookieR * 0.34f, center = Offset(cookieCx - cookieR * 0.42f, cookieCy - cookieR * 0.44f))
+        // ---- small plant on the far right of the desk
+        val potX = 0.925f
+        val potBase = deskY - 0.028f
+        drawPath(
+            Path().apply {
+                moveTo(w * (potX - 0.042f), potBase * h)
+                lineTo(w * (potX - 0.028f), potBase * h - h * 0.085f)
+                lineTo(w * (potX + 0.028f), potBase * h - h * 0.085f)
+                lineTo(w * (potX + 0.042f), potBase * h)
+                close()
+            },
+            color = coral
+        )
+        // leaves
+        drawLeaf(Offset(w * (potX - 0.022f), potBase * h - h * 0.095f), h * 0.052f, teal)
+        drawLeaf(Offset(w * potX, potBase * h - h * 0.100f), h * 0.058f, tealLight)
+        drawLeaf(Offset(w * (potX + 0.022f), potBase * h - h * 0.095f), h * 0.052f, teal)
     }
 }
 
-private fun DrawScope.drawSquircle(card: androidx.compose.ui.geometry.Rect, color: Color) {
-    val cx = card.center.x
-    val cy = card.center.y
-    val a = card.width / 2f
-    val b = card.height / 2f
-    val n = 5f
-    val steps = 96
-    val path = Path()
-    for (i in 0..steps) {
-        val t = i.toFloat() / steps.toFloat() * 2f * Math.PI.toFloat()
-        val ct = kotlin.math.cos(t)
-        val st = kotlin.math.sin(t)
-        val sx = kotlin.math.sign(ct) * kotlin.math.abs(ct).pow(2f / n)
-        val sy = kotlin.math.sign(st) * kotlin.math.abs(st).pow(2f / n)
-        val x = cx + a * sx
-        val y = cy + b * sy
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
-    drawPath(path, color = color)
+private fun DrawScope.drawSpark(center: Offset, radius: Float, color: Color) {
+    drawPath(sparklePath(center.x, center.y, radius), color = color)
 }
 
-private fun DrawScope.drawCookie(cx: Float, cy: Float, r: Float, color: Color) {
-    val midAngle = -Math.PI.toFloat() / 4f
-    val wedge = 0.62f
-    val rimLo = midAngle + wedge
-    val rimHi = midAngle - wedge + 2f * Math.PI.toFloat()
-
-    fun point(angle: Float, radius: Float) = Offset(cx + radius * kotlin.math.cos(angle), cy + radius * kotlin.math.sin(angle))
-
-    val path = Path()
-    val steps = 96
-    for (i in 0..steps) {
-        val t = rimLo + (rimHi - rimLo) * (i.toFloat() / steps.toFloat())
-        val p = point(t, r)
-        if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
-    }
-    val B = point(rimHi, r)
-    val A = point(rimLo, r)
-    path.lineTo(B.x, B.y)
-    path.quadraticTo(
-        point(midAngle - wedge * 0.55f, r * 0.72f).x, point(midAngle - wedge * 0.55f, r * 0.72f).y,
-        point(midAngle, r * 0.58f).x, point(midAngle, r * 0.58f).y
+private fun DrawScope.drawLeaf(center: Offset, size: Float, color: Color) {
+    drawPath(
+        Path().apply {
+            moveTo(center.x, center.y - size)
+            quadraticTo(center.x + size * 0.55f, center.y - size * 0.25f, center.x, center.y + size)
+            quadraticTo(center.x - size * 0.55f, center.y - size * 0.25f, center.x, center.y - size)
+            close()
+        },
+        color = color
     )
-    path.quadraticTo(
-        point(midAngle + wedge * 0.55f, r * 0.72f).x, point(midAngle + wedge * 0.55f, r * 0.72f).y,
-        A.x, A.y
-    )
-    path.close()
-    drawPath(path, color = color)
 }
