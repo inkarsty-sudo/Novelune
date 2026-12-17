@@ -59,6 +59,7 @@ import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.IconPill
 import com.novelune.ui.components.PillButton
+import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.SectionLabel
