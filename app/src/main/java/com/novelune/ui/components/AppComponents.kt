@@ -144,7 +144,7 @@ fun AppCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val shape = com.novelune.ui.illustration.SquircleShapeInstance
+    val shape = RoundedCornerShape(22.dp)
     val clickModifier = if (onClick != null) {
         modifier
             .clip(shape)
