@@ -2,7 +2,9 @@ package com.novelune.ui.screen
 
 import android.content.Context
 import android.view.textservice.SpellCheckerSession
+import android.view.textservice.SentenceSuggestionsInfo
 import android.view.textservice.SuggestionsInfo
+import android.view.textservice.TextInfo
 import android.view.textservice.TextServicesManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -109,12 +111,14 @@ class SpellScan : SpellCheckerSession.SpellCheckerSessionListener {
         }
         current = next
         try {
-            session?.getSuggestions(next.word, 5)
+            session?.getSuggestions(TextInfo(next.word), 5)
         } catch (e: Exception) {
             scanning = false
             current = null
         }
     }
+
+    override fun onGetSentenceSuggestions(results: Array<out SentenceSuggestionsInfo>?) = Unit
 
     override fun onGetSuggestions(results: Array<out SuggestionsInfo>?) {
         val occurrence = current ?: return
@@ -122,7 +126,7 @@ class SpellScan : SpellCheckerSession.SpellCheckerSessionListener {
         val info = results?.firstOrNull()
         if (info != null && info.suggestionsCount > 0 && occurrence.word.lowercase() !in ignored) {
             val suggestions = (0 until info.suggestionsCount)
-                .map { info.getSuggestion(it) }
+                .map { info.getSuggestionAt(it)?.toString() ?: "" }
                 .filter { it.isNotBlank() }
                 .distinct()
                 .take(4)
