@@ -22,18 +22,16 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.Redo
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -65,6 +63,9 @@ import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
 import com.novelune.domain.model.Genre
 import com.novelune.domain.model.countWords
+import com.novelune.domain.model.customGenreKey
+import com.novelune.domain.model.genreDisplayName
+import com.novelune.ui.components.AddGenreDialog
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillVariant
@@ -100,13 +101,17 @@ fun EditorScreen(
     val chapters by viewModel.chapters.collectAsState()
     val activeChapter by viewModel.activeChapter.collectAsState()
     val savedFlash by viewModel.savedFlash.collectAsState()
+    val bibleEntries by viewModel.bibleEntries.collectAsState()
     val penName by repository.prefs.penName.collectAsState(initial = "")
+    val customGenres by repository.prefs.customGenres.collectAsState(initial = emptyList())
 
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
 
-    var showChaptersSheet by remember { mutableStateOf(false) }
+    var activeTool by remember { mutableStateOf<EditorTool?>(null) }
+    var focusMode by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var showCoverDialog by remember { mutableStateOf(false) }
+    var showAddGenre by remember { mutableStateOf(false) }
     var pendingDeleteChapter by remember { mutableStateOf<com.novelune.domain.model.Chapter?>(null) }
     var bold by remember { mutableStateOf(false) }
     var italic by remember { mutableStateOf(false) }
@@ -145,14 +150,30 @@ fun EditorScreen(
     )
 
     Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 22.dp)
-                .padding(top = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // top row — back / wordmark / Save
+        Row(modifier = Modifier.fillMaxSize()) {
+            // tool rail — hidden in focus mode
+            if (!focusMode) {
+                EditorRail(
+                    activeTool = activeTool,
+                    onSelect = { tool ->
+                        activeTool = if (activeTool == tool) null else tool
+                    },
+                    onFocus = {
+                        activeTool = null
+                        focusMode = true
+                    }
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+                    .padding(horizontal = if (focusMode) 18.dp else 22.dp)
+                    .padding(top = if (focusMode) 20.dp else 40.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+            // top row — back / wordmark / Save (focus mode swaps the middle for an exit control)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -166,53 +187,42 @@ fun EditorScreen(
                 ) {
                     Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = "Back", tint = NoveluneColors.OnBackground)
                 }
-                Text(
-                    text = "Novelune",
-                    style = NoveluneTypography.titleMedium.copy(
-                        fontFamily = com.novelune.ui.theme.FontFamilyFredoka,
-                        color = NoveluneColors.Primary
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-                PillButton(
-                    text = "Save",
-                    onClick = { coroutineScope.launch { viewModel.flush() } },
-                    variant = PillVariant.Secondary,
-                    height = 42.dp
-                )
-            }
-
-            // save flash indicator (autosave)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .background(
-                            if (savedFlash) NoveluneColors.PrimaryContainer else NoveluneColors.SurfaceContainer,
-                            RoundedCornerShape(100.dp)
-                        )
-                        .padding(horizontal = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = if (savedFlash) NoveluneColors.Primary else NoveluneColors.TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
+                if (focusMode) {
+                    Spacer(Modifier.weight(1f))
                     Text(
-                        if (savedFlash) "Saved" else "Autosaving…",
+                        text = "Focus mode",
                         style = NoveluneTypography.labelMedium,
-                        color = if (savedFlash) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextSecondary
+                        color = NoveluneColors.TextDim,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+                    IconButton(
+                        onClick = { focusMode = false },
+                        modifier = Modifier
+                            .size(46.dp)
+                            .background(NoveluneColors.SurfaceContainer, CircleShape)
+                    ) {
+                        Icon(Icons.Rounded.VisibilityOff, contentDescription = "Exit focus mode", tint = NoveluneColors.Primary)
+                    }
+                } else {
+                    Text(
+                        text = "Novelune",
+                        style = NoveluneTypography.titleMedium.copy(
+                            fontFamily = com.novelune.ui.theme.FontFamilyFredoka,
+                            color = NoveluneColors.Primary
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    PillButton(
+                        text = "Save",
+                        onClick = { coroutineScope.launch { viewModel.flush() } },
+                        variant = PillVariant.Secondary,
+                        height = 42.dp
                     )
                 }
             }
 
             // book header
+            if (!focusMode) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -262,13 +272,17 @@ fun EditorScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     GenreChip(
-                        genre = book?.genre ?: Genre.Fantasy,
-                        onSelect = { genre -> viewModel.updateGenre(genre) }
+                        primaryKey = book?.genreKey ?: Genre.Fantasy.name,
+                        customGenres = customGenres,
+                        onSelectKey = { key -> viewModel.updateGenreKey(key) },
+                        onAddCustom = { showAddGenre = true }
                     )
                 }
             }
+            } // end book header
 
             // formatting toolbar
+            if (!focusMode) {
             FormatToolbar(
                 bold = bold,
                 italic = italic,
@@ -296,14 +310,30 @@ fun EditorScreen(
                 },
                 enabled = activeChapter != null
             )
+            } // end format toolbar
 
-            // chapter title
-            Text(
-                text = activeChapter?.title ?: "Untitled chapter",
-                style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp),
-                color = NoveluneColors.OnBackground,
-                maxLines = 2
-            )
+            // chapter title + tappable status chip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = activeChapter?.title ?: "Untitled chapter",
+                    style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp),
+                    color = NoveluneColors.OnBackground,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f)
+                )
+                activeChapter?.let { ch ->
+                    StatusChip(
+                        ch.status,
+                        modifier = Modifier.clickable(onClickLabel = "Change status") {
+                            viewModel.setChapterStatus(ch.id, nextStatus(ch.status))
+                        }
+                    )
+                }
+            }
 
             // editor canvas
             Box(
@@ -339,51 +369,122 @@ fun EditorScreen(
                 }
             }
 
-            // bottom bar — rows so nothing is clipped on narrow screens
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PillButton(
-                    text = "Chapters",
-                    onClick = { showChaptersSheet = true },
-                    variant = PillVariant.Secondary,
-                    height = 48.dp,
-                    modifier = Modifier.weight(1f),
-                    leadingIcon = { Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.Primary) }
-                )
-                PillButton(
-                    text = "Preview",
-                    onClick = { showPreview = true },
-                    variant = PillVariant.Ghost,
-                    height = 48.dp,
-                    modifier = Modifier.weight(1f)
-                )
+            // bottom actions — tools live in the sidebar rail, so only these two remain
+            if (!focusMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PillButton(
+                        text = "Preview",
+                        onClick = { showPreview = true },
+                        variant = PillVariant.Ghost,
+                        height = 48.dp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PillButton(
+                        text = "New chapter",
+                        onClick = { viewModel.addChapter() },
+                        height = 48.dp,
+                        modifier = Modifier.weight(1f),
+                        leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.Primary) }
+                    )
+                }
             }
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp)) {
-                PillButton(
-                    text = "New chapter",
-                    onClick = { viewModel.addChapter() },
-                    height = 48.dp,
-                    modifier = Modifier.weight(1f),
-                    leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.Primary) }
-                )
+            } // end content column
+        } // end content row
+
+        // autosave flash — transient toast that takes no layout space
+        if (savedFlash) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 96.dp)
+                    .height(36.dp)
+                    .background(NoveluneColors.PrimaryContainer, RoundedCornerShape(100.dp))
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(16.dp))
+                Text("Saved", style = NoveluneTypography.labelMedium, color = NoveluneColors.OnPrimaryContainer)
             }
         }
-    }
 
-    if (showChaptersSheet) {
-        ChaptersSheet(
-            chapters = chapters,
-            activeId = activeChapter?.id,
-            onSelect = { ch ->
-                viewModel.selectChapter(ch.id)
-                showChaptersSheet = false
+        // sidebar tool panel
+        val currentTool = activeTool
+        if (currentTool != null && !focusMode) {
+            EditorToolPanel(
+                tool = currentTool,
+                onClose = { activeTool = null }
+            ) {
+                when (currentTool) {
+                    EditorTool.Chapters -> ChaptersPanel(
+                        chapters = chapters,
+                        activeId = activeChapter?.id,
+                        onSelect = { ch ->
+                            viewModel.selectChapter(ch.id)
+                            activeTool = null
+                        },
+                        onAdd = { viewModel.addChapter() },
+                        onDelete = { ch -> pendingDeleteChapter = ch },
+                        onOpenFull = {
+                            activeTool = null
+                            onOpenChapters()
+                        }
+                    )
+
+                    EditorTool.Bible -> BiblePanel(
+                        entries = bibleEntries,
+                        onOpenFull = {
+                            activeTool = null
+                            onOpenBible()
+                        }
+                    )
+
+                    EditorTool.Plan -> PlanPanel(
+                        repository = repository,
+                        bookId = bookId
+                    )
+
+                    EditorTool.Spell -> SpellPanel(
+                        text = liveTextState.value,
+                        onReplace = { issue, suggestion ->
+                            val current = liveTextState.value
+                            val updated = replaceWordNear(current, issue.word, issue.offset, suggestion)
+                            if (updated != current) {
+                                if (undoStack.size <= 30 && current.isNotBlank()) undoStack.add(current)
+                                redoStack.clear()
+                                liveTextState.value = updated
+                                viewModel.onContentChanged(updated)
+                            }
+                        }
+                    )
+
+                    EditorTool.Stats -> StatsPanel(
+                        repository = repository,
+                        chapters = chapters,
+                        liveWords = words
+                    )
+                }
+            }
+        }
+    } // end root box
+
+    // add custom genre (from the header genre chip)
+    if (showAddGenre) {
+        AddGenreDialog(
+            onAdd = { name ->
+                val clean = repository.prefs.addCustomGenre(name)
+                if (clean != null) {
+                    viewModel.updateGenreKey(customGenreKey(clean))
+                    true
+                } else {
+                    false
+                }
             },
-            onAdd = { viewModel.addChapter() },
-            onDelete = { ch -> pendingDeleteChapter = ch },
-            onClose = { showChaptersSheet = false }
+            onDismiss = { showAddGenre = false }
         )
     }
 
@@ -416,7 +517,7 @@ fun EditorScreen(
     if (showCoverDialog && book != null) {
         CoverStudioDialog(
             title = book!!.title,
-            defaultGenre = book!!.genre,
+            defaultGenreKey = book!!.genreKey,
             initialKind = book!!.coverKind,
             initialImagePath = book!!.coverImagePath,
             initialColor = book!!.coverColor,
@@ -438,8 +539,10 @@ fun EditorScreen(
 
 @Composable
 private fun GenreChip(
-    genre: Genre,
-    onSelect: (Genre) -> Unit
+    primaryKey: String,
+    customGenres: List<String>,
+    onSelectKey: (String) -> Unit,
+    onAddCustom: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -453,7 +556,7 @@ private fun GenreChip(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(Icons.Rounded.Star, contentDescription = null, tint = NoveluneColors.TextSecondary, modifier = Modifier.size(14.dp))
-            Text(genre.displayName, style = NoveluneTypography.labelLarge, color = NoveluneColors.OnBackground)
+            Text(genreDisplayName(primaryKey), style = NoveluneTypography.labelLarge, color = NoveluneColors.OnBackground)
             Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = NoveluneColors.TextSecondary, modifier = Modifier.size(16.dp))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -461,11 +564,40 @@ private fun GenreChip(
                 DropdownMenuItem(
                     text = { Text(g.displayName, style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
                     onClick = {
-                        onSelect(g)
+                        onSelectKey(g.name)
                         expanded = false
                     }
                 )
             }
+            customGenres.forEach { name ->
+                DropdownMenuItem(
+                    text = { Text(name, style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
+                    onClick = {
+                        onSelectKey(customGenreKey(name))
+                        expanded = false
+                    }
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .height(1.dp)
+                    .background(NoveluneColors.OutlineVariant)
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "＋ Add custom genre…",
+                        style = NoveluneTypography.bodyMedium,
+                        color = NoveluneColors.Primary
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onAddCustom()
+                }
+            )
         }
     }
 }
@@ -620,61 +752,6 @@ private fun BasicEditor(
 }
 
 @Composable
-private fun ChaptersSheet(
-    chapters: List<Chapter>,
-    activeId: Long?,
-    onSelect: (Chapter) -> Unit,
-    onAdd: () -> Unit,
-    onDelete: (Chapter) -> Unit,
-    onClose: () -> Unit
-) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f))) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(NoveluneColors.SurfaceContainer, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                    .padding(horizontal = 22.dp, vertical = 24.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Chapters", style = NoveluneTypography.titleLarge, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onAdd, modifier = Modifier.size(44.dp).background(NoveluneColors.Primary, CircleShape)) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Add chapter", tint = NoveluneColors.OnPrimary)
-                    }
-                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp).background(NoveluneColors.SurfaceContainerHigh, CircleShape)) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = NoveluneColors.TextSecondary)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    chapters.forEach { ch ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(onClickLabel = ch.title) { onSelect(ch) }
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text("${chapterNumber(chapters, ch)}", style = NoveluneTypography.labelMedium, color = NoveluneColors.TextDim, modifier = Modifier.width(28.dp))
-                            Text(ch.title, style = NoveluneTypography.bodyLarge, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f), maxLines = 2)
-                            StatusChip(ch.status)
-                            IconButton(onClick = { onDelete(ch) }, modifier = Modifier.size(36.dp)) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Delete chapter", tint = NoveluneColors.TextDim, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                    if (chapters.isEmpty()) {
-                        Text("No chapters yet", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim, modifier = Modifier.padding(16.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun PreviewSheet(
     chapter: Chapter?,
     text: String,
@@ -721,5 +798,9 @@ private fun PreviewSheet(
     }
 }
 
-private fun chapterNumber(chapters: List<Chapter>, ch: Chapter): Int =
-    chapters.sortedBy { it.sortOrder }.indexOf(ch) + 1
+/** Cycles a chapter's status chip: Draft → Revision → Done → Draft. */
+private fun nextStatus(s: ChapterStatus): ChapterStatus = when (s) {
+    ChapterStatus.Draft -> ChapterStatus.Revision
+    ChapterStatus.Revision -> ChapterStatus.Done
+    ChapterStatus.Done -> ChapterStatus.Draft
+}

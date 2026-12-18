@@ -49,7 +49,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.novelune.domain.model.Book
 import com.novelune.domain.model.CoverEffect
 import com.novelune.domain.model.CoverKind
-import com.novelune.domain.model.Genre
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.PillChip
@@ -69,7 +68,7 @@ import java.io.File
 @Composable
 fun CoverStudioDialog(
     title: String,
-    defaultGenre: Genre,
+    defaultGenreKey: String,
     initialKind: CoverKind,
     initialImagePath: String?,
     initialColor: String?,
@@ -118,14 +117,12 @@ fun CoverStudioDialog(
         onClose()
     }
 
-    val genre = defaultGenre
-
     val previewBook = remember(kind, imagePath, color, effect, text, textColor) {
         Book(
             id = 0,
             title = title.ifBlank { "Untitled" },
             penName = "",
-            genres = listOf(genre),
+            genres = listOf(defaultGenreKey),
             coverKind = kind,
             coverImagePath = imagePath,
             coverColor = color,

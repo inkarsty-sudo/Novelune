@@ -56,6 +56,9 @@ import com.novelune.domain.model.CoverEffect
 import com.novelune.domain.model.CoverKind
 import com.novelune.domain.model.Genre
 import com.novelune.domain.model.countWords
+import com.novelune.domain.model.customGenreKey
+import com.novelune.domain.model.genreDisplayName
+import com.novelune.ui.components.AddGenreDialog
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.IconPill
 import com.novelune.ui.components.PillButton
@@ -96,9 +99,10 @@ fun BookOnboardingScreen(
     onCreated: (Long) -> Unit,
     onBack: () -> Unit
 ) {
-    // collected info
+    // collected info (genre keys: built-in names or custom:<name>)
     var name by remember { mutableStateOf("") }
-    var selectedGenres by remember { mutableStateOf(listOf(Genre.Fantasy)) }
+    var selectedGenres by remember { mutableStateOf(listOf(Genre.Fantasy.name)) }
+    val customGenres by repository.prefs.customGenres.collectAsState(initial = emptyList())
     var guided by remember { mutableStateOf(false) }
     var characters by remember { mutableStateOf(listOf(GuidedCharacter("", ""))) }
     var description by remember { mutableStateOf("") }
@@ -300,12 +304,22 @@ fun BookOnboardingScreen(
                 )
 
                 BookOnboardingStep.Genres -> GenresStep(
-                    selectedGenres = selectedGenres,
-                    onToggle = { genre ->
+                    selectedKeys = selectedGenres,
+                    customGenres = customGenres,
+                    onToggle = { key ->
                         selectedGenres = when {
-                            genre in selectedGenres && selectedGenres.size > 1 -> selectedGenres - genre
-                            genre in selectedGenres -> selectedGenres // keep at least one
-                            else -> selectedGenres + genre
+                            key in selectedGenres && selectedGenres.size > 1 -> selectedGenres - key
+                            key in selectedGenres -> selectedGenres // keep at least one
+                            else -> selectedGenres + key
+                        }
+                    },
+                    onAddCustom = { name ->
+                        val clean = repository.prefs.addCustomGenre(name)
+                        if (clean != null) {
+                            selectedGenres = selectedGenres + customGenreKey(clean)
+                            true
+                        } else {
+                            false
                         }
                     }
                 )
@@ -413,7 +427,7 @@ fun BookOnboardingScreen(
         if (showCoverDialog) {
             CoverStudioDialog(
                 title = name,
-                defaultGenre = selectedGenres.first(),
+                defaultGenreKey = selectedGenres.first(),
                 initialKind = coverKind,
                 initialImagePath = coverImagePath,
                 initialColor = coverColor,
@@ -561,7 +575,14 @@ private fun CoverStep(previewBook: Book, onChangeCover: () -> Unit) {
 // ---------- 3 · Genre(s) ----------
 
 @Composable
-private fun GenresStep(selectedGenres: List<Genre>, onToggle: (Genre) -> Unit) {
+private fun GenresStep(
+    selectedKeys: List<String>,
+    customGenres: List<String>,
+    onToggle: (String) -> Unit,
+    onAddCustom: suspend (String) -> Boolean
+) {
+    var showAdd by remember { mutableStateOf(false) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         StepHeading(
             firstLine = "Which",
@@ -571,13 +592,14 @@ private fun GenresStep(selectedGenres: List<Genre>, onToggle: (Genre) -> Unit) {
 
         Spacer(Modifier.height(22.dp))
 
+        // built-in genres
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Genre.entries.slice(0..2).forEach { genre ->
                     PillChip(
                         label = genre.displayName,
-                        onClick = { onToggle(genre) },
-                        selected = genre in selectedGenres,
+                        onClick = { onToggle(genre.name) },
+                        selected = genre.name in selectedKeys,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -586,21 +608,58 @@ private fun GenresStep(selectedGenres: List<Genre>, onToggle: (Genre) -> Unit) {
                 Genre.entries.slice(3..5).forEach { genre ->
                     PillChip(
                         label = genre.displayName,
-                        onClick = { onToggle(genre) },
-                        selected = genre in selectedGenres,
+                        onClick = { onToggle(genre.name) },
+                        selected = genre.name in selectedKeys,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        // user-defined genres
+        if (customGenres.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                customGenres.chunked(3).forEach { rowNames ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowNames.forEach { name ->
+                            PillChip(
+                                label = name,
+                                onClick = { onToggle(customGenreKey(name)) },
+                                selected = customGenreKey(name) in selectedKeys,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        PillButton(
+            text = "＋ New genre",
+            onClick = { showAdd = true },
+            variant = PillVariant.Outlined,
+            colors = PillColors.ghost(),
+            height = 42.dp,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(14.dp))
 
         Text(
-            text = "Primary genre: ${selectedGenres.first().displayName}",
+            text = "Primary genre: ${genreDisplayName(selectedKeys.first())}",
             style = NoveluneTypography.bodyMedium,
             color = NoveluneColors.TextSecondary
         )
+
+        if (showAdd) {
+            AddGenreDialog(
+                onAdd = onAddCustom,
+                onDismiss = { showAdd = false }
+            )
+        }
     }
 }
 

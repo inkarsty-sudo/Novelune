@@ -1,0 +1,527 @@
+package com.novelune.ui.screen
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Spellcheck
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.novelune.data.repository.NoveluneRepository
+import com.novelune.domain.model.BibleEntry
+import com.novelune.domain.model.BibleType
+import com.novelune.domain.model.Chapter
+import com.novelune.domain.model.countWords
+import com.novelune.ui.components.SectionLabel
+import com.novelune.ui.components.StatusChip
+import com.novelune.ui.theme.NoveluneColors
+import com.novelune.ui.theme.NoveluneTypography
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+
+/** Tools available from the editor's left sidebar. */
+enum class EditorTool(val title: String, val icon: ImageVector) {
+    Chapters("Chapters", Icons.Rounded.AutoStories),
+    Bible("Story Bible", Icons.Rounded.MenuBook),
+    Plan("Plan", Icons.Rounded.Checklist),
+    Spell("Spell check", Icons.Rounded.Spellcheck),
+    Stats("Stats", Icons.Rounded.BarChart)
+}
+
+/** Vertical icon rail pinned to the left edge of the editor. Hidden in focus mode. */
+@Composable
+fun EditorRail(
+    activeTool: EditorTool?,
+    onSelect: (EditorTool) -> Unit,
+    onFocus: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(56.dp)
+            .background(NoveluneColors.Surface)
+            .padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        EditorTool.entries.forEach { tool ->
+            RailButton(
+                icon = tool.icon,
+                label = tool.title,
+                active = activeTool == tool,
+                onClick = { onSelect(tool) }
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        RailButton(
+            icon = Icons.Rounded.Visibility,
+            label = "Focus mode",
+            active = false,
+            onClick = onFocus
+        )
+    }
+}
+
+@Composable
+private fun RailButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(if (active) NoveluneColors.PrimaryContainer else Color.Transparent)
+            .clickable(onClickLabel = label) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary,
+            modifier = Modifier.size(21.dp)
+        )
+    }
+}
+
+/**
+ * Overlay panel for the active tool: dimmed scrim (tap to close) plus a 300dp sheet
+ * anchored to the left edge, right next to the rail.
+ */
+@Composable
+fun EditorToolPanel(
+    tool: EditorTool,
+    onClose: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClickLabel = "Close panel") { onClose() }
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxHeight()
+                .width(300.dp)
+                .background(NoveluneColors.SurfaceContainer)
+                .clickable { } // consume taps inside the panel so the scrim stays put
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(NoveluneColors.PrimaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        tool.icon,
+                        contentDescription = null,
+                        tint = NoveluneColors.Primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    tool.title,
+                    style = NoveluneTypography.titleLarge,
+                    color = NoveluneColors.OnBackground,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onClose, modifier = Modifier.size(38.dp)) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = NoveluneColors.TextSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                content = content
+            )
+        }
+    }
+}
+
+// ---------- Chapters panel ----------
+
+@Composable
+fun ChaptersPanel(
+    chapters: List<Chapter>,
+    activeId: Long?,
+    onSelect: (Chapter) -> Unit,
+    onAdd: () -> Unit,
+    onDelete: (Chapter) -> Unit,
+    onOpenFull: () -> Unit
+) {
+    if (chapters.isEmpty()) {
+        Text(
+            "No chapters yet — add your first one to start writing.",
+            style = NoveluneTypography.bodyMedium,
+            color = NoveluneColors.TextSecondary
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+
+    chapters.sortedBy { it.sortOrder }.forEach { ch ->
+        val active = ch.id == activeId
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (active) NoveluneColors.PrimaryContainer else NoveluneColors.Surface)
+                .clickable(onClickLabel = ch.title) { onSelect(ch) }
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "${chapterPosition(chapters, ch)}",
+                style = NoveluneTypography.labelMedium,
+                color = if (active) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextDim
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    ch.title,
+                    style = NoveluneTypography.bodyMedium,
+                    color = NoveluneColors.OnBackground,
+                    maxLines = 1
+                )
+                Text(
+                    "${countWords(ch.content)} words",
+                    style = NoveluneTypography.bodySmall,
+                    color = NoveluneColors.TextDim
+                )
+            }
+            StatusChip(ch.status)
+            IconButton(onClick = { onDelete(ch) }, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Rounded.Delete,
+                    contentDescription = "Delete chapter",
+                    tint = NoveluneColors.TextDim,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+    }
+
+    Spacer(Modifier.height(6.dp))
+    ChapterPanelFooterButtons(onAdd = onAdd, onOpenFull = onOpenFull)
+}
+
+@Composable
+private fun ChapterPanelFooterButtons(onAdd: () -> Unit, onOpenFull: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.novelune.ui.components.PillButton(
+            text = "New chapter",
+            onClick = onAdd,
+            variant = com.novelune.ui.components.PillVariant.Outlined,
+            colors = com.novelune.ui.components.PillColors.ghost(),
+            height = 42.dp,
+            modifier = Modifier.weight(1f)
+        )
+        com.novelune.ui.components.PillButton(
+            text = "Manage",
+            onClick = onOpenFull,
+            variant = com.novelune.ui.components.PillVariant.Outlined,
+            colors = com.novelune.ui.components.PillColors.ghost(),
+            height = 42.dp,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+// ---------- Story Bible panel ----------
+
+private val BIBLE_PANEL_SECTIONS = listOf(
+    BibleType.Worldbuilding to "Worldbuilding",
+    BibleType.Characters to "Characters",
+    BibleType.Plot to "Plot Overview",
+    BibleType.Themes to "Themes & Motifs",
+    BibleType.Elements to "Important Elements"
+)
+
+@Composable
+fun BiblePanel(
+    entries: List<BibleEntry>,
+    onOpenFull: () -> Unit
+) {
+    if (entries.isEmpty()) {
+        Text(
+            "Your Story Bible is empty. Open the full Bible to start building your world.",
+            style = NoveluneTypography.bodyMedium,
+            color = NoveluneColors.TextSecondary
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+
+    BIBLE_PANEL_SECTIONS.forEach { (type, title) ->
+        val sectionEntries = entries.filter { it.type == type }.sortedBy { it.sortOrder }
+        if (sectionEntries.isNotEmpty()) {
+            SectionLabel(title)
+            Spacer(Modifier.height(6.dp))
+            sectionEntries.forEach { entry ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp)
+                ) {
+                    Column {
+                        Text(
+                            entry.title.ifBlank { "Untitled" },
+                            style = NoveluneTypography.bodyMedium,
+                            color = NoveluneColors.OnBackground,
+                            maxLines = 1
+                        )
+                        if (entry.summary.isNotBlank()) {
+                            Text(
+                                entry.summary,
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.TextDim,
+                                maxLines = 2
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    com.novelune.ui.components.PillButton(
+        text = "Open full Story Bible →",
+        onClick = onOpenFull,
+        variant = com.novelune.ui.components.PillVariant.Outlined,
+        colors = com.novelune.ui.components.PillColors.ghost(),
+        height = 44.dp,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+// ---------- Plan panel ----------
+
+private val PLAN_TEMPLATES = listOf(
+    "Three-act" to """ACT I — Setup
+• Opening hook
+• Inciting incident
+• Break into Act II
+
+ACT II — Confrontation
+• Rising action, midpoint flip
+• All is lost
+
+ACT III — Resolution
+• Final confrontation
+• Closing image""",
+    "Scene beats" to """1.
+2.
+3.
+4.
+5.""",
+    "Character goals" to """Protagonist — goal:
+Antagonist — goal:
+Supporting — goal:"""
+)
+
+/** Per-book writing plan: free text with quick-insert templates, saved to prefs. */
+@Composable
+fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
+    var plan by remember { mutableStateOf("") }
+
+    LaunchedEffect(bookId) {
+        plan = repository.prefs.bookPlan(bookId).first()
+    }
+    LaunchedEffect(plan) {
+        delay(600) // debounce keystrokes
+        repository.prefs.setBookPlan(bookId, plan)
+    }
+
+    Text(
+        "Outline, beats, notes — whatever keeps you on track.",
+        style = NoveluneTypography.bodyMedium,
+        color = NoveluneColors.TextSecondary
+    )
+    Spacer(Modifier.height(10.dp))
+
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        PLAN_TEMPLATES.forEach { (label, template) ->
+            com.novelune.ui.components.PillChip(
+                label = label,
+                onClick = {
+                    plan = if (plan.isBlank()) template else plan.trimEnd() + "\n\n" + template
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+
+    androidx.compose.material3.OutlinedTextField(
+        value = plan,
+        onValueChange = { plan = it.take(20_000) },
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = {
+            Text(
+                "Start with a template above, or write freely…",
+                style = NoveluneTypography.bodyMedium,
+                color = NoveluneColors.TextDim
+            )
+        },
+        minLines = 10,
+        shape = RoundedCornerShape(14.dp),
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = NoveluneColors.Primary,
+            unfocusedBorderColor = NoveluneColors.Outline,
+            focusedContainerColor = NoveluneColors.Surface,
+            unfocusedContainerColor = NoveluneColors.Surface,
+            focusedTextColor = NoveluneColors.OnBackground,
+            unfocusedTextColor = NoveluneColors.OnBackground,
+            cursorColor = NoveluneColors.Primary
+        )
+    )
+
+    Spacer(Modifier.height(6.dp))
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Text(
+            "${plan.length}/20,000",
+            style = NoveluneTypography.bodySmall,
+            color = NoveluneColors.TextDim
+        )
+    }
+}
+
+// ---------- Stats panel ----------
+
+@Composable
+fun StatsPanel(
+    repository: NoveluneRepository,
+    chapters: List<Chapter>,
+    liveWords: Int
+) {
+    val todayWords by repository.todayWords().collectAsState(initial = 0)
+    val dailyGoal by repository.prefs.dailyGoal.collectAsState(initial = 500)
+    val bookWords = chapters.sumOf { countWords(it.content) }
+
+    StatRow(label = "This chapter", value = "$liveWords words")
+    StatRow(label = "Book total", value = "$bookWords words")
+    StatRow(label = "Chapters", value = "${chapters.size}")
+
+    Spacer(Modifier.height(14.dp))
+    SectionLabel("Today")
+    Spacer(Modifier.height(8.dp))
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "$todayWords / $dailyGoal",
+            style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp),
+            color = NoveluneColors.OnBackground,
+            modifier = Modifier.weight(1f)
+        )
+        if (todayWords >= dailyGoal) {
+            com.novelune.ui.components.PillChip("Goal hit!", onClick = null, selected = true)
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    val progress = if (dailyGoal <= 0) 0f else todayWords.toFloat() / dailyGoal.toFloat()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(10.dp)
+            .clip(RoundedCornerShape(100.dp))
+            .background(NoveluneColors.SurfaceContainerHighest)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .height(10.dp)
+                .clip(RoundedCornerShape(100.dp))
+                .background(NoveluneColors.Primary)
+        )
+    }
+    Spacer(Modifier.height(6.dp))
+    Text(
+        if (todayWords >= dailyGoal) "Daily goal reached — nice work."
+        else "${dailyGoal - todayWords} words to your goal",
+        style = NoveluneTypography.bodySmall,
+        color = NoveluneColors.TextDim
+    )
+}
+
+@Composable
+private fun StatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(NoveluneColors.Surface)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            style = NoveluneTypography.bodyMedium,
+            color = NoveluneColors.TextSecondary,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            value,
+            style = NoveluneTypography.titleSmall,
+            color = NoveluneColors.OnBackground
+        )
+    }
+    Spacer(Modifier.height(6.dp))
+}
+
+private fun chapterPosition(chapters: List<Chapter>, ch: Chapter): Int =
+    chapters.sortedBy { it.sortOrder }.indexOf(ch) + 1

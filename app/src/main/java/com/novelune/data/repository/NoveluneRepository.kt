@@ -11,6 +11,9 @@ import com.novelune.data.local.entity.DailySessionEntity
 import com.novelune.data.prefs.DataStorePrefs
 import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.helpers.parseMarkdownBook
+import com.novelune.domain.model.decodeGenreKeys
+import com.novelune.domain.model.encodeGenreKeys
+import com.novelune.domain.model.genreDisplayName
 import com.novelune.domain.model.BibleEntry
 import com.novelune.domain.model.BibleType
 import com.novelune.domain.model.Book
@@ -63,7 +66,7 @@ class NoveluneRepository(
         id = id,
         title = title,
         penName = penName,
-        genres = Genre.listFromKey(genre),
+        genres = decodeGenreKeys(genre),
         coverKind = CoverKind.fromKey(coverKind),
         coverImagePath = coverImagePath,
         coverColor = coverColor,
@@ -101,13 +104,13 @@ class NoveluneRepository(
 
     fun book(id: Long): Flow<Book?> = bookDao.getById(id).map { it?.toModel() }
 
-    suspend fun addBook(title: String, genres: List<Genre>, penName: String, cover: CoverSpec = CoverSpec()): Long {
+    suspend fun addBook(title: String, genres: List<String>, penName: String, cover: CoverSpec = CoverSpec()): Long {
         val now = System.currentTimeMillis()
         return bookDao.insert(
             BookEntity(
                 title = title.ifBlank { "Untitled story" },
                 penName = penName,
-                genre = Genre.encodeList(genres),
+                genre = encodeGenreKeys(genres),
                 coverKind = cover.kind.name,
                 coverImagePath = cover.imagePath,
                 coverColor = cover.color,
@@ -135,7 +138,7 @@ class NoveluneRepository(
         val now = System.currentTimeMillis()
         val bookId = addBook(
             title = title,
-            genres = listOf(Genre.Fantasy),
+            genres = listOf(Genre.Fantasy.name),
             penName = prefs.getPenName().ifBlank { "Writer" }
         )
         parsed.chapters.forEachIndexed { index, chapter ->
@@ -153,12 +156,12 @@ class NoveluneRepository(
         return ImportedBook(bookId = bookId, title = title, chapterCount = parsed.chapters.size)
     }
 
-    suspend fun updateBook(book: Book, genres: List<Genre>? = null, title: String? = null) {
+    suspend fun updateBook(book: Book, genres: List<String>? = null, title: String? = null) {
         bookDao.update(
             id = book.id,
             title = title ?: book.title,
             penName = book.penName,
-            genre = Genre.encodeList(genres ?: book.genres),
+            genre = encodeGenreKeys(genres ?: book.genres),
             updatedAt = System.currentTimeMillis()
         )
     }
@@ -344,7 +347,7 @@ class NoveluneRepository(
         sb.append("# ").append(book.title).append("\n\n")
         sb.append("*Pen name:* ").append(book.penName).append("  \n")
         sb.append("*Genre:* ")
-            .append(Genre.listFromKey(book.genre).joinToString(" · ") { it.displayName })
+            .append(decodeGenreKeys(book.genre).joinToString(" · ") { genreDisplayName(it) })
             .append("  \n")
         sb.append("*Cover:* ").append(CoverKind.fromKey(book.coverKind).displayName).append("\n\n")
         sb.append("---\n\n")

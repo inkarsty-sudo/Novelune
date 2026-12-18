@@ -21,10 +21,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -76,6 +78,10 @@ fun SettingsScreen(
     var importing by remember { mutableStateOf(false) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var importedBookId by remember { mutableStateOf<Long?>(null) }
+
+    val customGenres by repository.prefs.customGenres.collectAsState(initial = emptyList())
+    var newGenre by remember { mutableStateOf("") }
+    var genreError by remember { mutableStateOf(false) }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -304,6 +310,105 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .clickable(onClickLabel = "Open imported book") { onOpenBook(importedBookId!!) }
                                         .padding(start = 10.dp, top = 6.dp, bottom = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // custom genres — user-defined labels available in every genre picker
+            SectionLabel("Custom genres")
+            Spacer(Modifier.height(8.dp))
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = newGenre,
+                            onValueChange = {
+                                if (it.length <= 28) {
+                                    newGenre = it
+                                    genreError = false
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            placeholder = {
+                                Text(
+                                    "e.g. Cozy, Dark academia",
+                                    style = NoveluneTypography.bodyMedium,
+                                    color = NoveluneColors.TextDim
+                                )
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = NoveluneColors.Primary,
+                                unfocusedBorderColor = NoveluneColors.Outline,
+                                focusedContainerColor = NoveluneColors.SurfaceContainer,
+                                unfocusedContainerColor = NoveluneColors.SurfaceContainer,
+                                focusedTextColor = NoveluneColors.OnBackground,
+                                unfocusedTextColor = NoveluneColors.OnBackground,
+                                cursorColor = NoveluneColors.Primary
+                            )
+                        )
+                        PillButton(
+                            text = "Add",
+                            onClick = {
+                                scope.launch {
+                                    val clean = repository.prefs.addCustomGenre(newGenre)
+                                    if (clean != null) {
+                                        newGenre = ""
+                                        genreError = false
+                                    } else {
+                                        genreError = true
+                                    }
+                                }
+                            },
+                            enabled = newGenre.isNotBlank(),
+                            height = 48.dp
+                        )
+                    }
+                    if (genreError) {
+                        Text(
+                            "Couldn't add that — already exists or invalid.",
+                            style = NoveluneTypography.bodySmall,
+                            color = NoveluneColors.Tertiary,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                    if (customGenres.isEmpty()) {
+                        Text(
+                            "Built-in genres are always available — add your own labels here.",
+                            style = NoveluneTypography.bodySmall,
+                            color = NoveluneColors.TextDim,
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                    }
+                    customGenres.forEach { name ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                name,
+                                style = NoveluneTypography.bodyMedium,
+                                color = NoveluneColors.OnBackground,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { scope.launch { repository.prefs.removeCustomGenre(name) } },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Delete,
+                                    contentDescription = "Remove $name",
+                                    tint = NoveluneColors.TextDim,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
