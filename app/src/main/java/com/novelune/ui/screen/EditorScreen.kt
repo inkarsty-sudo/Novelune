@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -101,6 +102,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+/** Deferred jump into a chapter chosen from the book-wide search panel. */
+private data class ChapterJump(val chapterId: Long, val start: Int, val end: Int)
+
 /**
  * Editor — the text field IS the screen. Controls float above it:
  * back / chapter pill / parameters (top), a Niagara-style tools handle on the
@@ -127,6 +131,8 @@ fun EditorScreen(
     val textSizeSp by repository.prefs.editorTextSize.collectAsState(initial = 17f)
     val lineSpacing by repository.prefs.editorLineSpacing.collectAsState(initial = 1.85f)
     val marginDp by repository.prefs.editorMargin.collectAsState(initial = 22f)
+    val chapterTags by repository.prefs.chapterTags.collectAsState(initial = emptyMap())
+    val backlog by repository.prefs.bookBacklog(bookId).collectAsState(initial = emptyList())
 
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
     val focusManager = LocalFocusManager.current
@@ -143,6 +149,7 @@ fun EditorScreen(
     var italic by remember { mutableStateOf(false) }
     var underline by remember { mutableStateOf(false) }
     var centerText by remember { mutableStateOf(false) }
+    var pendingJump by remember { mutableStateOf<ChapterJump?>(null) }
 
     val undoStack = remember { androidx.compose.runtime.mutableStateListOf<TextFieldValue>() }
     val redoStack = remember { androidx.compose.runtime.mutableStateListOf<TextFieldValue>() }
@@ -153,7 +160,16 @@ fun EditorScreen(
     val activeChapterKey = activeChapter?.id ?: -1L
     LaunchedEffect(activeChapterKey) {
         val ch = chapters.firstOrNull { it.id == activeChapterKey }
-        liveTextState.value = TextFieldValue(ch?.content ?: "")
+        val content = ch?.content ?: ""
+        val jump = pendingJump
+        liveTextState.value = if (jump != null && jump.chapterId == activeChapterKey) {
+            pendingJump = null
+            val s = jump.start.coerceIn(0, content.length)
+            val e = jump.end.coerceIn(s, content.length)
+            TextFieldValue(content, selection = TextRange(s, e))
+        } else {
+            TextFieldValue(content)
+        }
         undoStack.clear()
         redoStack.clear()
     }
@@ -427,6 +443,7 @@ fun EditorScreen(
                     EditorTool.Chapters -> ChaptersPanel(
                         chapters = chapters,
                         activeId = activeChapter?.id,
+                        tags = chapterTags,
                         onSelect = { ch ->
                             viewModel.selectChapter(ch.id)
                             activeTool = null
@@ -485,6 +502,35 @@ fun EditorScreen(
                     EditorTool.Proofread -> ProofreadPanel(text = liveTextState.value.text)
 
                     EditorTool.Analysis -> AnalysisPanel(text = liveTextState.value.text)
+
+                    EditorTool.Search -> SearchPanel(
+                        chapters = chapters,
+                        tags = chapterTags,
+                        onOpen = { id, start, end ->
+                            activeTool = null
+                            if (id == activeChapterKey) {
+                                val t = liveTextState.value.text
+                                val s = start.coerceIn(0, t.length)
+                                val e = end.coerceIn(s, t.length)
+                                liveTextState.value = TextFieldValue(t, selection = TextRange(s, e))
+                            } else {
+                                pendingJump = ChapterJump(id, start, end)
+                                viewModel.selectChapter(id)
+                            }
+                        }
+                    )
+
+                    EditorTool.Backlog -> BacklogPanel(
+                        items = backlog,
+                        onAdd = { item ->
+                            coroutineScope.launch { repository.prefs.setBookBacklog(bookId, backlog + item) }
+                        },
+                        onRemove = { index ->
+                            coroutineScope.launch {
+                                repository.prefs.setBookBacklog(bookId, backlog.filterIndexed { i, _ -> i != index })
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -536,42 +582,153 @@ fun EditorScreen(
                 },
                 chapterSlot = {
                     if (activeChapter != null) {
+                        var showTagInput by remember { mutableStateOf(false) }
+                        var tagDraft by remember { mutableStateOf("") }
+                        val chapterId = activeChapter?.id ?: -1L
+                        val currentTags = chapterTags[chapterId].orEmpty()
+
                         AppCard(
                             modifier = Modifier.fillMaxWidth(),
                             background = NoveluneColors.Surface
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(onClickLabel = "Chapters") {
-                                        showParams = false
-                                        activeTool = EditorTool.Chapters
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        "Ch. $chapterPos — ${activeChapter?.title ?: "Untitled"}",
-                                        style = NoveluneTypography.bodyMedium,
-                                        color = NoveluneColors.OnBackground,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        "$words ${if (words == 1) "word" else "words"}",
-                                        style = NoveluneTypography.bodySmall,
-                                        color = NoveluneColors.TextDim
-                                    )
-                                }
-                                activeChapter?.let { ch ->
-                                    StatusChip(
-                                        ch.status,
-                                        modifier = Modifier.clickable(onClickLabel = "Change status") {
-                                            viewModel.setChapterStatus(ch.id, nextStatus(ch.status))
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClickLabel = "Chapters") {
+                                            showParams = false
+                                            activeTool = EditorTool.Chapters
                                         }
-                                    )
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            "Ch. $chapterPos — ${activeChapter?.title ?: "Untitled"}",
+                                            style = NoveluneTypography.bodyMedium,
+                                            color = NoveluneColors.OnBackground,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            "$words ${if (words == 1) "word" else "words"}",
+                                            style = NoveluneTypography.bodySmall,
+                                            color = NoveluneColors.TextDim
+                                        )
+                                    }
+                                    activeChapter?.let { ch ->
+                                        StatusChip(
+                                            ch.status,
+                                            modifier = Modifier.clickable(onClickLabel = "Change status") {
+                                                viewModel.setChapterStatus(ch.id, nextStatus(ch.status))
+                                            }
+                                        )
+                                    }
                                 }
+
+                                // chapter tags
+                                Spacer(Modifier.height(4.dp))
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "Tags",
+                                        style = NoveluneTypography.labelMedium,
+                                        color = NoveluneColors.TextDim,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .background(NoveluneColors.SurfaceContainerHigh, RoundedCornerShape(100.dp))
+                                            .clickable(onClickLabel = "Add tag") {
+                                                showTagInput = true
+                                                tagDraft = ""
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text("＋ Add", style = NoveluneTypography.labelMedium, color = NoveluneColors.Primary)
+                                    }
+                                }
+                                if (currentTags.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        currentTags.chunked(3).forEach { rowTags ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                rowTags.forEach { tag ->
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .background(NoveluneColors.SurfaceContainerHigh, RoundedCornerShape(100.dp))
+                                                            .clickable(onClickLabel = "Remove tag $tag") {
+                                                                if (chapterId >= 0) {
+                                                                    val remaining = currentTags.filterNot { it == tag }
+                                                                    coroutineScope.launch {
+                                                                        repository.prefs.setChapterTags(chapterId, remaining)
+                                                                    }
+                                                                }
+                                                            }
+                                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        Text("#$tag", style = NoveluneTypography.labelMedium, color = NoveluneColors.OnBackground)
+                                                        Icon(
+                                                            Icons.Rounded.Close,
+                                                            contentDescription = null,
+                                                            tint = NoveluneColors.TextDim,
+                                                            modifier = Modifier.size(12.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (showTagInput) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedTextField(
+                                            value = tagDraft,
+                                            onValueChange = { tagDraft = it.take(24) },
+                                            modifier = Modifier.weight(1f),
+                                            placeholder = {
+                                                Text("Tag name", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                                            },
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = NoveluneColors.Primary,
+                                                unfocusedBorderColor = NoveluneColors.Outline,
+                                                focusedContainerColor = NoveluneColors.SurfaceContainer,
+                                                unfocusedContainerColor = NoveluneColors.SurfaceContainer,
+                                                focusedTextColor = NoveluneColors.OnBackground,
+                                                unfocusedTextColor = NoveluneColors.OnBackground,
+                                                cursorColor = NoveluneColors.Primary
+                                            )
+                                        )
+                                        PillButton(
+                                            text = "Add",
+                                            onClick = {
+                                                val t = tagDraft.trim()
+                                                if (t.isNotEmpty() && chapterId >= 0) {
+                                                    coroutineScope.launch {
+                                                        repository.prefs.setChapterTags(chapterId, currentTags + t)
+                                                    }
+                                                }
+                                                tagDraft = ""
+                                                showTagInput = false
+                                            },
+                                            enabled = tagDraft.isNotBlank(),
+                                            height = 40.dp
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
                             }
                         }
                     } else {

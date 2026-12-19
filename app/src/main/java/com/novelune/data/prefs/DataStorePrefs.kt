@@ -29,9 +29,13 @@ class DataStorePrefs(private val context: Context) {
         private val EDITOR_TEXT_SIZE = floatPreferencesKey("editor_text_size")
         private val EDITOR_LINE_SPACING = floatPreferencesKey("editor_line_spacing")
         private val EDITOR_MARGIN = floatPreferencesKey("editor_margin")
+        private val CHAPTER_TAGS = stringPreferencesKey("chapter_tags")
         const val DEFAULT_DAILY_GOAL = 500
         const val MAX_CUSTOM_GENRES = 40
         const val MAX_GENRE_NAME_LENGTH = 28
+        const val MAX_TAGS_PER_CHAPTER = 8
+        const val MAX_TAG_LENGTH = 24
+        const val MAX_BACKLOG_ITEMS = 200
     }
 
     private val prefs = context.novelunePrefs
@@ -71,6 +75,40 @@ class DataStorePrefs(private val context: Context) {
 
     suspend fun setEditorMargin(value: Float) {
         prefs.edit { it[EDITOR_MARGIN] = value.coerceIn(8f, 48f) }
+    }
+
+    // ---------- chapter tags (chapterId -> labels, encoded "id:tag|tag" per line) ----------
+    val chapterTags: Flow<Map<Long, List<String>>> = prefs.data.map { raw ->
+        raw[CHAPTER_TAGS]?.split('\n')?.mapNotNull { line ->
+            val idx = line.indexOf(':')
+            val id = line.substring(0, idx.coerceAtLeast(0)).toLongOrNull()
+            if (idx <= 0 || id == null) null
+            else id to line.substring(idx + 1).split('|').filter { it.isNotBlank() }
+        }?.toMap() ?: emptyMap()
+    }
+
+    /** Replaces the tag list for one chapter (cleaned, deduped, max [MAX_TAGS_PER_CHAPTER]). */
+    suspend fun setChapterTags(chapterId: Long, tags: List<String>) {
+        val cleaned = tags
+            .map { it.trim().replace(":", "").replace("|", "").replace("\n", "").take(MAX_TAG_LENGTH) }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(MAX_TAGS_PER_CHAPTER)
+        val current = chapterTags.first().toMutableMap()
+        if (cleaned.isEmpty()) current.remove(chapterId) else current[chapterId] = cleaned
+        prefs.edit {
+            it[CHAPTER_TAGS] = current.entries.joinToString("\n") { e -> "${e.key}:${e.value.joinToString("|")}" }
+        }
+    }
+
+    // ---------- per-book backlog (ideas for future scenes/chapters) ----------
+    fun bookBacklog(bookId: Long): Flow<List<String>> =
+        prefs.data.map { it[stringPreferencesKey("book_backlog_$bookId")]?.split('\n')?.filter { s -> s.isNotBlank() } ?: emptyList() }
+
+    suspend fun setBookBacklog(bookId: Long, items: List<String>) {
+        prefs.edit {
+            it[stringPreferencesKey("book_backlog_$bookId")] = items.take(MAX_BACKLOG_ITEMS).joinToString("\n").take(20_000)
+        }
     }
     // ---------- custom genres (user-defined display names, comma-separated) ----------
     val customGenres: Flow<List<String>> = prefs.data.map { raw ->

@@ -26,8 +26,10 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   Stats, Story Bible, Style analysis) with an A–Z edge scrubber. Find & replace supports
   regex, match case and replace-all; Proofread reads the chapter aloud (TTS with speed
   control); Style analysis reports Flesch readability, sentence stats and overused
-  words. Plus focus mode, debounced autosave, keyboard shortcuts (Ctrl+B/I/U, Ctrl+Z/Y)
-  and reader preview.
+  words. **Search** looks across every chapter with highlighted snippets and
+  jump-to-match (optionally filtered by tag), **Backlog** collects ideas for future
+  scenes, and chapters take up to 8 labels. Plus focus mode, debounced autosave,
+  keyboard shortcuts (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
 - **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
   Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
@@ -114,8 +116,8 @@ entries and ten days of word counts) so no screen is ever empty.
 - [ ] Book onboarding — name → cover → genre(s) → mode (direct | guided) → guided pages → create
 - [ ] Home — greeting by pen name, hero illustration, resume card, create card, goal strip, books, chapters
 - [ ] Editor — full-screen text field, parameters sheet, Niagara-style tools drawer with
-      edge scrubber, find & replace (regex), TTS proofreading, style analysis, focus
-      mode, status pill, autosave toast, keyboard shortcuts, preview
+      edge scrubber, find & replace (regex), book-wide search + tags + backlog, TTS
+      proofreading, style analysis, focus mode, status pill, autosave toast, shortcuts
 - [ ] Chapters — add / rename / delete / reorder / status chips
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete
