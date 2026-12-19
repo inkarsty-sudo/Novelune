@@ -3,6 +3,7 @@ package com.novelune.data.prefs
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -23,6 +24,11 @@ class DataStorePrefs(private val context: Context) {
         private val LAST_OPENED_BOOK = longPreferencesKey("last_opened_book")
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         private val CUSTOM_GENRES = stringPreferencesKey("custom_genres")
+        private val THEME_MODE = stringPreferencesKey("theme_mode")
+        private val AMOLED = booleanPreferencesKey("amoled_black")
+        private val EDITOR_TEXT_SIZE = floatPreferencesKey("editor_text_size")
+        private val EDITOR_LINE_SPACING = floatPreferencesKey("editor_line_spacing")
+        private val EDITOR_MARGIN = floatPreferencesKey("editor_margin")
         const val DEFAULT_DAILY_GOAL = 500
         const val MAX_CUSTOM_GENRES = 40
         const val MAX_GENRE_NAME_LENGTH = 28
@@ -34,6 +40,38 @@ class DataStorePrefs(private val context: Context) {
     val dailyGoal: Flow<Int> = prefs.data.map { it[DAILY_GOAL] ?: DEFAULT_DAILY_GOAL }
     val lastOpenedBookId: Flow<Long?> = prefs.data.map { it[LAST_OPENED_BOOK] }
     val onboardingDone: Flow<Boolean> = prefs.data.map { it[ONBOARDING_DONE] ?: false }
+
+    // ---------- appearance ----------
+    /** "system", "dark" or "light". */
+    val themeMode: Flow<String> = prefs.data.map { it[THEME_MODE] ?: "system" }
+
+    suspend fun setThemeMode(mode: String) {
+        prefs.edit { it[THEME_MODE] = if (mode in setOf("system", "dark", "light")) mode else "system" }
+    }
+
+    /** True-black background while dark mode is active. */
+    val amoled: Flow<Boolean> = prefs.data.map { it[AMOLED] ?: false }
+
+    suspend fun setAmoled(enabled: Boolean) {
+        prefs.edit { it[AMOLED] = enabled }
+    }
+
+    // ---------- editor comfort (text size in sp, line-spacing multiplier, margin in dp) ----------
+    val editorTextSize: Flow<Float> = prefs.data.map { it[EDITOR_TEXT_SIZE] ?: 17f }
+    val editorLineSpacing: Flow<Float> = prefs.data.map { it[EDITOR_LINE_SPACING] ?: 1.85f }
+    val editorMargin: Flow<Float> = prefs.data.map { it[EDITOR_MARGIN] ?: 22f }
+
+    suspend fun setEditorTextSize(value: Float) {
+        prefs.edit { it[EDITOR_TEXT_SIZE] = value.coerceIn(12f, 28f) }
+    }
+
+    suspend fun setEditorLineSpacing(value: Float) {
+        prefs.edit { it[EDITOR_LINE_SPACING] = value.coerceIn(1.2f, 2.8f) }
+    }
+
+    suspend fun setEditorMargin(value: Float) {
+        prefs.edit { it[EDITOR_MARGIN] = value.coerceIn(8f, 48f) }
+    }
     // ---------- custom genres (user-defined display names, comma-separated) ----------
     val customGenres: Flow<List<String>> = prefs.data.map { raw ->
         raw[CUSTOM_GENRES]?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()

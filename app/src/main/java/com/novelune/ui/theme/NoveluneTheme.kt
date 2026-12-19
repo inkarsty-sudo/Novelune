@@ -1,12 +1,19 @@
 package com.novelune.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,32 +24,116 @@ import androidx.compose.ui.text.font.Font
 import com.novelune.R
 
 /**
- * Novelune identity palette — midnight desk, teal ink, sparkles.
+ * UI-chrome colors for one theme variant. Illustration/cover colors are NOT
+ * part of this — artwork stays fixed across themes.
  * Flat only, no gradients/shadows/blurs.
  */
+data class NovelunePalette(
+    val light: Boolean,
+    val background: Color,
+    val surface: Color,
+    val surfaceContainer: Color,
+    val surfaceContainerHigh: Color,
+    val surfaceContainerHighest: Color,
+    val outline: Color,
+    val outlineVariant: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryContainer: Color,
+    val onPrimaryContainer: Color,
+    val secondary: Color,
+    val tertiary: Color,
+    val onBackground: Color,
+    val onSurface: Color,
+    val textSecondary: Color,
+    val textDim: Color,
+    val onErrorContainer: Color
+)
+
+/** Midnight desk — the original dark identity. */
+private val DarkPalette = NovelunePalette(
+    light = false,
+    background = Color(0xFF0B1A22),
+    surface = Color(0xFF10242F),
+    surfaceContainer = Color(0xFF14303A),
+    surfaceContainerHigh = Color(0xFF1A3742),
+    surfaceContainerHighest = Color(0xFF203F4A),
+    outline = Color(0xFF22434E),
+    outlineVariant = Color(0xFF1B323C),
+    primary = Color(0xFF58DAD9),
+    onPrimary = Color(0xFF05262B),
+    primaryContainer = Color(0xFF1C5B66),
+    onPrimaryContainer = Color(0xFFA9F1EE),
+    secondary = Color(0xFF2AA7B0),
+    tertiary = Color(0xFF7EE8F2),
+    onBackground = Color(0xFFDFF3F4),
+    onSurface = Color(0xFFDFF3F4),
+    textSecondary = Color(0xFF8FB2B8),
+    textDim = Color(0xFF5F8A92),
+    onErrorContainer = Color(0xFFFFC4BB)
+)
+
+/** Daylight desk — same teal ink on warm paper. */
+private val LightPalette = NovelunePalette(
+    light = true,
+    background = Color(0xFFF3F7F7),
+    surface = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFEAF2F2),
+    surfaceContainerHigh = Color(0xFFE0ECEC),
+    surfaceContainerHighest = Color(0xFFD4E4E4),
+    outline = Color(0xFFB4C9C9),
+    outlineVariant = Color(0xFFCFDEDE),
+    primary = Color(0xFF0E8C96),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFB7E7E8),
+    onPrimaryContainer = Color(0xFF052F34),
+    secondary = Color(0xFF17808A),
+    tertiary = Color(0xFF0A7580),
+    onBackground = Color(0xFF0E2229),
+    onSurface = Color(0xFF0E2229),
+    textSecondary = Color(0xFF46646B),
+    textDim = Color(0xFF6E8A91),
+    onErrorContainer = Color(0xFF7A2E24)
+)
+
+/** AMOLED-friendly dark: true-black background, everything else unchanged. */
+private val AmoledPalette = DarkPalette.copy(background = Color.Black, surface = Color(0xFF0D1F28))
+
+/**
+ * Novelune identity palette — midnight desk, teal ink, sparkles.
+ * Backed by snapshot state so a theme switch repaints the whole app; the
+ * artwork colors below stay fixed in every theme.
+ */
 object NoveluneColors {
-    val Background = Color(0xFF0B1A22)
-    val Surface = Color(0xFF10242F)
-    val SurfaceContainer = Color(0xFF14303A)
-    val SurfaceContainerHigh = Color(0xFF1A3742)
-    val SurfaceContainerHighest = Color(0xFF203F4A)
-    val Outline = Color(0xFF22434E)
-    val OutlineVariant = Color(0xFF1B323C)
+    private var palette by mutableStateOf(DarkPalette)
 
-    val Primary = Color(0xFF58DAD9)
-    val OnPrimary = Color(0xFF05262B)
-    val PrimaryContainer = Color(0xFF1C5B66)
-    val OnPrimaryContainer = Color(0xFFA9F1EE)
-    val Secondary = Color(0xFF2AA7B0)
-    val Tertiary = Color(0xFF7EE8F2)
+    /** Applied by [NoveluneTheme] via SideEffect on every theme change. */
+    internal fun apply(p: NovelunePalette) {
+        palette = p
+    }
 
-    val OnBackground = Color(0xFFDFF3F4)
-    val OnSurface = Color(0xFFDFF3F4)
-    val TextSecondary = Color(0xFF8FB2B8)
-    val TextDim = Color(0xFF5F8A92)
-    val OnErrorContainer = Color(0xFFFFC4BB)
+    val Background: Color get() = palette.background
+    val Surface: Color get() = palette.surface
+    val SurfaceContainer: Color get() = palette.surfaceContainer
+    val SurfaceContainerHigh: Color get() = palette.surfaceContainerHigh
+    val SurfaceContainerHighest: Color get() = palette.surfaceContainerHighest
+    val Outline: Color get() = palette.outline
+    val OutlineVariant: Color get() = palette.outlineVariant
 
-    // Illustration / cover palette (teal tones from #0FA3B1 to #E0FAFA)
+    val Primary: Color get() = palette.primary
+    val OnPrimary: Color get() = palette.onPrimary
+    val PrimaryContainer: Color get() = palette.primaryContainer
+    val OnPrimaryContainer: Color get() = palette.onPrimaryContainer
+    val Secondary: Color get() = palette.secondary
+    val Tertiary: Color get() = palette.tertiary
+
+    val OnBackground: Color get() = palette.onBackground
+    val OnSurface: Color get() = palette.onSurface
+    val TextSecondary: Color get() = palette.textSecondary
+    val TextDim: Color get() = palette.textDim
+    val OnErrorContainer: Color get() = palette.onErrorContainer
+
+    // Illustration / cover palette (teal tones from #0FA3B1 to #E0FAFA) — fixed artwork
     val IllTeal1 = Color(0xFF0FA3B1)
     val IllTeal2 = Color(0xFF2FBBBD)
     val IllTeal3 = Color(0xFF58D5CB)
@@ -66,33 +157,62 @@ val NoveluneShapes = Shapes(
     extraSmall = RoundedCornerShape(100.dp)
 )
 
-/** The app's single dark color scheme (dark-first). */
-val NoveluneColorScheme: ColorScheme = darkColorScheme(
-    primary = NoveluneColors.Primary,
-    onPrimary = NoveluneColors.OnPrimary,
-    primaryContainer = NoveluneColors.PrimaryContainer,
-    onPrimaryContainer = NoveluneColors.OnPrimaryContainer,
-    secondary = NoveluneColors.Secondary,
-    tertiary = NoveluneColors.Tertiary,
-    background = NoveluneColors.Background,
-    onBackground = NoveluneColors.OnBackground,
-    surface = NoveluneColors.Surface,
-    onSurface = NoveluneColors.OnSurface,
-    surfaceContainer = NoveluneColors.SurfaceContainer,
-    surfaceContainerHigh = NoveluneColors.SurfaceContainerHigh,
-    surfaceContainerHighest = NoveluneColors.SurfaceContainerHighest,
-    surfaceVariant = NoveluneColors.SurfaceContainer,
-    onSurfaceVariant = NoveluneColors.TextSecondary,
-    outline = NoveluneColors.Outline,
-    outlineVariant = NoveluneColors.OutlineVariant,
-    error = Color(0xFFFF8A7A),
-    errorContainer = Color(0xFF3D2422),
-    onError = NoveluneColors.OnPrimary,
-    onErrorContainer = NoveluneColors.OnErrorContainer,
-    inverseSurface = Color(0xFFDFF3F4),
-    inverseOnSurface = NoveluneColors.Background,
-    inversePrimary = Color(0xFF0FA3B1)
-)
+/** Material 3 scheme for a palette — always built from the given palette, never from NoveluneColors. */
+fun noveluneScheme(p: NovelunePalette): ColorScheme = if (p.light) {
+    lightColorScheme(
+        primary = p.primary,
+        onPrimary = p.onPrimary,
+        primaryContainer = p.primaryContainer,
+        onPrimaryContainer = p.onPrimaryContainer,
+        secondary = p.secondary,
+        tertiary = p.tertiary,
+        background = p.background,
+        onBackground = p.onBackground,
+        surface = p.surface,
+        onSurface = p.onSurface,
+        surfaceContainer = p.surfaceContainer,
+        surfaceContainerHigh = p.surfaceContainerHigh,
+        surfaceContainerHighest = p.surfaceContainerHighest,
+        surfaceVariant = p.surfaceContainer,
+        onSurfaceVariant = p.textSecondary,
+        outline = p.outline,
+        outlineVariant = p.outlineVariant,
+        error = Color(0xFFB3261E),
+        errorContainer = Color(0xFFF9DEDB),
+        onError = Color.White,
+        onErrorContainer = p.onErrorContainer,
+        inverseSurface = p.onBackground,
+        inverseOnSurface = p.background,
+        inversePrimary = Color(0xFF58DAD9)
+    )
+} else {
+    darkColorScheme(
+        primary = p.primary,
+        onPrimary = p.onPrimary,
+        primaryContainer = p.primaryContainer,
+        onPrimaryContainer = p.onPrimaryContainer,
+        secondary = p.secondary,
+        tertiary = p.tertiary,
+        background = p.background,
+        onBackground = p.onBackground,
+        surface = p.surface,
+        onSurface = p.onSurface,
+        surfaceContainer = p.surfaceContainer,
+        surfaceContainerHigh = p.surfaceContainerHigh,
+        surfaceContainerHighest = p.surfaceContainerHighest,
+        surfaceVariant = p.surfaceContainer,
+        onSurfaceVariant = p.textSecondary,
+        outline = p.outline,
+        outlineVariant = p.outlineVariant,
+        error = Color(0xFFFF8A7A),
+        errorContainer = Color(0xFF3D2422),
+        onError = p.onPrimary,
+        onErrorContainer = p.onErrorContainer,
+        inverseSurface = Color(0xFFDFF3F4),
+        inverseOnSurface = p.background,
+        inversePrimary = Color(0xFF0FA3B1)
+    )
+}
 
 // ---------- Font families ----------
 
@@ -201,10 +321,32 @@ object MotionTokens {
     val Effects = androidx.compose.animation.core.spring<Float>(dampingRatio = 1.0f, stiffness = 700f)
 }
 
+/**
+ * Applies the active theme. [themeMode] is "system", "dark" or "light";
+ * [amoled] swaps the dark background for true black.
+ */
 @Composable
-fun NoveluneTheme(content: @Composable () -> Unit) {
+fun NoveluneTheme(
+    themeMode: String = "system",
+    amoled: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (themeMode) {
+        "dark" -> true
+        "light" -> false
+        else -> systemDark
+    }
+    val palette = remember(dark, amoled) {
+        when {
+            !dark -> LightPalette
+            amoled -> AmoledPalette
+            else -> DarkPalette
+        }
+    }
+    SideEffect { NoveluneColors.apply(palette) }
     MaterialTheme(
-        colorScheme = NoveluneColorScheme,
+        colorScheme = noveluneScheme(palette),
         typography = NoveluneTypography,
         shapes = NoveluneShapes,
         content = content

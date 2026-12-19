@@ -19,7 +19,8 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   recent chapters.
 - **Editor** — The text field is the whole screen: floating back / chapter-pill /
   parameters controls over a full-bleed serif page (Literata). A **parameters** sheet
-  (top right) holds chapter status, text size, formatting, book details and actions;
+  (top right) holds chapter status, text size, line spacing, margins, formatting,
+  book details and actions;
   a right-edge handle opens a **Niagara-style tools drawer** — an alphabetical list
   (Chapters, Find & replace, Focus, New chapter, Plan, Preview, Proofread, Spell check,
   Stats, Story Bible, Style analysis) with an A–Z edge scrubber. Find & replace supports
@@ -35,6 +36,8 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   checkboxes and bulk delete.
 - **Stats** — 7/30-day daily words bar chart (7/30 toggle), streak counter, all-time total,
   per-book totals.
+- **Appearance** — System / Dark / Light theme with a true-black **AMOLED** option
+  (Settings → Appearance); the teal identity and all cover artwork carry over.
 - **Settings** — Pen name, daily goal stepper, custom genres (create your own labels — they
   appear in every genre picker), export to Markdown per book (SAF), import a Markdown file
   as a new book (SAF — `# ` title, `## ` chapters, round-trips with export), about card.
@@ -117,7 +120,7 @@ entries and ten days of word counts) so no screen is ever empty.
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete
 - [ ] Stats — chart window toggle, streak, all-time total, per-book totals
-- [ ] Settings — pen name, daily goal stepper, custom genres, Markdown export (SAF, per
+- [ ] Settings — pen name, daily goal stepper, theme + AMOLED, custom genres, Markdown export (SAF, per
       book), Markdown import
 
 ## Licenses

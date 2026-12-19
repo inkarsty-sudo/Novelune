@@ -69,7 +69,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -125,6 +124,9 @@ fun EditorScreen(
     val bibleEntries by viewModel.bibleEntries.collectAsState()
     val penName by repository.prefs.penName.collectAsState(initial = "")
     val customGenres by repository.prefs.customGenres.collectAsState(initial = emptyList())
+    val textSizeSp by repository.prefs.editorTextSize.collectAsState(initial = 17f)
+    val lineSpacing by repository.prefs.editorLineSpacing.collectAsState(initial = 1.85f)
+    val marginDp by repository.prefs.editorMargin.collectAsState(initial = 22f)
 
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
     val focusManager = LocalFocusManager.current
@@ -141,7 +143,6 @@ fun EditorScreen(
     var italic by remember { mutableStateOf(false) }
     var underline by remember { mutableStateOf(false) }
     var centerText by remember { mutableStateOf(false) }
-    var textSize by remember { mutableStateOf(17.sp) }
 
     val undoStack = remember { androidx.compose.runtime.mutableStateListOf<TextFieldValue>() }
     val redoStack = remember { androidx.compose.runtime.mutableStateListOf<TextFieldValue>() }
@@ -216,12 +217,12 @@ fun EditorScreen(
 
     val textStyle = NoveluneTypography.bodyLarge.copy(
         fontFamily = FontFamilyLiterata,
-        fontSize = textSize,
+        fontSize = textSizeSp.sp,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
         fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
         textDecoration = if (underline) androidx.compose.ui.text.style.TextDecoration.Underline else androidx.compose.ui.text.style.TextDecoration.None,
         textAlign = if (centerText) TextAlign.Center else TextAlign.Start,
-        lineHeight = (textSize.value * 1.85f).sp,
+        lineHeight = (textSizeSp * lineSpacing).sp,
         letterSpacing = 0.1.sp
     )
 
@@ -262,7 +263,7 @@ fun EditorScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .imePadding()
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = marginDp.dp)
                 .padding(top = 54.dp, bottom = 58.dp),
             onTextChanged = { newValue ->
                 val prev = liveTextState.value
@@ -513,8 +514,12 @@ fun EditorScreen(
         // parameters sheet (top-right Tune button)
         if (showParams) {
             EditorParamsSheet(
-                textSize = textSize,
-                onTextSize = { textSize = it },
+                textSize = textSizeSp,
+                onTextSize = { v -> coroutineScope.launch { repository.prefs.setEditorTextSize(v) } },
+                lineSpacing = lineSpacing,
+                onLineSpacing = { v -> coroutineScope.launch { repository.prefs.setEditorLineSpacing(v) } },
+                margin = marginDp,
+                onMargin = { v -> coroutineScope.launch { repository.prefs.setEditorMargin(v) } },
                 onClose = { showParams = false },
                 onFocus = {
                     showParams = false
@@ -715,8 +720,12 @@ fun EditorScreen(
  */
 @Composable
 private fun EditorParamsSheet(
-    textSize: TextUnit,
-    onTextSize: (TextUnit) -> Unit,
+    textSize: Float,
+    onTextSize: (Float) -> Unit,
+    lineSpacing: Float,
+    onLineSpacing: (Float) -> Unit,
+    margin: Float,
+    onMargin: (Float) -> Unit,
     onClose: () -> Unit,
     onFocus: () -> Unit,
     onPreview: () -> Unit,
@@ -776,20 +785,68 @@ private fun EditorParamsSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillChip(
                     label = "Small",
-                    onClick = { onTextSize(15.sp) },
-                    selected = textSize == 15.sp,
+                    onClick = { onTextSize(15f) },
+                    selected = textSize == 15f,
                     modifier = Modifier.weight(1f)
                 )
                 PillChip(
                     label = "Medium",
-                    onClick = { onTextSize(17.sp) },
-                    selected = textSize == 17.sp,
+                    onClick = { onTextSize(17f) },
+                    selected = textSize == 17f,
                     modifier = Modifier.weight(1f)
                 )
                 PillChip(
                     label = "Large",
-                    onClick = { onTextSize(21.sp) },
-                    selected = textSize == 21.sp,
+                    onClick = { onTextSize(21f) },
+                    selected = textSize == 21f,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+
+            SectionLabel("Line spacing")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillChip(
+                    label = "Compact",
+                    onClick = { onLineSpacing(1.5f) },
+                    selected = lineSpacing == 1.5f,
+                    modifier = Modifier.weight(1f)
+                )
+                PillChip(
+                    label = "Normal",
+                    onClick = { onLineSpacing(1.85f) },
+                    selected = lineSpacing == 1.85f,
+                    modifier = Modifier.weight(1f)
+                )
+                PillChip(
+                    label = "Loose",
+                    onClick = { onLineSpacing(2.2f) },
+                    selected = lineSpacing == 2.2f,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+
+            SectionLabel("Margins")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillChip(
+                    label = "Narrow",
+                    onClick = { onMargin(14f) },
+                    selected = margin == 14f,
+                    modifier = Modifier.weight(1f)
+                )
+                PillChip(
+                    label = "Normal",
+                    onClick = { onMargin(22f) },
+                    selected = margin == 22f,
+                    modifier = Modifier.weight(1f)
+                )
+                PillChip(
+                    label = "Wide",
+                    onClick = { onMargin(34f) },
+                    selected = margin == 34f,
                     modifier = Modifier.weight(1f)
                 )
             }

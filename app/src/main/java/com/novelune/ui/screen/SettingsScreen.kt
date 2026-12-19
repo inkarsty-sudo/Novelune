@@ -30,6 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import com.novelune.data.repository.NoveluneRepository
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.PillButton
+import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.IconPill
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
@@ -80,6 +83,8 @@ fun SettingsScreen(
     var importedBookId by remember { mutableStateOf<Long?>(null) }
 
     val customGenres by repository.prefs.customGenres.collectAsState(initial = emptyList())
+    val themeMode by repository.prefs.themeMode.collectAsState(initial = "system")
+    val amoled by repository.prefs.amoled.collectAsState(initial = false)
     var newGenre by remember { mutableStateOf("") }
     var genreError by remember { mutableStateOf(false) }
 
@@ -204,6 +209,55 @@ fun SettingsScreen(
                     }
                     IconPill("Increase", onClick = { viewModel.setDailyGoal(dailyGoal + 100) }, size = 44.dp, shape = RoundedCornerShape(100.dp)) {
                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = NoveluneColors.Primary)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // appearance — theme + AMOLED
+            SectionLabel("Appearance")
+            Spacer(Modifier.height(8.dp))
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Theme", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            "System" to "system",
+                            "Dark" to "dark",
+                            "Light" to "light"
+                        ).forEach { (label, mode) ->
+                            PillChip(
+                                label = label,
+                                onClick = { scope.launch { repository.prefs.setThemeMode(mode) } },
+                                selected = themeMode == mode,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("AMOLED black", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground)
+                            Text(
+                                "True-black background in dark mode",
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.TextDim
+                            )
+                        }
+                        Switch(
+                            checked = amoled,
+                            onCheckedChange = { v -> scope.launch { repository.prefs.setAmoled(v) } },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = NoveluneColors.OnPrimary,
+                                checkedTrackColor = NoveluneColors.Primary,
+                                checkedBorderColor = NoveluneColors.Primary,
+                                uncheckedThumbColor = NoveluneColors.TextSecondary,
+                                uncheckedTrackColor = NoveluneColors.SurfaceContainerHigh,
+                                uncheckedBorderColor = NoveluneColors.Outline
+                            )
+                        )
                     }
                 }
             }
