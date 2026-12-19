@@ -126,7 +126,7 @@ private fun RailButton(
 
 /**
  * Overlay panel for the active tool: dimmed scrim (tap to close) plus a 300dp sheet
- * anchored to the left edge, right next to the rail.
+ * anchored just right of the 56dp rail (the rail floats above this overlay).
  */
 @Composable
 fun EditorToolPanel(
@@ -144,6 +144,7 @@ fun EditorToolPanel(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
+                .padding(start = 56.dp)
                 .width(300.dp)
                 .background(NoveluneColors.SurfaceContainer)
                 .clickable { } // consume taps inside the panel so the scrim stays put
@@ -377,11 +378,17 @@ Supporting — goal:"""
 @Composable
 fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
     var plan by remember { mutableStateOf("") }
+    // Save guard: never write before the stored plan has been read, otherwise the
+    // initial "" would overwrite an existing plan if the load is slower than the debounce.
+    var loaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(bookId) {
+        loaded = false
         plan = repository.prefs.bookPlan(bookId).first()
+        loaded = true
     }
-    LaunchedEffect(plan) {
+    LaunchedEffect(plan, loaded) {
+        if (!loaded) return@LaunchedEffect
         delay(600) // debounce keystrokes
         repository.prefs.setBookPlan(bookId, plan)
     }

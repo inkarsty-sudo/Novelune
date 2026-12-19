@@ -1,7 +1,5 @@
 package com.novelune.ui.screen
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -143,26 +141,12 @@ fun EditorScreen(
         letterSpacing = 0.1.sp
     )
 
-    val saveAnimation by animateFloatAsState(
-        targetValue = if (savedFlash) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
-        label = "save-pill"
-    )
-
     Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
         Row(modifier = Modifier.fillMaxSize()) {
-            // tool rail — hidden in focus mode
+            // reserve the rail gutter; the rail itself floats above the tool-panel
+            // overlay (drawn later) so tools stay switchable while a panel is open
             if (!focusMode) {
-                EditorRail(
-                    activeTool = activeTool,
-                    onSelect = { tool ->
-                        activeTool = if (activeTool == tool) null else tool
-                    },
-                    onFocus = {
-                        activeTool = null
-                        focusMode = true
-                    }
-                )
+                Spacer(Modifier.width(56.dp))
             }
 
             Column(
@@ -469,6 +453,21 @@ fun EditorScreen(
                     )
                 }
             }
+        }
+
+        // tool rail — overlays the panel scrim so tools can be switched in one tap;
+        // full-screen dialogs below are composed after it and still cover it
+        if (!focusMode) {
+            EditorRail(
+                activeTool = activeTool,
+                onSelect = { tool ->
+                    activeTool = if (activeTool == tool) null else tool
+                },
+                onFocus = {
+                    activeTool = null
+                    focusMode = true
+                }
+            )
         }
     } // end root box
 
