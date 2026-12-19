@@ -47,9 +47,9 @@ class HomeViewModel(private val repository: NoveluneRepository) : ViewModel() {
         viewModelScope.launch { repository.prefs.setLastOpenedBook(id) }
     }
 
-    fun addBook(title: String, genre: com.novelune.domain.model.Genre, penName: String) {
+    fun addBook(title: String, genres: List<String>, penName: String) {
         viewModelScope.launch {
-            repository.addBook(title, genre, penName)
+            repository.addBook(title, genres, penName)
         }
     }
 }

@@ -1,22 +1,31 @@
 package com.novelune.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,9 +34,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.novelune.domain.model.ChapterStatus
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import kotlinx.coroutines.launch
 
 /** Custom pill colors. */
 data class PillColors(val container: Color, val content: Color) {
@@ -246,6 +258,100 @@ fun ConfirmDeleteDialog(
                                 onDismiss()
                             },
                             variant = PillVariant.Danger,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Text-input dialog for creating a custom genre. [onAdd] returns false to keep the
+ * dialog open and show an inline error (duplicate, blank or too long).
+ */
+@Composable
+fun AddGenreDialog(
+    onAdd: suspend (String) -> Boolean,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(NoveluneColors.Background),
+            contentAlignment = Alignment.Center
+        ) {
+            AppCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                background = NoveluneColors.Surface
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text("New genre", style = NoveluneTypography.headlineMedium, color = NoveluneColors.OnBackground)
+                    Text(
+                        "Your own label — letters and spaces, up to 28 characters.",
+                        style = NoveluneTypography.bodyMedium,
+                        color = NoveluneColors.TextSecondary,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {
+                            if (it.length <= 28) {
+                                name = it
+                                error = null
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                "e.g. Cozy, Dark academia…",
+                                style = NoveluneTypography.bodyMedium,
+                                color = NoveluneColors.TextDim
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = NoveluneColors.Primary,
+                            unfocusedBorderColor = NoveluneColors.Outline,
+                            focusedContainerColor = NoveluneColors.SurfaceContainer,
+                            unfocusedContainerColor = NoveluneColors.SurfaceContainer,
+                            focusedTextColor = NoveluneColors.OnBackground,
+                            unfocusedTextColor = NoveluneColors.OnBackground,
+                            cursorColor = NoveluneColors.Primary
+                        )
+                    )
+                    if (error != null) {
+                        Text(
+                            error!!,
+                            style = NoveluneTypography.bodySmall,
+                            color = NoveluneColors.Tertiary,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(
+                            text = "Cancel",
+                            onClick = onDismiss,
+                            variant = PillVariant.Ghost,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PillButton(
+                            text = "Add genre",
+                            onClick = {
+                                scope.launch {
+                                    if (onAdd(name)) onDismiss()
+                                    else error = "Couldn't add that — already exists or invalid."
+                                }
+                            },
                             height = 48.dp,
                             modifier = Modifier.weight(1f)
                         )

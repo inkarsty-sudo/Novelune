@@ -1,6 +1,6 @@
 package com.novelune.domain.model
 
-/** Genre of a book. Genre is a label only — covers are never derived from it. */
+/** Built-in genres. A book's stored genre keys are either these names or `custom:<name>`. */
 enum class Genre(val displayName: String) {
     Fantasy("Fantasy"),
     Mystery("Mystery"),
@@ -14,6 +14,33 @@ enum class Genre(val displayName: String) {
             entries.find { it.name == key } ?: Fantasy
     }
 }
+
+/** Prefix marking a user-defined genre key; the display name is embedded in the key. */
+const val CUSTOM_GENRE_PREFIX = "custom:"
+
+/** Builds the stored key for a user-defined genre display name. */
+fun customGenreKey(displayName: String): String = CUSTOM_GENRE_PREFIX + displayName
+
+fun isCustomGenre(key: String): Boolean = key.startsWith(CUSTOM_GENRE_PREFIX)
+
+/** Display name for any genre key (built-in enum name or `custom:<name>`). */
+fun genreDisplayName(key: String): String =
+    if (isCustomGenre(key)) key.removePrefix(CUSTOM_GENRE_PREFIX).trim().ifBlank { "Custom" }
+    else Genre.fromKey(key).displayName
+
+/** Parses the stored genre column (comma-separated keys) into a non-empty key list. */
+fun decodeGenreKeys(raw: String): List<String> =
+    raw.split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .ifEmpty { listOf(Genre.Fantasy.name) }
+
+/** Encodes genre keys for storage; empty selections fall back to [Genre.Fantasy]. */
+fun encodeGenreKeys(keys: List<String>): String =
+    keys.map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .ifEmpty { listOf(Genre.Fantasy.name) }
+        .joinToString(",")
 
 /** Cover kind: image (user-imported), color (flat), or studio (image + text/effects). */
 enum class CoverKind(val displayName: String) {
@@ -70,7 +97,8 @@ data class Book(
     val id: Long,
     val title: String,
     val penName: String,
-    val genre: Genre,
+    /** One or more genre keys (built-in or `custom:`); the first one is primary. */
+    val genres: List<String>,
     val coverKind: CoverKind = CoverKind.COLOR,
     val coverImagePath: String? = null,
     val coverColor: String? = null,
@@ -80,6 +108,14 @@ data class Book(
     val createdAt: Long,
     val updatedAt: Long
 ) {
+    /** Primary genre key — first of the selection; falls back to [Genre.Fantasy]. */
+    val genreKey: String
+        get() = genres.firstOrNull() ?: Genre.Fantasy.name
+
+    /** Primary genre display name (built-in or custom). */
+    val genreName: String
+        get() = genreDisplayName(genreKey)
+
     fun coverKey(): String = "book-cover-$id"
 }
 

@@ -55,7 +55,7 @@ fun BookCover(
         CoverKind.COLOR -> ColorCover(
             color = book.coverColor?.let { parseHexColor(it) } ?: NoveluneColors.PrimaryContainer,
             text = book.title.ifBlank { "Untitled" },
-            genre = book.genre.displayName,
+            genre = book.genreName,
             modifier = modifier.clip(shape),
             compact = compact
         )

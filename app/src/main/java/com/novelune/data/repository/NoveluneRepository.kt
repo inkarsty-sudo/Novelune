@@ -10,6 +10,10 @@ import com.novelune.data.local.entity.ChapterEntity
 import com.novelune.data.local.entity.DailySessionEntity
 import com.novelune.data.prefs.DataStorePrefs
 import com.novelune.domain.helpers.dateKey
+import com.novelune.domain.helpers.parseMarkdownBook
+import com.novelune.domain.model.decodeGenreKeys
+import com.novelune.domain.model.encodeGenreKeys
+import com.novelune.domain.model.genreDisplayName
 import com.novelune.domain.model.BibleEntry
 import com.novelune.domain.model.BibleType
 import com.novelune.domain.model.Book
@@ -27,6 +31,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.Calendar
 import java.util.Date
+
+/** Result of importing a Markdown document as a new book. */
+data class ImportedBook(
+    val bookId: Long,
+    val title: String,
+    val chapterCount: Int
+)
 
 /** Cover specification for a newly created book. */
 data class CoverSpec(
@@ -55,7 +66,7 @@ class NoveluneRepository(
         id = id,
         title = title,
         penName = penName,
-        genre = Genre.fromKey(genre),
+        genres = decodeGenreKeys(genre),
         coverKind = CoverKind.fromKey(coverKind),
         coverImagePath = coverImagePath,
         coverColor = coverColor,
@@ -93,13 +104,13 @@ class NoveluneRepository(
 
     fun book(id: Long): Flow<Book?> = bookDao.getById(id).map { it?.toModel() }
 
-    suspend fun addBook(title: String, genre: Genre, penName: String, cover: CoverSpec = CoverSpec()): Long {
+    suspend fun addBook(title: String, genres: List<String>, penName: String, cover: CoverSpec = CoverSpec()): Long {
         val now = System.currentTimeMillis()
         return bookDao.insert(
             BookEntity(
                 title = title.ifBlank { "Untitled story" },
                 penName = penName,
-                genre = genre.name,
+                genre = encodeGenreKeys(genres),
                 coverKind = cover.kind.name,
                 coverImagePath = cover.imagePath,
                 coverColor = cover.color,
@@ -112,12 +123,45 @@ class NoveluneRepository(
         )
     }
 
-    suspend fun updateBook(book: Book, genre: Genre? = null, title: String? = null) {
+    /**
+     * Imports a Markdown document as a new book: the first `# ` heading (or the file
+     * name) becomes the title and `## ` headings become chapters. Unlike writing,
+     * an import does not credit today's word count. Returns null when the document
+     * holds no importable text.
+     */
+    suspend fun importBookMarkdown(fileName: String, markdown: String): ImportedBook? {
+        val fallback = fileName.substringBeforeLast('.').ifBlank { "Imported story" }
+        val parsed = parseMarkdownBook(markdown, fallback)
+        if (parsed.chapters.isEmpty()) return null
+
+        val title = parsed.title.ifBlank { fallback }
+        val now = System.currentTimeMillis()
+        val bookId = addBook(
+            title = title,
+            genres = listOf(Genre.Fantasy.name),
+            penName = prefs.getPenName().ifBlank { "Writer" }
+        )
+        parsed.chapters.forEachIndexed { index, chapter ->
+            chapterDao.insert(
+                ChapterEntity(
+                    bookId = bookId,
+                    title = chapter.title.ifBlank { "Untitled chapter" },
+                    content = chapter.content,
+                    sortOrder = index,
+                    status = ChapterStatus.Draft.name,
+                    updatedAt = now
+                )
+            )
+        }
+        return ImportedBook(bookId = bookId, title = title, chapterCount = parsed.chapters.size)
+    }
+
+    suspend fun updateBook(book: Book, genres: List<String>? = null, title: String? = null) {
         bookDao.update(
             id = book.id,
             title = title ?: book.title,
             penName = book.penName,
-            genre = (genre ?: book.genre).name,
+            genre = encodeGenreKeys(genres ?: book.genres),
             updatedAt = System.currentTimeMillis()
         )
     }
@@ -302,7 +346,9 @@ class NoveluneRepository(
         val sb = StringBuilder()
         sb.append("# ").append(book.title).append("\n\n")
         sb.append("*Pen name:* ").append(book.penName).append("  \n")
-        sb.append("*Genre:* ").append(Genre.fromKey(book.genre).displayName).append("  \n")
+        sb.append("*Genre:* ")
+            .append(decodeGenreKeys(book.genre).joinToString(" · ") { genreDisplayName(it) })
+            .append("  \n")
         sb.append("*Cover:* ").append(CoverKind.fromKey(book.coverKind).displayName).append("\n\n")
         sb.append("---\n\n")
         chapters.sortedBy { it.sortOrder }.forEachIndexed { i, ch ->

@@ -11,19 +11,33 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 
 - **Onboarding** — Welcome screen with a beta chip, an inline pen-name step, and a wavy
   divider.
-- **Home** — Greeting, hero illustration, daily word goal (linear progress), quick-create
-  card, horizontal books row, recent chapters.
-- **Editor** — Inline-editable title, genre dropdown chip, distraction-free serif editor
-  (Literata), debounced autosave, Save pill, formatting toolbar, word-count pill, Chapters
-  & Preview pills, New chapter, reader preview.
+- **Book onboarding** — One page per piece of book info: name → cover → genre(s) → writing
+  mode (write directly, or guided writing with characters, description, synopsis and
+  setting pages); guided answers are seeded into the Story Bible.
+- **Home** — Greeting, hero illustration, continue-writing card (resumes the last opened
+  book), daily word goal (linear progress), quick-create card, horizontal books row,
+  recent chapters.
+- **Editor** — The text field is the whole screen: floating back / chapter-pill /
+  parameters controls over a full-bleed serif page (Literata). A **parameters** sheet
+  (top right) holds chapter status, text size, formatting, book details and actions;
+  a right-edge handle opens a **Niagara-style tools drawer** — an alphabetical list
+  (Chapters, Find & replace, Focus, New chapter, Plan, Preview, Proofread, Spell check,
+  Stats, Story Bible, Style analysis) with an A–Z edge scrubber. Find & replace supports
+  regex, match case and replace-all; Proofread reads the chapter aloud (TTS with speed
+  control); Style analysis reports Flesch readability, sentence stats and overused
+  words. Plus focus mode, debounced autosave, keyboard shortcuts (Ctrl+B/I/U, Ctrl+Z/Y)
+  and reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
 - **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
   Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
   plus a full reader-style view.
 - **Library** — 2-column cover grid, search, sort, long-press multi-select with flat
   checkboxes and bulk delete.
-- **Stats** — 7/30-day daily words bar chart (7/30 toggle), streak counter, per-book totals.
-- **Settings** — Pen name, daily goal stepper, export to Markdown per book (SAF), about card.
+- **Stats** — 7/30-day daily words bar chart (7/30 toggle), streak counter, all-time total,
+  per-book totals.
+- **Settings** — Pen name, daily goal stepper, custom genres (create your own labels — they
+  appear in every genre picker), export to Markdown per book (SAF), import a Markdown file
+  as a new book (SAF — `# ` title, `## ` chapters, round-trips with export), about card.
 
 ## Tech
 
@@ -57,7 +71,7 @@ access required by the app itself.
   it builds `app-debug.apk` (`.github/workflows/build-apk.yml`) and uploads it as an
   artifact named `app-debug`.
 - Download the artifact from the workflow run (Actions tab → pick the run → Artifacts),
-  or use the first release attached to the v0.1.0 release.
+  or download the APK attached to the latest GitHub release.
 - Install it on a phone or emulator: `adb install app-debug.apk`, or copy the APK to the
   device and open it. Because this is a debug-signed APK, Android will ask for “install
   from unknown sources” once. The app is fully offline — no accounts or network required.
@@ -82,7 +96,7 @@ app/src/main/java/com/novelune/
 │   ├── components/  # Pill/AppCard/StatusChip/Accordion/FlatCheckbox/Morph/WavyProgress/SparkleLoader/Confetti
 │   ├── illustration/ # WriterAtDesk, BookshelfScene, OpenBookScene, FlyingPapersScene, BookCover, Sparkle
 │   ├── nav/         # NoveluneNav (NavHost + bottom navigation)
-│   ├── screen/      # Onboarding / Home / NewBook / Editor / Chapters / Bible / Library / Stats / Settings
+│   ├── screen/      # Onboarding / BookOnboarding / Home / Editor / Chapters / Bible / Library / Stats / Settings
 │   └── theme/      # NoveluneTheme, NoveluneColors, NoveluneTypography, NoveluneShapes, MotionTokens
 └── MainActivity.kt / NoveluneApp.kt
 ```
@@ -94,14 +108,17 @@ See the in-repo README above; the full walkthrough lives in the repo root at
 entries and ten days of word counts) so no screen is ever empty.
 
 - [ ] Onboarding — Welcome step → Pen-name step (skip and continue both work)
-- [ ] Home — greeting by pen name, hero illustration, create card, goal strip, books, chapters
-- [ ] Editor — title edit, autosave flash pill, formatting toolbar, focus mode,
-      chapters sheet, preview reader, word-count pill
+- [ ] Book onboarding — name → cover → genre(s) → mode (direct | guided) → guided pages → create
+- [ ] Home — greeting by pen name, hero illustration, resume card, create card, goal strip, books, chapters
+- [ ] Editor — full-screen text field, parameters sheet, Niagara-style tools drawer with
+      edge scrubber, find & replace (regex), TTS proofreading, style analysis, focus
+      mode, status pill, autosave toast, keyboard shortcuts, preview
 - [ ] Chapters — add / rename / delete / reorder / status chips
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete
-- [ ] Stats — chart window toggle, streak, per-book totals
-- [ ] Settings — pen name, daily goal stepper, Markdown export (SAF, per book)
+- [ ] Stats — chart window toggle, streak, all-time total, per-book totals
+- [ ] Settings — pen name, daily goal stepper, custom genres, Markdown export (SAF, per
+      book), Markdown import
 
 ## Licenses
 

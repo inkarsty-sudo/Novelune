@@ -6,7 +6,6 @@ import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.Book
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
-import com.novelune.domain.model.Genre
 import com.novelune.domain.model.countWords
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +29,12 @@ class EditorViewModel(
     val chapters: StateFlow<List<Chapter>> = repository.chapters(bookId).stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
     )
+
+    /** Story Bible entries for the sidebar panel (full editing lives in BibleScreen). */
+    val bibleEntries: StateFlow<List<com.novelune.domain.model.BibleEntry>> =
+        repository.bibleEntries(bookId).stateIn(
+            viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
+        )
 
     /** The user-selected chapter, persisted across navigation. */
     val activeChapterId: MutableStateFlow<Long?> = MutableStateFlow(null)
@@ -144,10 +149,11 @@ class EditorViewModel(
         }
     }
 
-    fun updateGenre(genre: Genre) {
+    fun updateGenreKey(key: String) {
         val b = book.value ?: return
         viewModelScope.launch {
-            repository.updateBook(b, genre = genre)
+            // Move the picked genre to primary while keeping the rest of the selection.
+            repository.updateBook(b, genres = listOf(key) + b.genres.filter { it != key })
         }
     }
 }

@@ -36,6 +36,11 @@ class StatsViewModel(private val repository: NoveluneRepository) : ViewModel() {
         .map { list -> list.map { it.date to it.wordsWritten } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** All-time words credited to daily sessions (imports excluded). */
+    val allTimeWords: StateFlow<Int> = repository.sessionRange("1970-01-01", dateKey(Date()))
+        .map { list -> list.sumOf { it.wordsWritten } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     val allChapters: StateFlow<List<com.novelune.domain.model.Chapter>> = repository.allChapters().stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
     )
