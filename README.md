@@ -65,7 +65,7 @@ access required by the app itself.
   it builds `app-debug.apk` (`.github/workflows/build-apk.yml`) and uploads it as an
   artifact named `app-debug`.
 - Download the artifact from the workflow run (Actions tab → pick the run → Artifacts),
-  or use the first release attached to the v0.1.0 release.
+  or download the APK attached to the latest GitHub release.
 - Install it on a phone or emulator: `adb install app-debug.apk`, or copy the APK to the
   device and open it. Because this is a debug-signed APK, Android will ask for “install
   from unknown sources” once. The app is fully offline — no accounts or network required.
