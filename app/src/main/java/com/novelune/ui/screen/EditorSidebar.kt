@@ -32,9 +32,12 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Spellcheck
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
@@ -72,10 +75,13 @@ import kotlinx.coroutines.launch
 /** Tools launched from the editor's Niagara-style drawer. */
 enum class EditorTool(val title: String, val icon: ImageVector) {
     Chapters("Chapters", Icons.Rounded.AutoStories),
+    Find("Find & replace", Icons.Rounded.Search),
     Bible("Story Bible", Icons.Rounded.MenuBook),
     Plan("Plan", Icons.Rounded.Checklist),
+    Proofread("Proofread", Icons.Rounded.Mic),
     Spell("Spell check", Icons.Rounded.Spellcheck),
-    Stats("Stats", Icons.Rounded.BarChart)
+    Stats("Stats", Icons.Rounded.BarChart),
+    Analysis("Style analysis", Icons.Rounded.Lightbulb)
 }
 
 /** Non-panel actions offered from the tools drawer. */
@@ -527,13 +533,16 @@ fun ToolsDrawer(
     val rows = remember {
         listOf(
             DrawerRow('C', Icons.Rounded.AutoStories, "Chapters", "Jump, add or reorder", DrawerTarget.Tool(EditorTool.Chapters)),
+            DrawerRow('F', Icons.Rounded.Search, "Find & replace", "Search this chapter, even with regex", DrawerTarget.Tool(EditorTool.Find)),
             DrawerRow('F', Icons.Rounded.Visibility, "Focus mode", "Hide every control", DrawerTarget.Action(DrawerAction.Focus)),
             DrawerRow('N', Icons.Rounded.Add, "New chapter", "Start the next one", DrawerTarget.Action(DrawerAction.NewChapter)),
             DrawerRow('P', Icons.Rounded.Checklist, "Plan", "Outline, beats, notes", DrawerTarget.Tool(EditorTool.Plan)),
             DrawerRow('P', Icons.Rounded.Book, "Preview", "Read as a reader would", DrawerTarget.Action(DrawerAction.Preview)),
+            DrawerRow('P', Icons.Rounded.Mic, "Proofread", "Hear the chapter read aloud", DrawerTarget.Tool(EditorTool.Proofread)),
             DrawerRow('S', Icons.Rounded.Spellcheck, "Spell check", "Fix typos with suggestions", DrawerTarget.Tool(EditorTool.Spell)),
             DrawerRow('S', Icons.Rounded.BarChart, "Stats", "Words and daily goal", DrawerTarget.Tool(EditorTool.Stats)),
-            DrawerRow('S', Icons.Rounded.MenuBook, "Story Bible", "Characters, world, plot", DrawerTarget.Tool(EditorTool.Bible))
+            DrawerRow('S', Icons.Rounded.MenuBook, "Story Bible", "Characters, world, plot", DrawerTarget.Tool(EditorTool.Bible)),
+            DrawerRow('S', Icons.Rounded.Lightbulb, "Style analysis", "Readability & word habits", DrawerTarget.Tool(EditorTool.Analysis))
         )
     }
     val flat = remember(rows) {

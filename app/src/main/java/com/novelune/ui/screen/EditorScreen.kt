@@ -66,6 +66,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -141,16 +143,16 @@ fun EditorScreen(
     var centerText by remember { mutableStateOf(false) }
     var textSize by remember { mutableStateOf(17.sp) }
 
-    val undoStack = remember { androidx.compose.runtime.mutableStateListOf<String>() }
-    val redoStack = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    val undoStack = remember { androidx.compose.runtime.mutableStateListOf<TextFieldValue>() }
+    val redoStack = remember { androidx.compose.runtime.mutableStateListOf<TextFieldValue>() }
 
-    val liveTextState = remember { mutableStateOf("") }
+    val liveTextState = remember { mutableStateOf(TextFieldValue("")) }
 
     // Reset the in-memory text only when the chapter identity changes
     val activeChapterKey = activeChapter?.id ?: -1L
     LaunchedEffect(activeChapterKey) {
         val ch = chapters.firstOrNull { it.id == activeChapterKey }
-        liveTextState.value = ch?.content ?: ""
+        liveTextState.value = TextFieldValue(ch?.content ?: "")
         undoStack.clear()
         redoStack.clear()
     }
@@ -160,7 +162,7 @@ fun EditorScreen(
             val prev = undoStack.removeLast()
             redoStack.add(liveTextState.value)
             liveTextState.value = prev
-            viewModel.onContentChanged(prev)
+            viewModel.onContentChanged(prev.text)
         }
     }
     val doRedo = {
@@ -168,11 +170,45 @@ fun EditorScreen(
             val next = redoStack.removeLast()
             undoStack.add(liveTextState.value)
             liveTextState.value = next
-            viewModel.onContentChanged(next)
+            viewModel.onContentChanged(next.text)
         }
     }
 
-    val words = countWords(liveTextState.value)
+    // find & replace — one undoable step per operation, cursor follows the edit
+    val applyReplaceRange = { start: Int, end: Int, replacement: String ->
+        val current = liveTextState.value
+        if (undoStack.size <= 30 && current.text.isNotBlank()) undoStack.add(current)
+        redoStack.clear()
+        val newText = current.text.substring(0, start) + replacement + current.text.substring(end)
+        liveTextState.value = TextFieldValue(newText, selection = TextRange(start + replacement.length))
+        viewModel.onContentChanged(newText)
+    }
+    val applyReplaceAll = { ranges: List<Pair<Int, Int>>, replacement: String ->
+        val current = liveTextState.value
+        if (undoStack.size <= 30 && current.text.isNotBlank()) undoStack.add(current)
+        redoStack.clear()
+        val sb = StringBuilder()
+        var last = 0
+        ranges.forEach { (s, e) ->
+            if (s < last) return@forEach
+            sb.append(current.text, last, s)
+            sb.append(replacement)
+            last = e
+        }
+        sb.append(current.text, last, current.text.length)
+        val newText = sb.toString()
+        liveTextState.value = TextFieldValue(
+            newText,
+            selection = TextRange(current.selection.start.coerceAtMost(newText.length))
+        )
+        viewModel.onContentChanged(newText)
+    }
+    val applyJump = { start: Int, end: Int ->
+        val current = liveTextState.value
+        liveTextState.value = TextFieldValue(current.text, selection = TextRange(start, end))
+    }
+
+    val words = countWords(liveTextState.value.text)
     val chapterPos = activeChapter?.let { ch ->
         chapters.sortedBy { it.sortOrder }.indexOf(ch) + 1
     } ?: 0
@@ -230,12 +266,14 @@ fun EditorScreen(
                 .padding(top = 54.dp, bottom = 58.dp),
             onTextChanged = { newValue ->
                 val prev = liveTextState.value
-                if (prev != newValue) {
-                    if (undoStack.size <= 30 && prev.isNotBlank()) undoStack.add(prev)
+                if (prev.text != newValue.text) {
+                    if (undoStack.size <= 30 && prev.text.isNotBlank()) undoStack.add(prev)
                     redoStack.clear()
+                    liveTextState.value = newValue
+                    viewModel.onContentChanged(newValue.text)
+                } else if (prev.selection != newValue.selection || prev.composition != newValue.composition) {
+                    liveTextState.value = newValue
                 }
-                liveTextState.value = newValue
-                viewModel.onContentChanged(newValue)
             }
         )
 
@@ -414,14 +452,17 @@ fun EditorScreen(
                     )
 
                     EditorTool.Spell -> SpellPanel(
-                        text = liveTextState.value,
+                        text = liveTextState.value.text,
                         onReplace = { issue, suggestion ->
                             val current = liveTextState.value
-                            val updated = replaceWordNear(current, issue.word, issue.offset, suggestion)
-                            if (updated != current) {
-                                if (undoStack.size <= 30 && current.isNotBlank()) undoStack.add(current)
+                            val updated = replaceWordNear(current.text, issue.word, issue.offset, suggestion)
+                            if (updated != current.text) {
+                                if (undoStack.size <= 30 && current.text.isNotBlank()) undoStack.add(current)
                                 redoStack.clear()
-                                liveTextState.value = updated
+                                liveTextState.value = TextFieldValue(
+                                    updated,
+                                    selection = TextRange(current.selection.start.coerceAtMost(updated.length))
+                                )
                                 viewModel.onContentChanged(updated)
                             }
                         }
@@ -432,6 +473,17 @@ fun EditorScreen(
                         chapters = chapters,
                         liveWords = words
                     )
+
+                    EditorTool.Find -> FindPanel(
+                        text = liveTextState.value.text,
+                        onJump = applyJump,
+                        onReplace = applyReplaceRange,
+                        onReplaceAll = applyReplaceAll
+                    )
+
+                    EditorTool.Proofread -> ProofreadPanel(text = liveTextState.value.text)
+
+                    EditorTool.Analysis -> AnalysisPanel(text = liveTextState.value.text)
                 }
             }
         }
@@ -625,7 +677,7 @@ fun EditorScreen(
     if (showPreview) {
         PreviewSheet(
             chapter = activeChapter,
-            text = liveTextState.value,
+            text = liveTextState.value.text,
             bold = bold,
             italic = italic,
             underline = underline,
@@ -985,10 +1037,10 @@ private fun InlineBookTitle(title: String, onChange: (String) -> Unit) {
 /** Full-bleed editor text field — no card chrome; the caller supplies insets. */
 @Composable
 private fun BasicEditor(
-    text: String,
+    text: TextFieldValue,
     textStyle: TextStyle,
     modifier: Modifier,
-    onTextChanged: (String) -> Unit
+    onTextChanged: (TextFieldValue) -> Unit
 ) {
     BasicTextField(
         value = text,
@@ -998,7 +1050,7 @@ private fun BasicEditor(
         cursorBrush = SolidColor(NoveluneColors.Primary),
         singleLine = false,
         decorationBox = { innerTextField ->
-            if (text.isEmpty()) {
+            if (text.text.isEmpty()) {
                 Text("Start writing…", style = textStyle, color = NoveluneColors.TextDim)
             }
             innerTextField()

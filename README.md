@@ -21,9 +21,12 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   parameters controls over a full-bleed serif page (Literata). A **parameters** sheet
   (top right) holds chapter status, text size, formatting, book details and actions;
   a right-edge handle opens a **Niagara-style tools drawer** — an alphabetical list
-  (Chapters, Focus, New chapter, Plan, Preview, Spell check, Stats, Story Bible) with an
-  A–Z edge scrubber. Plus focus mode, debounced autosave, keyboard shortcuts
-  (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
+  (Chapters, Find & replace, Focus, New chapter, Plan, Preview, Proofread, Spell check,
+  Stats, Story Bible, Style analysis) with an A–Z edge scrubber. Find & replace supports
+  regex, match case and replace-all; Proofread reads the chapter aloud (TTS with speed
+  control); Style analysis reports Flesch readability, sentence stats and overused
+  words. Plus focus mode, debounced autosave, keyboard shortcuts (Ctrl+B/I/U, Ctrl+Z/Y)
+  and reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
 - **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
   Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
@@ -108,7 +111,8 @@ entries and ten days of word counts) so no screen is ever empty.
 - [ ] Book onboarding — name → cover → genre(s) → mode (direct | guided) → guided pages → create
 - [ ] Home — greeting by pen name, hero illustration, resume card, create card, goal strip, books, chapters
 - [ ] Editor — full-screen text field, parameters sheet, Niagara-style tools drawer with
-      edge scrubber, focus mode, status pill, autosave toast, keyboard shortcuts, preview
+      edge scrubber, find & replace (regex), TTS proofreading, style analysis, focus
+      mode, status pill, autosave toast, keyboard shortcuts, preview
 - [ ] Chapters — add / rename / delete / reorder / status chips
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete
