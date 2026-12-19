@@ -42,7 +42,7 @@ class PomodoroClock {
     val elapsed: Float
         get() = if (totalSeconds == 0) 0f else (totalSeconds - remaining).coerceAtLeast(0).toFloat() / totalSeconds
 
-    fun setWorkMinutes(minutes: Int) {
+    fun selectWorkMinutes(minutes: Int) {
         if (!running && !onBreak) {
             workMinutes = minutes
             remaining = minutes * 60

@@ -548,7 +548,7 @@ fun EditorScreen(
                     EditorTool.Timer -> PomodoroPanel(
                         clock = pomodoro,
                         doneToday = pomodoroDone,
-                        onWorkLength = { minutes -> pomodoro.setWorkMinutes(minutes) }
+                        onWorkLength = { minutes -> pomodoro.selectWorkMinutes(minutes) }
                     )
 
                     EditorTool.Backlog -> BacklogPanel(
