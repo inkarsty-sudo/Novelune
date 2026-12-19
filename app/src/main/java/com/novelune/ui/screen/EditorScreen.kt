@@ -45,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -98,9 +99,12 @@ import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.EditorViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.media.AudioManager
+import android.media.ToneGenerator
 
 /** Deferred jump into a chapter chosen from the book-wide search panel. */
 private data class ChapterJump(val chapterId: Long, val start: Int, val end: Int)
@@ -136,6 +140,27 @@ fun EditorScreen(
 
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
     val focusManager = LocalFocusManager.current
+
+    val pomodoroDone by repository.prefs.pomodorosToday.collectAsState(initial = 0)
+
+    // pomodoro clock lives here (not in the panel) so it survives panel close
+    val pomodoro = remember { PomodoroClock() }
+    val beep = remember {
+        runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }.getOrNull()
+    }
+    DisposableEffect(beep) { onDispose { beep?.release() } }
+    LaunchedEffect(pomodoro.running, pomodoro.onBreak, pomodoro.workMinutes) {
+        if (!pomodoro.running) return@LaunchedEffect
+        while (pomodoro.running && pomodoro.remaining > 0) {
+            delay(1_000)
+            if (pomodoro.running) pomodoro.remaining -= 1
+        }
+        if (pomodoro.running) {
+            beep?.startTone(ToneGenerator.TONE_PROP_ACK, 350)
+            val wasWork = pomodoro.complete()
+            if (wasWork) coroutineScope.launch { repository.prefs.recordPomodoro() }
+        }
+    }
 
     var activeTool by remember { mutableStateOf<EditorTool?>(null) }
     var showDrawer by remember { mutableStateOf(false) }
@@ -518,6 +543,12 @@ fun EditorScreen(
                                 viewModel.selectChapter(id)
                             }
                         }
+                    )
+
+                    EditorTool.Timer -> PomodoroPanel(
+                        clock = pomodoro,
+                        doneToday = pomodoroDone,
+                        onWorkLength = { minutes -> pomodoro.setWorkMinutes(minutes) }
                     )
 
                     EditorTool.Backlog -> BacklogPanel(

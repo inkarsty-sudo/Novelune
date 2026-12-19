@@ -36,6 +36,11 @@ class StatsViewModel(private val repository: NoveluneRepository) : ViewModel() {
         .map { list -> list.map { it.date to it.wordsWritten } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** 12-week window (oldest first) for the activity heatmap. */
+    val sessions84: StateFlow<List<Pair<String, Int>>> = repository.sessionRange(daysAgoKey(83), dateKey(Date()))
+        .map { list -> list.map { it.date to it.wordsWritten } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** All-time words credited to daily sessions (imports excluded). */
     val allTimeWords: StateFlow<Int> = repository.sessionRange("1970-01-01", dateKey(Date()))
         .map { list -> list.sumOf { it.wordsWritten } }

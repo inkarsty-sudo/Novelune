@@ -22,22 +22,24 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   (top right) holds chapter status, text size, line spacing, margins, formatting,
   book details and actions;
   a right-edge handle opens a **Niagara-style tools drawer** — an alphabetical list
-  (Chapters, Find & replace, Focus, New chapter, Plan, Preview, Proofread, Spell check,
-  Stats, Story Bible, Style analysis) with an A–Z edge scrubber. Find & replace supports
+  (Backlog, Chapters, Find & replace, Focus, New chapter, Plan, Preview, Proofread, Spell check,
+  Search, Spell check, Stats, Story Bible, Style analysis, Timer) with an A–Z edge
+  scrubber. Find & replace supports
   regex, match case and replace-all; Proofread reads the chapter aloud (TTS with speed
   control); Style analysis reports Flesch readability, sentence stats and overused
   words. **Search** looks across every chapter with highlighted snippets and
   jump-to-match (optionally filtered by tag), **Backlog** collects ideas for future
-  scenes, and chapters take up to 8 labels. Plus focus mode, debounced autosave,
-  keyboard shortcuts (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
+  scenes, chapters take up to 8 labels, and a pomodoro **Timer** runs focus sprints
+  with a daily completed counter. Plus focus mode, debounced autosave, keyboard
+  shortcuts (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
 - **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
   Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
   plus a full reader-style view.
 - **Library** — 2-column cover grid, search, sort, long-press multi-select with flat
   checkboxes and bulk delete.
-- **Stats** — 7/30-day daily words bar chart (7/30 toggle), streak counter, all-time total,
-  per-book totals.
+- **Stats** — 7/30-day daily words bar chart, 12-week activity heatmap, reading-time
+  estimate, streak counter, all-time total, per-book totals.
 - **Appearance** — System / Dark / Light theme with a true-black **AMOLED** option
   (Settings → Appearance); the teal identity and all cover artwork carry over.
 - **Settings** — Pen name, daily goal stepper, custom genres (create your own labels — they
@@ -117,11 +119,12 @@ entries and ten days of word counts) so no screen is ever empty.
 - [ ] Home — greeting by pen name, hero illustration, resume card, create card, goal strip, books, chapters
 - [ ] Editor — full-screen text field, parameters sheet, Niagara-style tools drawer with
       edge scrubber, find & replace (regex), book-wide search + tags + backlog, TTS
-      proofreading, style analysis, focus mode, status pill, autosave toast, shortcuts
+      proofreading, style analysis, pomodoro timer, focus mode, autosave, shortcuts
 - [ ] Chapters — add / rename / delete / reorder / status chips
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete
-- [ ] Stats — chart window toggle, streak, all-time total, per-book totals
+- [ ] Stats — chart window toggle, 12-week activity heatmap, reading time, streak,
+      all-time total, per-book totals
 - [ ] Settings — pen name, daily goal stepper, theme + AMOLED, custom genres, Markdown export (SAF, per
       book), Markdown import
 

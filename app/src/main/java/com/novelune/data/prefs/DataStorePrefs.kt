@@ -30,6 +30,8 @@ class DataStorePrefs(private val context: Context) {
         private val EDITOR_LINE_SPACING = floatPreferencesKey("editor_line_spacing")
         private val EDITOR_MARGIN = floatPreferencesKey("editor_margin")
         private val CHAPTER_TAGS = stringPreferencesKey("chapter_tags")
+        private val POMODORO_DATE = stringPreferencesKey("pomodoro_date")
+        private val POMODORO_COUNT = intPreferencesKey("pomodoro_count")
         const val DEFAULT_DAILY_GOAL = 500
         const val MAX_CUSTOM_GENRES = 40
         const val MAX_GENRE_NAME_LENGTH = 28
@@ -98,6 +100,23 @@ class DataStorePrefs(private val context: Context) {
         if (cleaned.isEmpty()) current.remove(chapterId) else current[chapterId] = cleaned
         prefs.edit {
             it[CHAPTER_TAGS] = current.entries.joinToString("\n") { e -> "${e.key}:${e.value.joinToString("|")}" }
+        }
+    }
+
+    // ---------- pomodoro (completed focus sprints, keyed to today) ----------
+    val pomodorosToday: Flow<Int> = prefs.data.map {
+        if (it[POMODORO_DATE] == todayKey()) it[POMODORO_COUNT] ?: 0 else 0
+    }
+
+    suspend fun recordPomodoro() {
+        prefs.edit {
+            val today = todayKey()
+            if (it[POMODORO_DATE] != today) {
+                it[POMODORO_DATE] = today
+                it[POMODORO_COUNT] = 1
+            } else {
+                it[POMODORO_COUNT] = (it[POMODORO_COUNT] ?: 0) + 1
+            }
         }
     }
 

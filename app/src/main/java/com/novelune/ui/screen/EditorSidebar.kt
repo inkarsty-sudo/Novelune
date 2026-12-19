@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Spellcheck
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,7 +86,8 @@ enum class EditorTool(val title: String, val icon: ImageVector) {
     Proofread("Proofread", Icons.Rounded.Mic),
     Spell("Spell check", Icons.Rounded.Spellcheck),
     Stats("Stats", Icons.Rounded.BarChart),
-    Analysis("Style analysis", Icons.Rounded.Lightbulb)
+    Analysis("Style analysis", Icons.Rounded.Lightbulb),
+    Timer("Timer", Icons.Rounded.Timer)
 }
 
 /** Non-panel actions offered from the tools drawer. */
@@ -442,6 +444,7 @@ fun StatsPanel(
     StatRow(label = "This chapter", value = "$liveWords words")
     StatRow(label = "Book total", value = "$bookWords words")
     StatRow(label = "Chapters", value = "${chapters.size}")
+    StatRow(label = "Reading time", value = "≈ ${((bookWords + 199) / 200).coerceAtLeast(1)} min")
 
     Spacer(Modifier.height(14.dp))
     SectionLabel("Today")
@@ -557,7 +560,8 @@ fun ToolsDrawer(
             DrawerRow('S', Icons.Rounded.Spellcheck, "Spell check", "Fix typos with suggestions", DrawerTarget.Tool(EditorTool.Spell)),
             DrawerRow('S', Icons.Rounded.BarChart, "Stats", "Words and daily goal", DrawerTarget.Tool(EditorTool.Stats)),
             DrawerRow('S', Icons.Rounded.MenuBook, "Story Bible", "Characters, world, plot", DrawerTarget.Tool(EditorTool.Bible)),
-            DrawerRow('S', Icons.Rounded.Lightbulb, "Style analysis", "Readability & word habits", DrawerTarget.Tool(EditorTool.Analysis))
+            DrawerRow('S', Icons.Rounded.Lightbulb, "Style analysis", "Readability & word habits", DrawerTarget.Tool(EditorTool.Analysis)),
+            DrawerRow('T', Icons.Rounded.Timer, "Timer", "Pomodoro focus sprints", DrawerTarget.Tool(EditorTool.Timer))
         )
     }
     val flat = remember(rows) {

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
+import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.helpers.friendlyShortDate
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.PillChip
@@ -59,6 +60,8 @@ fun StatsScreen(
     )
     val todayWords by viewModel.todayWords.collectAsState()
     val sessions by viewModel.sessions30.collectAsState()
+    val sessions84 by viewModel.sessions84.collectAsState()
+    val dailyGoal by repository.prefs.dailyGoal.collectAsState(initial = 500)
     val perBook by viewModel.perBook.collectAsState()
     val streak by viewModel.streak.collectAsState()
     val allTimeWords by viewModel.allTimeWords.collectAsState()
@@ -118,6 +121,11 @@ fun StatsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("All-time words", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
                         Text("Everything you've written in Novelune", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                        Text(
+                            "≈ ${((allTimeWords + 199) / 200).coerceAtLeast(1)} min read at 200 wpm",
+                            style = NoveluneTypography.bodySmall,
+                            color = NoveluneColors.TextSecondary
+                        )
                     }
                     Text(
                         java.text.NumberFormat.getIntegerInstance().format(allTimeWords),
@@ -171,6 +179,95 @@ fun StatsScreen(
                             )
                         }
                         }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // activity heatmap — last 12 weeks
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Activity", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
+                        Text("last 12 weeks", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                    }
+                    Spacer(Modifier.height(14.dp))
+
+                    val heatmap = remember(sessions84) {
+                        val map = sessions84.toMap()
+                        val base = java.util.Calendar.getInstance().apply {
+                            add(java.util.Calendar.DAY_OF_YEAR, -83)
+                        }
+                        Array(7) { IntArray(12) { -1 } }.also { grid ->
+                            repeat(84) { offset ->
+                                val cal = base.clone() as java.util.Calendar
+                                cal.add(java.util.Calendar.DAY_OF_YEAR, offset)
+                                val row = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1
+                                val col = offset / 7
+                                grid[row][col] = map[dateKey(cal.time)] ?: 0
+                            }
+                        }
+                    }
+                    val goal = dailyGoal.coerceAtLeast(1)
+                    val dayLabels = listOf("", "M", "", "W", "", "F", "")
+
+                    heatmap.forEachIndexed { row, cells ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                dayLabels[row],
+                                style = NoveluneTypography.labelMedium,
+                                color = NoveluneColors.TextDim,
+                                modifier = Modifier.width(14.dp)
+                            )
+                            cells.forEach { words ->
+                                if (words < 0) {
+                                    Box(modifier = Modifier.size(18.dp))
+                                } else {
+                                    val color = when {
+                                        words <= 0 -> NoveluneColors.SurfaceContainerHigh
+                                        words < goal / 2 -> NoveluneColors.Primary.copy(alpha = 0.35f)
+                                        words < goal -> NoveluneColors.Primary.copy(alpha = 0.65f)
+                                        else -> NoveluneColors.Primary
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(color)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Less", style = NoveluneTypography.labelMedium, color = NoveluneColors.TextDim)
+                        Spacer(Modifier.width(6.dp))
+                        listOf(
+                            NoveluneColors.SurfaceContainerHigh,
+                            NoveluneColors.Primary.copy(alpha = 0.35f),
+                            NoveluneColors.Primary.copy(alpha = 0.65f),
+                            NoveluneColors.Primary
+                        ).forEach { c ->
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 4.dp)
+                                    .size(12.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(c)
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text("More", style = NoveluneTypography.labelMedium, color = NoveluneColors.TextDim)
                     }
                 }
             }
