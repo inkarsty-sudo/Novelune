@@ -2,6 +2,8 @@ package com.novelune.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,17 +16,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Spellcheck
 import androidx.compose.material.icons.rounded.Visibility
@@ -37,12 +46,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
@@ -56,8 +67,9 @@ import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-/** Tools available from the editor's left sidebar. */
+/** Tools launched from the editor's Niagara-style drawer. */
 enum class EditorTool(val title: String, val icon: ImageVector) {
     Chapters("Chapters", Icons.Rounded.AutoStories),
     Bible("Story Bible", Icons.Rounded.MenuBook),
@@ -66,67 +78,16 @@ enum class EditorTool(val title: String, val icon: ImageVector) {
     Stats("Stats", Icons.Rounded.BarChart)
 }
 
-/** Vertical icon rail pinned to the left edge of the editor. Hidden in focus mode. */
-@Composable
-fun EditorRail(
-    activeTool: EditorTool?,
-    onSelect: (EditorTool) -> Unit,
-    onFocus: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(56.dp)
-            .background(NoveluneColors.Surface)
-            .padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        EditorTool.entries.forEach { tool ->
-            RailButton(
-                icon = tool.icon,
-                label = tool.title,
-                active = activeTool == tool,
-                onClick = { onSelect(tool) }
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        RailButton(
-            icon = Icons.Rounded.Visibility,
-            label = "Focus mode",
-            active = false,
-            onClick = onFocus
-        )
-    }
-}
-
-@Composable
-private fun RailButton(
-    icon: ImageVector,
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(if (active) NoveluneColors.PrimaryContainer else Color.Transparent)
-            .clickable(onClickLabel = label) { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary,
-            modifier = Modifier.size(21.dp)
-        )
-    }
+/** Non-panel actions offered from the tools drawer. */
+sealed interface DrawerAction {
+    object Focus : DrawerAction
+    object NewChapter : DrawerAction
+    object Preview : DrawerAction
 }
 
 /**
  * Overlay panel for the active tool: dimmed scrim (tap to close) plus a 300dp sheet
- * anchored just right of the 56dp rail (the rail floats above this overlay).
+ * anchored to the left edge (opened from the tools drawer).
  */
 @Composable
 fun EditorToolPanel(
@@ -144,7 +105,6 @@ fun EditorToolPanel(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
-                .padding(start = 56.dp)
                 .width(300.dp)
                 .background(NoveluneColors.SurfaceContainer)
                 .clickable { } // consume taps inside the panel so the scrim stays put
@@ -532,3 +492,228 @@ private fun StatRow(label: String, value: String) {
 
 private fun chapterPosition(chapters: List<Chapter>, ch: Chapter): Int =
     chapters.sortedBy { it.sortOrder }.indexOf(ch) + 1
+
+// ---------- Niagara-style tools drawer ----------
+
+private data class DrawerRow(
+    val letter: Char,
+    val icon: ImageVector,
+    val label: String,
+    val subtitle: String,
+    val target: DrawerTarget
+)
+
+private sealed interface DrawerTarget {
+    data class Tool(val tool: EditorTool) : DrawerTarget
+    data class Action(val action: DrawerAction) : DrawerTarget
+}
+
+private sealed interface DrawerFlat {
+    data class Header(val letter: Char) : DrawerFlat
+    data class Item(val row: DrawerRow) : DrawerFlat
+}
+
+/**
+ * Full-screen, Niagara-launcher-style tools list: alphabetical rows grouped under
+ * big letter headers, with an A–Z scrubber hugging the right edge — drag it to
+ * jump between letters while a large letter bubble follows your finger.
+ */
+@Composable
+fun ToolsDrawer(
+    onSelectTool: (EditorTool) -> Unit,
+    onAction: (DrawerAction) -> Unit,
+    onClose: () -> Unit
+) {
+    val rows = remember {
+        listOf(
+            DrawerRow('C', Icons.Rounded.AutoStories, "Chapters", "Jump, add or reorder", DrawerTarget.Tool(EditorTool.Chapters)),
+            DrawerRow('F', Icons.Rounded.Visibility, "Focus mode", "Hide every control", DrawerTarget.Action(DrawerAction.Focus)),
+            DrawerRow('N', Icons.Rounded.Add, "New chapter", "Start the next one", DrawerTarget.Action(DrawerAction.NewChapter)),
+            DrawerRow('P', Icons.Rounded.Checklist, "Plan", "Outline, beats, notes", DrawerTarget.Tool(EditorTool.Plan)),
+            DrawerRow('P', Icons.Rounded.Book, "Preview", "Read as a reader would", DrawerTarget.Action(DrawerAction.Preview)),
+            DrawerRow('S', Icons.Rounded.Spellcheck, "Spell check", "Fix typos with suggestions", DrawerTarget.Tool(EditorTool.Spell)),
+            DrawerRow('S', Icons.Rounded.BarChart, "Stats", "Words and daily goal", DrawerTarget.Tool(EditorTool.Stats)),
+            DrawerRow('S', Icons.Rounded.MenuBook, "Story Bible", "Characters, world, plot", DrawerTarget.Tool(EditorTool.Bible))
+        )
+    }
+    val flat = remember(rows) {
+        buildList<DrawerFlat> {
+            var current: Char? = null
+            rows.forEach { row ->
+                if (row.letter != current) {
+                    add(DrawerFlat.Header(row.letter))
+                    current = row.letter
+                }
+                add(DrawerFlat.Item(row))
+            }
+        }
+    }
+
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var scrub by remember { mutableStateOf<Char?>(null) }
+
+    fun letterAt(y: Float, height: Float): Char {
+        if (height <= 0f) return 'A'
+        val index = ((y / height) * 26f).toInt().coerceIn(0, 25)
+        return ('A'.code + index).toChar()
+    }
+
+    fun jumpTo(letter: Char) {
+        var index = flat.indexOfFirst { it is DrawerFlat.Header && it.letter >= letter }
+        if (index < 0) index = flat.indexOfLast { it is DrawerFlat.Header }
+        if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 22.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Tools", style = NoveluneTypography.headlineMedium, color = NoveluneColors.OnBackground)
+                    Text(
+                        "Alphabetical — drag the right edge to jump",
+                        style = NoveluneTypography.bodySmall,
+                        color = NoveluneColors.TextDim
+                    )
+                }
+                IconButton(onClick = onClose, modifier = Modifier.size(42.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = NoveluneColors.TextSecondary)
+                }
+            }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().padding(start = 18.dp, end = 40.dp)
+            ) {
+                items(flat) { entry ->
+                    when (entry) {
+                        is DrawerFlat.Header -> {
+                            Text(
+                                entry.letter.toString(),
+                                style = NoveluneTypography.headlineLarge,
+                                color = NoveluneColors.Primary,
+                                modifier = Modifier.padding(top = 14.dp, bottom = 2.dp, start = 4.dp)
+                            )
+                        }
+                        is DrawerFlat.Item -> {
+                            val row = entry.row
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        when (val target = row.target) {
+                                            is DrawerTarget.Tool -> onSelectTool(target.tool)
+                                            is DrawerTarget.Action -> onAction(target.action)
+                                        }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(NoveluneColors.SurfaceContainerHigh),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(row.icon, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(20.dp))
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(row.label, style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
+                                    Text(row.subtitle, style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                                }
+                                Icon(
+                                    Icons.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = NoveluneColors.TextDim,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        // right-edge A–Z scrubber
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .width(34.dp)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { pos ->
+                            val letter = letterAt(pos.y, size.height.toFloat())
+                            scrub = letter
+                            jumpTo(letter)
+                        },
+                        onDragEnd = { scrub = null },
+                        onDragCancel = { scrub = null }
+                    ) { change, _ ->
+                        change.consume()
+                        val letter = letterAt(change.position.y, size.height.toFloat())
+                        if (letter != scrub) {
+                            scrub = letter
+                            jumpTo(letter)
+                        }
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures { pos ->
+                        val letter = letterAt(pos.y, size.height.toFloat())
+                        scrub = letter
+                        jumpTo(letter)
+                        scope.launch {
+                            delay(700)
+                            if (scrub == letter) scrub = null
+                        }
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(modifier = Modifier.fillMaxHeight().padding(vertical = 10.dp)) {
+                ('A'..'Z').forEach { c ->
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Text(
+                            c.toString(),
+                            style = NoveluneTypography.labelSmall,
+                            color = when {
+                                c == scrub -> NoveluneColors.Primary
+                                rows.any { it.letter == c } -> NoveluneColors.TextSecondary
+                                else -> NoveluneColors.TextDim.copy(alpha = 0.35f)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // large letter bubble while scrubbing
+        scrub?.let { letter ->
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .background(NoveluneColors.PrimaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    letter.toString(),
+                    style = NoveluneTypography.headlineLarge,
+                    color = NoveluneColors.OnPrimaryContainer
+                )
+            }
+        }
+    }
+}

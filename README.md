@@ -17,10 +17,13 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 - **Home** — Greeting, hero illustration, continue-writing card (resumes the last opened
   book), daily word goal (linear progress), quick-create card, horizontal books row,
   recent chapters.
-- **Editor** — Redesigned for writing: a left tool rail with slide-in panels for Chapters,
-  Story Bible, Plan (3 templates + per-book notes), Spell check (system spell checker with
-  tap-to-fix) and Stats — plus focus mode, a tappable chapter status chip, distraction-free
-  serif editor (Literata), debounced autosave, formatting toolbar and reader preview.
+- **Editor** — The text field is the whole screen: floating back / chapter-pill /
+  parameters controls over a full-bleed serif page (Literata). A **parameters** sheet
+  (top right) holds chapter status, text size, formatting, book details and actions;
+  a right-edge handle opens a **Niagara-style tools drawer** — an alphabetical list
+  (Chapters, Focus, New chapter, Plan, Preview, Spell check, Stats, Story Bible) with an
+  A–Z edge scrubber. Plus focus mode, debounced autosave, keyboard shortcuts
+  (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
 - **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
   Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
@@ -104,8 +107,8 @@ entries and ten days of word counts) so no screen is ever empty.
 - [ ] Onboarding — Welcome step → Pen-name step (skip and continue both work)
 - [ ] Book onboarding — name → cover → genre(s) → mode (direct | guided) → guided pages → create
 - [ ] Home — greeting by pen name, hero illustration, resume card, create card, goal strip, books, chapters
-- [ ] Editor — tool rail panels (chapters, story bible, plan, spell check, stats), focus
-      mode, status chip, title edit, autosave flash pill, formatting toolbar, preview reader
+- [ ] Editor — full-screen text field, parameters sheet, Niagara-style tools drawer with
+      edge scrubber, focus mode, status pill, autosave toast, keyboard shortcuts, preview
 - [ ] Chapters — add / rename / delete / reorder / status chips
 - [ ] Story Bible — sections, inline detail editor, notes counter, reader view
 - [ ] Library — search, sort, multi-select + bulk delete

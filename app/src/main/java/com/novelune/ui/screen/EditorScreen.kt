@@ -1,57 +1,71 @@
 package com.novelune.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Undo
-import androidx.compose.material.icons.rounded.Redo
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.Redo
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -59,6 +73,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
+import com.novelune.domain.model.CoverEffect
+import com.novelune.domain.model.CoverKind
 import com.novelune.domain.model.Genre
 import com.novelune.domain.model.countWords
 import com.novelune.domain.model.customGenreKey
@@ -66,24 +82,27 @@ import com.novelune.domain.model.genreDisplayName
 import com.novelune.ui.components.AddGenreDialog
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.PillButton
+import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.PillVariant
+import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
 import com.novelune.ui.illustration.BookCover
-import com.novelune.ui.illustration.SquircleShapeInstance
-import com.novelune.domain.model.CoverEffect
-import com.novelune.domain.model.CoverKind
-import java.io.File
 import com.novelune.ui.theme.FontFamilyLiterata
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.EditorViewModel
-import kotlinx.coroutines.launch
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
+import androidx.lifecycle.viewmodel.compose.viewModel
 
-/** Editor — distraction-free serif page, autosave, toolbar, reader preview. */
+/**
+ * Editor — the text field IS the screen. Controls float above it:
+ * back / chapter pill / parameters (top), a Niagara-style tools handle on the
+ * right edge, and an optional focus mode that hides all of it.
+ */
 @Composable
 fun EditorScreen(
     repository: NoveluneRepository,
@@ -104,8 +123,11 @@ fun EditorScreen(
     val customGenres by repository.prefs.customGenres.collectAsState(initial = emptyList())
 
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
+    val focusManager = LocalFocusManager.current
 
     var activeTool by remember { mutableStateOf<EditorTool?>(null) }
+    var showDrawer by remember { mutableStateOf(false) }
+    var showParams by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var showCoverDialog by remember { mutableStateOf(false) }
@@ -115,6 +137,7 @@ fun EditorScreen(
     var italic by remember { mutableStateOf(false) }
     var underline by remember { mutableStateOf(false) }
     var centerText by remember { mutableStateOf(false) }
+    var textSize by remember { mutableStateOf(17.sp) }
 
     val undoStack = remember { androidx.compose.runtime.mutableStateListOf<String>() }
     val redoStack = remember { androidx.compose.runtime.mutableStateListOf<String>() }
@@ -130,36 +153,120 @@ fun EditorScreen(
         redoStack.clear()
     }
 
+    val doUndo = {
+        if (undoStack.isNotEmpty()) {
+            val prev = undoStack.removeLast()
+            redoStack.add(liveTextState.value)
+            liveTextState.value = prev
+            viewModel.onContentChanged(prev)
+        }
+    }
+    val doRedo = {
+        if (redoStack.isNotEmpty()) {
+            val next = redoStack.removeLast()
+            undoStack.add(liveTextState.value)
+            liveTextState.value = next
+            viewModel.onContentChanged(next)
+        }
+    }
+
     val words = countWords(liveTextState.value)
+    val chapterPos = activeChapter?.let { ch ->
+        chapters.sortedBy { it.sortOrder }.indexOf(ch) + 1
+    } ?: 0
+    val currentStatus = chapters.firstOrNull { it.id == activeChapterKey }?.status
+
     val textStyle = NoveluneTypography.bodyLarge.copy(
         fontFamily = FontFamilyLiterata,
+        fontSize = textSize,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
         fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
         textDecoration = if (underline) androidx.compose.ui.text.style.TextDecoration.Underline else androidx.compose.ui.text.style.TextDecoration.None,
         textAlign = if (centerText) TextAlign.Center else TextAlign.Start,
-        lineHeight = 31.sp,
+        lineHeight = (textSize.value * 1.85f).sp,
         letterSpacing = 0.1.sp
     )
 
-    Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            // reserve the rail gutter; the rail itself floats above the tool-panel
-            // overlay (drawn later) so tools stay switchable while a panel is open
-            if (!focusMode) {
-                Spacer(Modifier.width(56.dp))
-            }
+    // system back closes the topmost overlay first, otherwise leaves the editor
+    BackHandler(enabled = showParams || showDrawer || activeTool != null) {
+        when {
+            showParams -> showParams = false
+            showDrawer -> showDrawer = false
+            else -> activeTool = null
+        }
+    }
 
-            Column(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NoveluneColors.Background)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (!event.isCtrlPressed && !event.isMetaPressed) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.B -> { bold = !bold; true }
+                    Key.I -> { italic = !italic; true }
+                    Key.U -> { underline = !underline; true }
+                    Key.Z -> {
+                        if (event.isShiftPressed) doRedo() else doUndo()
+                        true
+                    }
+                    Key.Y -> { doRedo(); true }
+                    else -> false
+                }
+            }
+    ) {
+        // ── full-bleed text field: the whole screen is the page ──
+        BasicEditor(
+            text = liveTextState.value,
+            textStyle = textStyle,
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding()
+                .padding(horizontal = 22.dp)
+                .padding(top = 54.dp, bottom = 58.dp),
+            onTextChanged = { newValue ->
+                val prev = liveTextState.value
+                if (prev != newValue) {
+                    if (undoStack.size <= 30 && prev.isNotBlank()) undoStack.add(prev)
+                    redoStack.clear()
+                }
+                liveTextState.value = newValue
+                viewModel.onContentChanged(newValue)
+            }
+        )
+
+        // floating word count (bottom-right, over the page margin)
+        if (!focusMode) {
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .padding(horizontal = if (focusMode) 18.dp else 22.dp)
-                    .padding(top = if (focusMode) 20.dp else 40.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 14.dp)
             ) {
-            // top row — back / wordmark / Save (focus mode swaps the middle for an exit control)
+                Row(
+                    modifier = Modifier
+                        .background(NoveluneColors.SurfaceContainerHigh, RoundedCornerShape(100.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "$words ${if (words == 1) "word" else "words"}",
+                        style = NoveluneTypography.labelMedium,
+                        color = NoveluneColors.OnBackground
+                    )
+                }
+            }
+        }
+
+        // floating top controls: back · chapter pill · parameters
+        if (!focusMode) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 14.dp, end = 14.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -171,220 +278,92 @@ fun EditorScreen(
                 ) {
                     Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = "Back", tint = NoveluneColors.OnBackground)
                 }
-                if (focusMode) {
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = "Focus mode",
-                        style = NoveluneTypography.labelMedium,
-                        color = NoveluneColors.TextDim,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                    IconButton(
-                        onClick = { focusMode = false },
-                        modifier = Modifier
-                            .size(46.dp)
-                            .background(NoveluneColors.SurfaceContainer, CircleShape)
-                    ) {
-                        Icon(Icons.Rounded.VisibilityOff, contentDescription = "Exit focus mode", tint = NoveluneColors.Primary)
-                    }
-                } else {
-                    Text(
-                        text = "Novelune",
-                        style = NoveluneTypography.titleMedium.copy(
-                            fontFamily = com.novelune.ui.theme.FontFamilyFredoka,
-                            color = NoveluneColors.Primary
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    PillButton(
-                        text = "Save",
-                        onClick = { coroutineScope.launch { viewModel.flush() } },
-                        variant = PillVariant.Secondary,
-                        height = 42.dp
-                    )
-                }
-            }
 
-            // book header
-            if (!focusMode) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(78.dp, 94.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(onClickLabel = "Change cover", enabled = book != null) {
-                            if (book != null) showCoverDialog = true
-                        }
-                ) {
-                    if (book != null) {
-                        BookCover(
-                            book = book!!,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(4.dp)
-                                .size(24.dp)
-                                .background(NoveluneColors.Primary, CircleShape)
-                        ) {
-                            Icon(Icons.Rounded.Image, contentDescription = "Change cover", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(14.dp).padding(4.dp))
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize().background(NoveluneColors.SurfaceContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Image, contentDescription = null, tint = NoveluneColors.TextDim)
-                        }
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    InlineBookTitle(
-                        title = book?.title ?: "",
-                        onChange = { viewModel.updateBookTitle(it) }
-                    )
-                    Text(
-                        text = "by ${penName.ifBlank { "your pen name" }}",
-                        style = NoveluneTypography.bodySmall,
-                        color = NoveluneColors.TextSecondary,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    GenreChip(
-                        primaryKey = book?.genreKey ?: Genre.Fantasy.name,
-                        customGenres = customGenres,
-                        onSelectKey = { key -> viewModel.updateGenreKey(key) },
-                        onAddCustom = { showAddGenre = true }
-                    )
-                }
-            }
-            } // end book header
+                Spacer(Modifier.weight(1f))
 
-            // formatting toolbar
-            if (!focusMode) {
-            FormatToolbar(
-                bold = bold,
-                italic = italic,
-                underline = underline,
-                center = centerText,
-                onBold = { bold = !bold },
-                onItalic = { italic = !italic },
-                onUnderline = { underline = !underline },
-                onCenter = { centerText = !centerText },
-                onUndo = {
-                    if (undoStack.isNotEmpty()) {
-                        val prev = undoStack.removeLast()
-                        redoStack.add(liveTextState.value)
-                        liveTextState.value = prev
-                        viewModel.onContentChanged(prev)
-                    }
-                },
-                onRedo = {
-                    if (redoStack.isNotEmpty()) {
-                        val next = redoStack.removeLast()
-                        undoStack.add(liveTextState.value)
-                        liveTextState.value = next
-                        viewModel.onContentChanged(next)
-                    }
-                },
-                enabled = activeChapter != null
-            )
-            } // end format toolbar
-
-            // chapter title + tappable status chip
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = activeChapter?.title ?: "Untitled chapter",
-                    style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp),
-                    color = NoveluneColors.OnBackground,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f)
-                )
-                activeChapter?.let { ch ->
-                    StatusChip(
-                        ch.status,
-                        modifier = Modifier.clickable(onClickLabel = "Change status") {
-                            viewModel.setChapterStatus(ch.id, nextStatus(ch.status))
-                        }
-                    )
-                }
-            }
-
-            // editor canvas
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                BasicEditor(
-                    text = liveTextState.value,
-                    textStyle = textStyle,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                    onTextChanged = { newValue ->
-                        val prev = liveTextState.value
-                        if (prev != newValue) {
-                            if (undoStack.size <= 30 && prev.isNotBlank()) undoStack.add(prev)
-                            redoStack.clear()
-                        }
-                        liveTextState.value = newValue
-                        viewModel.onContentChanged(newValue)
-                    }
-                )
-                Box(modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
+                if (activeChapter != null && currentStatus != null) {
                     Row(
                         modifier = Modifier
                             .background(NoveluneColors.SurfaceContainerHigh, RoundedCornerShape(100.dp))
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .clickable(onClickLabel = "Chapters") {
+                                focusManager.clearFocus()
+                                activeTool = EditorTool.Chapters
+                            }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("$words ${if (words == 1) "word" else "words"}", style = NoveluneTypography.labelMedium, color = NoveluneColors.OnBackground)
+                        Text(
+                            "Ch. $chapterPos",
+                            style = NoveluneTypography.labelMedium,
+                            color = NoveluneColors.TextSecondary
+                        )
+                        StatusChip(currentStatus)
                     }
                 }
-            }
 
-            // bottom actions — tools live in the sidebar rail, so only these two remain
-            if (!focusMode) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Spacer(Modifier.weight(1f))
+
+                IconButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        showParams = true
+                    },
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(NoveluneColors.SurfaceContainer, CircleShape)
                 ) {
-                    PillButton(
-                        text = "Preview",
-                        onClick = { showPreview = true },
-                        variant = PillVariant.Ghost,
-                        height = 48.dp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    PillButton(
-                        text = "New chapter",
-                        onClick = { viewModel.addChapter() },
-                        height = 48.dp,
-                        modifier = Modifier.weight(1f),
-                        leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.Primary) }
-                    )
+                    Icon(Icons.Rounded.Tune, contentDescription = "Parameters", tint = NoveluneColors.OnBackground)
                 }
             }
-            } // end content column
-        } // end content row
+        }
 
-        // autosave flash — transient toast that takes no layout space
+        // focus mode keeps only a faint exit control
+        if (focusMode) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp, end = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Focus mode", style = NoveluneTypography.labelMedium, color = NoveluneColors.TextDim)
+                IconButton(
+                    onClick = { focusMode = false },
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(NoveluneColors.SurfaceContainer, CircleShape)
+                ) {
+                    Icon(Icons.Rounded.VisibilityOff, contentDescription = "Exit focus mode", tint = NoveluneColors.Primary)
+                }
+            }
+        }
+
+        // right-edge handle → Niagara-style tools drawer
+        if (!focusMode && !showDrawer && !showParams && activeTool == null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(width = 30.dp, height = 108.dp)
+                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                    .background(NoveluneColors.SurfaceContainerHigh)
+                    .clickable(onClickLabel = "Tools") {
+                        focusManager.clearFocus()
+                        showDrawer = true
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Apps, contentDescription = "Tools", tint = NoveluneColors.Primary, modifier = Modifier.size(18.dp))
+            }
+        }
+
+        // autosave flash
         if (savedFlash) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 96.dp)
+                    .padding(top = 112.dp)
                     .height(36.dp)
                     .background(NoveluneColors.PrimaryContainer, RoundedCornerShape(100.dp))
                     .padding(horizontal = 16.dp),
@@ -396,7 +375,7 @@ fun EditorScreen(
             }
         }
 
-        // sidebar tool panel
+        // selected tool → slide-in panel
         val currentTool = activeTool
         if (currentTool != null && !focusMode) {
             EditorToolPanel(
@@ -455,23 +434,163 @@ fun EditorScreen(
             }
         }
 
-        // tool rail — overlays the panel scrim so tools can be switched in one tap;
-        // full-screen dialogs below are composed after it and still cover it
-        if (!focusMode) {
-            EditorRail(
-                activeTool = activeTool,
-                onSelect = { tool ->
-                    activeTool = if (activeTool == tool) null else tool
+        // Niagara-style tools drawer (alphabetical list + edge letter scrubber)
+        if (showDrawer) {
+            ToolsDrawer(
+                onSelectTool = { tool ->
+                    showDrawer = false
+                    activeTool = tool
                 },
+                onAction = { action ->
+                    showDrawer = false
+                    when (action) {
+                        DrawerAction.Focus -> {
+                            activeTool = null
+                            focusMode = true
+                        }
+                        DrawerAction.NewChapter -> viewModel.addChapter()
+                        DrawerAction.Preview -> showPreview = true
+                    }
+                },
+                onClose = { showDrawer = false }
+            )
+        }
+
+        // parameters sheet (top-right Tune button)
+        if (showParams) {
+            EditorParamsSheet(
+                textSize = textSize,
+                onTextSize = { textSize = it },
+                onClose = { showParams = false },
                 onFocus = {
+                    showParams = false
                     activeTool = null
                     focusMode = true
+                },
+                onPreview = {
+                    showParams = false
+                    showPreview = true
+                },
+                onNewChapter = {
+                    showParams = false
+                    viewModel.addChapter()
+                },
+                chapterSlot = {
+                    if (activeChapter != null) {
+                        AppCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            background = NoveluneColors.Surface
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClickLabel = "Chapters") {
+                                        showParams = false
+                                        activeTool = EditorTool.Chapters
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Ch. $chapterPos — ${activeChapter?.title ?: "Untitled"}",
+                                        style = NoveluneTypography.bodyMedium,
+                                        color = NoveluneColors.OnBackground,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        "$words ${if (words == 1) "word" else "words"}",
+                                        style = NoveluneTypography.bodySmall,
+                                        color = NoveluneColors.TextDim
+                                    )
+                                }
+                                activeChapter?.let { ch ->
+                                    StatusChip(
+                                        ch.status,
+                                        modifier = Modifier.clickable(onClickLabel = "Change status") {
+                                            viewModel.setChapterStatus(ch.id, nextStatus(ch.status))
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            "No chapter yet — create one from the tools drawer.",
+                            style = NoveluneTypography.bodyMedium,
+                            color = NoveluneColors.TextSecondary
+                        )
+                    }
+                },
+                formatSlot = {
+                    FormatToolbar(
+                        bold = bold,
+                        italic = italic,
+                        underline = underline,
+                        center = centerText,
+                        onBold = { bold = !bold },
+                        onItalic = { italic = !italic },
+                        onUnderline = { underline = !underline },
+                        onCenter = { centerText = !centerText },
+                        onUndo = doUndo,
+                        onRedo = doRedo,
+                        enabled = activeChapter != null
+                    )
+                },
+                bookSlot = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp, 64.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(onClickLabel = "Change cover", enabled = book != null) {
+                                    if (book != null) showCoverDialog = true
+                                }
+                        ) {
+                            if (book != null) {
+                                BookCover(book = book!!, modifier = Modifier.fillMaxSize())
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(NoveluneColors.SurfaceContainerHigh, RoundedCornerShape(12.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.Image, contentDescription = null, tint = NoveluneColors.TextDim, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            InlineBookTitle(
+                                title = book?.title ?: "",
+                                onChange = { viewModel.updateBookTitle(it) }
+                            )
+                            Text(
+                                text = "by ${penName.ifBlank { "your pen name" }}",
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.TextDim,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            GenreChip(
+                                primaryKey = book?.genreKey ?: Genre.Fantasy.name,
+                                customGenres = customGenres,
+                                onSelectKey = { key -> viewModel.updateGenreKey(key) },
+                                onAddCustom = { showAddGenre = true }
+                            )
+                        }
+                    }
                 }
             )
         }
     } // end root box
 
-    // add custom genre (from the header genre chip)
+    // add custom genre (from the parameters genre chip)
     if (showAddGenre) {
         AddGenreDialog(
             onAdd = { name ->
@@ -533,6 +652,143 @@ fun EditorScreen(
             },
             onClose = { showCoverDialog = false }
         )
+    }
+}
+
+/**
+ * Slide-up parameters sheet: chapter, text size, formatting, book details,
+ * actions and a keyboard-shortcuts hint.
+ */
+@Composable
+private fun EditorParamsSheet(
+    textSize: TextUnit,
+    onTextSize: (TextUnit) -> Unit,
+    onClose: () -> Unit,
+    onFocus: () -> Unit,
+    onPreview: () -> Unit,
+    onNewChapter: () -> Unit,
+    chapterSlot: @Composable ColumnScope.() -> Unit,
+    formatSlot: @Composable ColumnScope.() -> Unit,
+    bookSlot: @Composable ColumnScope.() -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClickLabel = "Close parameters") { onClose() }
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                .background(NoveluneColors.SurfaceContainer)
+                .clickable { } // consume taps inside the sheet
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            // drag handle
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(44.dp)
+                        .height(5.dp)
+                        .background(NoveluneColors.OutlineVariant, CircleShape)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Parameters",
+                    style = NoveluneTypography.titleLarge,
+                    color = NoveluneColors.OnBackground,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onClose, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.Check, contentDescription = "Done", tint = NoveluneColors.Primary)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            chapterSlot()
+            Spacer(Modifier.height(16.dp))
+
+            SectionLabel("Text size")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillChip(
+                    label = "Small",
+                    onClick = { onTextSize(15.sp) },
+                    selected = textSize == 15.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                PillChip(
+                    label = "Medium",
+                    onClick = { onTextSize(17.sp) },
+                    selected = textSize == 17.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                PillChip(
+                    label = "Large",
+                    onClick = { onTextSize(21.sp) },
+                    selected = textSize == 21.sp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+
+            SectionLabel("Formatting")
+            Spacer(Modifier.height(8.dp))
+            formatSlot()
+            Spacer(Modifier.height(16.dp))
+
+            SectionLabel("Book")
+            Spacer(Modifier.height(8.dp))
+            bookSlot()
+            Spacer(Modifier.height(16.dp))
+
+            SectionLabel("Actions")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(
+                    text = "Preview",
+                    onClick = onPreview,
+                    variant = PillVariant.Ghost,
+                    height = 46.dp,
+                    modifier = Modifier.weight(1f)
+                )
+                PillButton(
+                    text = "New chapter",
+                    onClick = onNewChapter,
+                    height = 46.dp,
+                    modifier = Modifier.weight(1f),
+                    leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.Primary) }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            PillButton(
+                text = "Focus mode",
+                onClick = onFocus,
+                variant = PillVariant.Outlined,
+                colors = com.novelune.ui.components.PillColors.ghost(),
+                height = 46.dp,
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null, tint = NoveluneColors.Primary) }
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Keyboard: Ctrl+B / I / U format · Ctrl+Z undo · Ctrl+Y redo",
+                style = NoveluneTypography.labelSmall,
+                color = NoveluneColors.TextDim,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+        }
     }
 }
 
@@ -618,7 +874,7 @@ private fun FormatToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NoveluneColors.SurfaceContainer, RoundedCornerShape(18.dp))
+            .background(NoveluneColors.Surface, RoundedCornerShape(18.dp))
             .padding(vertical = 6.dp, horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -724,6 +980,7 @@ private fun InlineBookTitle(title: String, onChange: (String) -> Unit) {
     }
 }
 
+/** Full-bleed editor text field — no card chrome; the caller supplies insets. */
 @Composable
 private fun BasicEditor(
     text: String,
@@ -734,10 +991,7 @@ private fun BasicEditor(
     BasicTextField(
         value = text,
         onValueChange = onTextChanged,
-        modifier = modifier
-            .background(NoveluneColors.Surface, RoundedCornerShape(20.dp))
-            .border(1.dp, NoveluneColors.OutlineVariant, RoundedCornerShape(20.dp))
-            .padding(16.dp),
+        modifier = modifier,
         textStyle = textStyle,
         cursorBrush = SolidColor(NoveluneColors.Primary),
         singleLine = false,
