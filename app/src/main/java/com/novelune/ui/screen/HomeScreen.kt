@@ -1,5 +1,7 @@
 package com.novelune.ui.screen
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.scaleIn
@@ -39,10 +41,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
@@ -62,6 +66,7 @@ import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -103,6 +108,30 @@ fun HomeScreen(
     val displayName = penName.ifBlank { "writer" }
     var menuBookId by remember { mutableStateOf<Long?>(null) }
     var pendingDeleteBookId by remember { mutableStateOf<Long?>(null) }
+    var pendingExportBookId by remember { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
+    val exportScope = rememberCoroutineScope()
+    val exportBookLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/markdown")
+    ) { uri ->
+        val exportId = pendingExportBookId
+        pendingExportBookId = null
+        if (uri == null || exportId == null) return@rememberLauncherForActivityResult
+        exportScope.launch {
+            val list = repository.chapters(exportId).first().sortedBy { it.sortOrder }
+            val bookTitle = books.firstOrNull { it.id == exportId }?.title ?: "book"
+            val md = if (list.isEmpty()) {
+                "# $bookTitle\n"
+            } else {
+                list.joinToString("\n\n---\n\n") { ch -> "# ${ch.title}\n\n${ch.content}" }
+            }
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(md.toByteArray(Charsets.UTF_8))
+                }
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -376,6 +405,18 @@ fun HomeScreen(
                                     onClick = {
                                         menuBookId = null
                                         onOpenBook(book.id)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Export Markdown", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
+                                    onClick = {
+                                        menuBookId = null
+                                        pendingExportBookId = book.id
+                                        val safeName = book.title
+                                            .replace(Regex("[^A-Za-z0-9 _-]"), "")
+                                            .trim()
+                                            .ifBlank { "book" }
+                                        exportBookLauncher.launch("$safeName.md")
                                     }
                                 )
                                 DropdownMenuItem(

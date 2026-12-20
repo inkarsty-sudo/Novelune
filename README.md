@@ -43,6 +43,8 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 - **Chapter tools** — from the book card: duplicate a chapter (copy + content),
   share it as plain text, or export it as a Markdown file; backlog ideas promote
   to real chapters with one tap (the idea leaves the queue)
+- **Export a whole book as Markdown** — from the home card's ⋮ menu; the editor
+  search summary now reports the total words living in the matched chapters
 - **Book targets** — set a word goal per book (None / 25k / 50k / 100k); the home card
   shows a progress bar with `12.3k / 50k words`, the parameters sheet shows the live count
 - **Achievements** — nine unlockable badges (first story, word milestones, streaks, sprint

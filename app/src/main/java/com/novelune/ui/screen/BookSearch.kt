@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.novelune.domain.model.Chapter
+import com.novelune.domain.model.countWords
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
@@ -99,6 +100,10 @@ fun SearchPanel(
     }
     val shown = if (tagFilter == null) hits else hits.filter { tagFilter in tags[it.chapterId].orEmpty() }
     val chapterCount = shown.map { it.chapterId }.distinct().size
+    val matchedWords = remember(shown) {
+        val ids = shown.map { it.chapterId }.toSet()
+        chapters.filter { it.id in ids }.sumOf { countWords(it.content) }
+    }
 
     Column {
         OutlinedTextField(
@@ -149,7 +154,7 @@ fun SearchPanel(
             when {
                 query.isBlank() -> "Type to search ${chapters.size} chapter${if (chapters.size == 1) "" else "s"}"
                 shown.isEmpty() -> if (tagFilter != null) "No results for this tag" else "No results"
-                else -> "${shown.size} result${if (shown.size == 1) "" else "s"} in $chapterCount chapter${if (chapterCount == 1) "" else "s"}"
+                else -> "${shown.size} result${if (shown.size == 1) "" else "s"} in $chapterCount chapter${if (chapterCount == 1) "" else "s"} · $matchedWords words"
             },
             style = NoveluneTypography.bodyMedium,
             color = if (query.isNotBlank() && shown.isEmpty()) NoveluneColors.TextDim else NoveluneColors.OnBackground
