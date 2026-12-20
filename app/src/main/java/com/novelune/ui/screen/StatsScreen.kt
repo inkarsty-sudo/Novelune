@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.dateKey
+import com.novelune.domain.model.Achievements
 import com.novelune.domain.helpers.friendlyShortDate
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.PillChip
@@ -71,6 +74,23 @@ fun StatsScreen(
     val perBook by viewModel.perBook.collectAsState()
     val streak by viewModel.streak.collectAsState()
     val allTimeWords by viewModel.allTimeWords.collectAsState()
+    val unlocked by repository.prefs.unlockedAchievements.collectAsState(initial = emptySet())
+    val sprintsTotal by repository.prefs.sprintsTotal.collectAsState(initial = 0)
+    val hasBackup by repository.prefs.hasBackup.collectAsState(initial = false)
+
+    // unlock any achievements the current stats satisfy
+    LaunchedEffect(allTimeWords, streak, allChapters.size, perBook.size, sprintsTotal, hasBackup) {
+        val satisfied = Achievements.satisfied(
+            totalWords = allTimeWords,
+            streak = streak,
+            chapters = allChapters.size,
+            sprints = sprintsTotal,
+            books = perBook.size,
+            hasBackup = hasBackup
+        )
+        val fresh = satisfied.filterNot { it in unlocked }
+        if (fresh.isNotEmpty()) repository.prefs.unlockAchievements(fresh)
+    }
     val streakAnimated by animateIntAsState(streak, MotionTokens.ease(), label = "streak-count")
     val allTimeAnimated by animateIntAsState(allTimeWords, MotionTokens.ease(), label = "total-count")
 
@@ -312,6 +332,48 @@ fun StatsScreen(
             Spacer(Modifier.height(14.dp))
 
             // per-book totals
+            // achievements
+            SectionLabel("Achievements")
+            Spacer(Modifier.height(10.dp))
+            Achievements.all.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { a ->
+                        val got = a.id in unlocked
+                        AppCard(
+                            modifier = Modifier.weight(1f),
+                            background = if (got) NoveluneColors.PrimaryContainer else NoveluneColors.Surface
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Icon(
+                                    if (got) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
+                                    contentDescription = null,
+                                    tint = if (got) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextDim,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    a.title,
+                                    style = NoveluneTypography.labelLarge,
+                                    color = if (got) NoveluneColors.OnBackground else NoveluneColors.TextSecondary
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    a.description,
+                                    style = NoveluneTypography.bodySmall,
+                                    color = NoveluneColors.TextDim,
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                    if (row.size == 1) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+
+            Spacer(Modifier.height(6.dp))
             SectionLabel("Per book")
             Spacer(Modifier.height(10.dp))
             perBook.forEach { total ->

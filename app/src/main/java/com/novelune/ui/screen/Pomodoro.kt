@@ -28,6 +28,11 @@ import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.data.prefs.Sprint
+import androidx.compose.runtime.remember
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Pomodoro session clock. Held by the editor (not the panel) so the countdown
@@ -84,6 +89,7 @@ private fun clockLabel(totalSeconds: Int): String =
 fun PomodoroPanel(
     clock: PomodoroClock,
     doneToday: Int,
+    history: List<Sprint>,
     onWorkLength: (Int) -> Unit
 ) {
     Column {
@@ -177,5 +183,25 @@ fun PomodoroPanel(
             style = NoveluneTypography.bodyMedium,
             color = if (doneToday > 0) NoveluneColors.OnBackground else NoveluneColors.TextDim
         )
+
+        if (history.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            SectionLabel("Recent sprints")
+            Spacer(Modifier.height(6.dp))
+            val fmt = remember(history) { SimpleDateFormat("dd MMM · HH:mm", Locale.getDefault()) }
+            history.take(5).forEach { s ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("${s.minutes} min focus", style = NoveluneTypography.bodySmall, color = NoveluneColors.OnBackground)
+                    Text(
+                        fmt.format(Date(s.endedAt)),
+                        style = NoveluneTypography.labelMedium,
+                        color = NoveluneColors.TextDim
+                    )
+                }
+            }
+        }
     }
 }

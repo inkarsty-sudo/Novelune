@@ -84,6 +84,8 @@ fun HomeScreen(
     val dailyGoal by viewModel.dailyGoal.collectAsState()
     val goalProgress by viewModel.goalProgress.collectAsState()
     val lastOpenedBookId by viewModel.lastOpenedBookId.collectAsState()
+    val perBookWords by viewModel.perBookWords.collectAsState()
+    val bookTargets by repository.prefs.bookTargets.collectAsState(initial = emptyMap())
     val resumeBook = lastOpenedBookId?.let { id -> books.firstOrNull { it.id == id } }
 
     var confettiActive by remember { mutableStateOf(false) }
@@ -344,6 +346,18 @@ fun HomeScreen(
                                 Spacer(Modifier.height(10.dp))
                                 Text(book.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 2)
                                 Text(friendlyDate(book.updatedAt), style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                                val target = bookTargets[book.id] ?: 0
+                                if (target > 0) {
+                                    val words = perBookWords[book.id] ?: 0
+                                    Spacer(Modifier.height(8.dp))
+                                    LinearProgress(progress = (words.toFloat() / target).coerceIn(0f, 1f))
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "${compactNumber(words)} / ${compactNumber(target)} words",
+                                        style = NoveluneTypography.labelMedium,
+                                        color = NoveluneColors.TextDim
+                                    )
+                                }
                             }
                         }
                         Box(modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(36.dp), contentAlignment = Alignment.Center) {
@@ -467,6 +481,12 @@ fun HomeScreen(
     }
     }
 }
+
+/** 12345 -> "12.3k" for compact progress labels. */
+private fun compactNumber(n: Int): String =
+    if (n >= 1_000_000) "%.1fm".format(n / 1_000_000.0)
+    else if (n >= 1_000) "%.1fk".format(n / 1_000.0)
+    else "$n"
 
 @Composable
 private fun LinearProgress(progress: Float) {

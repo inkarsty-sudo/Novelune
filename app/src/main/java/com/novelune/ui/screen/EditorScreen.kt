@@ -148,6 +148,8 @@ fun EditorScreen(
     val marginDp by repository.prefs.editorMargin.collectAsState(initial = 22f)
     val chapterTags by repository.prefs.chapterTags.collectAsState(initial = emptyMap())
     val backlog by repository.prefs.bookBacklog(bookId).collectAsState(initial = emptyList())
+    val bookTargets by repository.prefs.bookTargets.collectAsState(initial = emptyMap())
+    val sprintHistory by repository.prefs.sprintHistory.collectAsState(initial = emptyList())
 
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
     val focusManager = LocalFocusManager.current
@@ -169,7 +171,7 @@ fun EditorScreen(
         if (pomodoro.running) {
             beep?.startTone(ToneGenerator.TONE_PROP_ACK, 350)
             val wasWork = pomodoro.complete()
-            if (wasWork) coroutineScope.launch { repository.prefs.recordPomodoro() }
+            if (wasWork) coroutineScope.launch { repository.prefs.recordPomodoro(pomodoro.workMinutes) }
         }
     }
 
@@ -579,6 +581,7 @@ fun EditorScreen(
                     EditorTool.Timer -> PomodoroPanel(
                         clock = pomodoro,
                         doneToday = pomodoroDone,
+                        history = sprintHistory,
                         onWorkLength = { minutes -> pomodoro.selectWorkMinutes(minutes) }
                     )
 
@@ -877,6 +880,35 @@ fun EditorScreen(
                                 onAddCustom = { showAddGenre = true }
                             )
                         }
+                    }
+
+                    // word target — the book's finish line
+                    Spacer(Modifier.height(14.dp))
+                    SectionLabel("Word target")
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("None" to 0, "25k" to 25_000, "50k" to 50_000, "100k" to 100_000).forEach { (label, value) ->
+                            PillChip(
+                                label = label,
+                                onClick = {
+                                    val current = bookTargets[bookId] ?: 0
+                                    coroutineScope.launch { repository.prefs.setBookTarget(bookId, if (current == value) 0 else value) }
+                                },
+                                selected = (bookTargets[bookId] ?: 0) == value,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    val target = bookTargets[bookId] ?: 0
+                    if (target > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        val bookWords = chapters.sumOf { countWords(it.content) }
+                        val pct = (bookWords.toFloat() / target * 100f).coerceIn(0f, 100f).toInt()
+                        Text(
+                            "$bookWords / $target words — $pct%",
+                            style = NoveluneTypography.bodySmall,
+                            color = NoveluneColors.TextSecondary
+                        )
                     }
                 }
             )

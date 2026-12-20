@@ -38,6 +38,12 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   plus a full reader-style view.
 - **Library** — 2-column cover grid, search, sort, long-press multi-select with flat
   checkboxes and bulk delete.
+- **Book targets** — set a word goal per book (None / 25k / 50k / 100k); the home card
+  shows a progress bar with `12.3k / 50k words`, the parameters sheet shows the live count
+- **Achievements** — nine unlockable badges (first story, word milestones, streaks, sprint
+  totals, archivist) that light up as your stats qualify; stored offline
+- **Sprint history** — every finished focus sprint is logged (last 50) with its length and
+  end time; the Pomodoro panel lists the recent five under "Recent sprints"
 - **Stats** — 7/30-day daily words bar chart, 12-week activity heatmap, reading-time
   estimate, streak counter, all-time total, per-book totals.
 - **Appearance** — System / Dark / Light theme with a true-black **AMOLED** option;

@@ -105,13 +105,15 @@ fun SettingsScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             backupStatus = null
-            backupStatus = runCatching {
+            val result = runCatching {
                 val backup = repository.exportBackup()
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(backup.json.toByteArray(Charsets.UTF_8))
                 }
                 backup
-            }.fold(
+            }
+            if (result.isSuccess) repository.prefs.markBackupExported()
+            backupStatus = result.fold(
                 onSuccess = { b -> "Backed up ${b.books} books · ${b.chapters} chapters · ${b.bible} bible entries" },
                 onFailure = { "Backup failed" }
             )

@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.map
 private val Context.novelunePrefs by preferencesDataStore(name = "novelune_prefs")
 
 /** Typed preference store backed by DataStore. */
+/** One finished focus sprint: when it ended and how long it ran (minutes). */
+data class Sprint(val endedAt: Long, val minutes: Int)
+
 class DataStorePrefs(private val context: Context) {
 
     companion object {
@@ -30,6 +33,11 @@ class DataStorePrefs(private val context: Context) {
         private val EDITOR_LINE_SPACING = floatPreferencesKey("editor_line_spacing")
         private val EDITOR_MARGIN = floatPreferencesKey("editor_margin")
         private val CHAPTER_TAGS = stringPreferencesKey("chapter_tags")
+        private val BOOK_TARGETS = stringPreferencesKey("book_targets")
+        private val ACHIEVEMENTS = stringPreferencesKey("achievements")
+        private val SPRINT_TOTAL = intPreferencesKey("sprint_total")
+        private val SPRINT_HISTORY = stringPreferencesKey("sprint_history")
+        private val HAS_BACKUP = booleanPreferencesKey("has_backup")
         private val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         private val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
         private val POMODORO_DATE = stringPreferencesKey("pomodoro_date")
@@ -40,6 +48,7 @@ class DataStorePrefs(private val context: Context) {
         const val MAX_TAGS_PER_CHAPTER = 8
         const val MAX_TAG_LENGTH = 24
         const val MAX_BACKLOG_ITEMS = 200
+        const val MAX_SPRINT_HISTORY = 50
     }
 
     private val prefs = context.novelunePrefs
@@ -110,7 +119,7 @@ class DataStorePrefs(private val context: Context) {
         if (it[POMODORO_DATE] == todayKey()) it[POMODORO_COUNT] ?: 0 else 0
     }
 
-    suspend fun recordPomodoro() {
+    suspend fun recordPomodoro(minutes: Int = 25) {
         prefs.edit {
             val today = todayKey()
             if (it[POMODORO_DATE] != today) {
@@ -119,6 +128,10 @@ class DataStorePrefs(private val context: Context) {
             } else {
                 it[POMODORO_COUNT] = (it[POMODORO_COUNT] ?: 0) + 1
             }
+            it[SPRINT_TOTAL] = (it[SPRINT_TOTAL] ?: 0) + 1
+            val entry = "${System.currentTimeMillis()},${minutes.coerceIn(1, 180)}"
+            val history = it[SPRINT_HISTORY]?.split(';')?.filter { e -> e.isNotBlank() } ?: emptyList()
+            it[SPRINT_HISTORY] = (listOf(entry) + history).take(MAX_SPRINT_HISTORY).joinToString(";")
         }
     }
 
@@ -195,6 +208,58 @@ class DataStorePrefs(private val context: Context) {
     suspend fun getPenName(): String = penName.first()
     suspend fun getDailyGoal(): Int = dailyGoal.first()
     suspend fun isOnboardingDone(): Boolean = onboardingDone.first()
+
+    // ---------- book word targets (NaNoWriMo-style goals) ----------
+    val bookTargets: Flow<Map<Long, Int>> = prefs.data.map { p ->
+        p[BOOK_TARGETS]?.split('|')?.mapNotNull { pair ->
+            val parts = pair.split(":")
+            val id = parts.getOrNull(0)?.toLongOrNull()
+            val words = parts.getOrNull(1)?.toIntOrNull()
+            if (id != null && words != null && words > 0) id to words else null
+        }?.toMap() ?: emptyMap()
+    }
+
+    suspend fun setBookTarget(bookId: Long, words: Int) {
+        prefs.edit { p ->
+            val current = p[BOOK_TARGETS]?.split('|')?.filter { it.isNotBlank() }?.toMutableList()
+                ?: mutableListOf()
+            current.removeAll { it.startsWith("$bookId:") }
+            if (words > 0) current.add("$bookId:${words.coerceIn(1000, 1_000_000)}")
+            if (current.isEmpty()) p.remove(BOOK_TARGETS) else p[BOOK_TARGETS] = current.joinToString("|")
+        }
+    }
+
+    // ---------- achievements ----------
+    val unlockedAchievements: Flow<Set<String>> = prefs.data.map { p ->
+        p[ACHIEVEMENTS]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+    }
+
+    suspend fun unlockAchievements(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        prefs.edit { p ->
+            val cur = p[ACHIEVEMENTS]?.split(',')?.filter { it.isNotBlank() }?.toMutableSet()
+                ?: mutableSetOf()
+            cur.addAll(ids)
+            p[ACHIEVEMENTS] = cur.joinToString(",")
+        }
+    }
+
+    val hasBackup: Flow<Boolean> = prefs.data.map { it[HAS_BACKUP] ?: false }
+
+    suspend fun markBackupExported() {
+        prefs.edit { it[HAS_BACKUP] = true }
+    }
+
+    // ---------- focus sprints ----------
+    val sprintsTotal: Flow<Int> = prefs.data.map { it[SPRINT_TOTAL] ?: 0 }
+
+    val sprintHistory: Flow<List<Sprint>> = prefs.data.map { p ->
+        p[SPRINT_HISTORY]?.split(';')?.mapNotNull { e ->
+            val t = e.split(',').getOrNull(0)?.toLongOrNull()
+            val m = e.split(',').getOrNull(1)?.toIntOrNull()
+            if (t != null && m != null) Sprint(t, m) else null
+        } ?: emptyList()
+    }
 
     // ---------- display preferences ----------
     val keepScreenOn: Flow<Boolean> = prefs.data.map { it[KEEP_SCREEN_ON] ?: false }
