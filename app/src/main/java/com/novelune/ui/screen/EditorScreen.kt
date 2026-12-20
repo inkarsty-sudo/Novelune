@@ -370,7 +370,7 @@ fun EditorScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, top = 8.dp, bottom = 4.dp),
+                        .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -554,14 +554,11 @@ fun EditorScreen(
                 }
 
                 // Autosave flash — non-bouncy fade
-                AnimatedVisibility(
-                    visible = savedFlash && !focusMode,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
-                    enter = fadeIn(MotionTokens.enter()),
-                    exit = fadeOut(MotionTokens.exit())
-                ) {
+                if (savedFlash && !focusMode) {
                     Row(
                         modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 4.dp)
                             .clip(RoundedCornerShape(percent = 50))
                             .background(NoveluneColors.PrimaryContainer)
                             .padding(horizontal = 14.dp, vertical = 6.dp),

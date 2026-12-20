@@ -282,8 +282,8 @@ private fun ColorCover(
         }
 
         if (!compact) {
-            val titleSize = (w.value * 0.106f).sp.coerceIn(6.sp, 32.sp)
-            val authorSize = (w.value * 0.06f).sp.coerceIn(5.sp, 18.sp)
+            val titleSize = (w.value * 0.106f).coerceIn(6f, 32f).sp
+            val authorSize = (w.value * 0.06f).coerceIn(5f, 18f).sp
 
             // Title block centered around ~67% height, slightly right of spine hinge
             Box(
@@ -298,7 +298,7 @@ private fun ColorCover(
                     fontFamily = FontFamilyLiterata,
                     fontWeight = FontWeight.Medium,
                     fontSize = titleSize,
-                    lineHeight = titleSize * 1.18f,
+                    lineHeight = (titleSize.value * 1.18f).sp,
                     color = onColor,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -319,7 +319,7 @@ private fun ColorCover(
                         text = author,
                         fontFamily = FontFamilyLiterata,
                         fontSize = authorSize,
-                        lineHeight = authorSize * 1.2f,
+                        lineHeight = (authorSize.value * 1.2f).sp,
                         color = onColor.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -440,7 +440,7 @@ private fun StudioCover(
         }
 
         if (!compact) {
-            val ts = (w.value * 0.086f).sp.coerceIn(5.sp, 24.sp)
+            val ts = (w.value * 0.086f).coerceIn(5f, 24f).sp
             if (effect == CoverEffect.WAVE) {
                 // Text sits strictly on the solid cream band below the wave trough
                 Box(
@@ -454,7 +454,7 @@ private fun StudioCover(
                         fontFamily = FontFamilyLiterata,
                         fontWeight = FontWeight.Medium,
                         fontSize = ts,
-                        lineHeight = ts * 1.18f,
+                        lineHeight = (ts.value * 1.18f).sp,
                         color = Color(0xFF112C37),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -473,7 +473,7 @@ private fun StudioCover(
                         fontFamily = FontFamilyLiterata,
                         fontWeight = FontWeight.Medium,
                         fontSize = ts,
-                        lineHeight = ts * 1.2f,
+                        lineHeight = (ts.value * 1.2f).sp,
                         color = textColor,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
