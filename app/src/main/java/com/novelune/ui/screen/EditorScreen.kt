@@ -601,6 +601,12 @@ fun EditorScreen(
                             coroutineScope.launch {
                                 repository.prefs.setBookBacklog(bookId, backlog.filterIndexed { i, _ -> i != index })
                             }
+                        },
+                        onPromote = { item ->
+                            viewModel.addChapter(item)
+                            coroutineScope.launch {
+                                repository.prefs.setBookBacklog(bookId, backlog.filter { b -> b != item })
+                            }
                         }
                     )
 

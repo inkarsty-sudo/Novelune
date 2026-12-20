@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +44,8 @@ import com.novelune.ui.theme.NoveluneShapes
 fun BacklogPanel(
     items: List<String>,
     onAdd: (String) -> Unit,
-    onRemove: (Int) -> Unit
+    onRemove: (Int) -> Unit,
+    onPromote: (String) -> Unit
 ) {
     var draft by remember { mutableStateOf("") }
 
@@ -126,6 +128,17 @@ fun BacklogPanel(
                     color = NoveluneColors.OnBackground,
                     modifier = Modifier.weight(1f)
                 )
+                IconButton(
+                    onClick = { onPromote(item) },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = "Promote to chapter",
+                        tint = NoveluneColors.Tertiary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
                 IconButton(
                     onClick = { onRemove(index) },
                     modifier = Modifier.size(34.dp)
