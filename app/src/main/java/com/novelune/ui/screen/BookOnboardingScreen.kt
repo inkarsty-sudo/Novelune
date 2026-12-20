@@ -74,6 +74,7 @@ import com.novelune.ui.theme.NoveluneTypography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Pages of the book onboarding. Guided-only pages are appended after [Mode]. */
 private enum class BookOnboardingStep { Name, Cover, Genres, Mode, Characters, Description, Synopsis, Setting }
@@ -180,62 +181,74 @@ fun BookOnboardingScreen(
         if (creating || !canProceed) return
         creating = true
         coroutineScope.launch {
-            val id = repository.addBook(
-                title = name.trim(),
-                genres = selectedGenres,
-                penName = penName.ifBlank { "Writer" },
-                cover = CoverSpec(
-                    kind = coverKind,
-                    imagePath = coverImagePath,
-                    color = coverColor,
-                    effect = coverEffect,
-                    text = coverText,
-                    textColor = coverTextColor
+            // Insert + seeding run on IO; any failure resets the button instead of
+            // crashing (the old code let exceptions escape a bare scope).
+            val id = try {
+                repository.addBook(
+                    title = name.trim(),
+                    genres = selectedGenres,
+                    penName = penName.ifBlank { "Writer" },
+                    cover = CoverSpec(
+                        kind = coverKind,
+                        imagePath = coverImagePath,
+                        color = coverColor,
+                        effect = coverEffect,
+                        text = coverText,
+                        textColor = coverTextColor
+                    )
                 )
-            )
+            } catch (e: Exception) {
+                creating = false
+                return@launch
+            }
             if (guided) {
-                characters.filter { it.name.isNotBlank() }.forEachIndexed { index, character ->
-                    repository.upsertBibleEntry(
-                        bookId = id,
-                        type = BibleType.Characters,
-                        title = character.name.trim(),
-                        summary = character.bio.trim(),
-                        notes = "",
-                        sortOrder = index
-                    )
-                }
-                if (description.isNotBlank()) {
-                    repository.upsertBibleEntry(
-                        bookId = id,
-                        type = BibleType.Plot,
-                        title = "Description",
-                        summary = description.trim(),
-                        notes = "",
-                        sortOrder = 0
-                    )
-                }
-                if (synopsis.isNotBlank()) {
-                    repository.upsertBibleEntry(
-                        bookId = id,
-                        type = BibleType.Plot,
-                        title = "Synopsis",
-                        summary = synopsis.trim(),
-                        notes = "",
-                        sortOrder = 1
-                    )
-                }
-                if (setting.isNotBlank()) {
-                    repository.upsertBibleEntry(
-                        bookId = id,
-                        type = BibleType.Worldbuilding,
-                        title = "Setting",
-                        summary = setting.trim(),
-                        notes = "",
-                        sortOrder = 0
-                    )
+                // Seeding is best-effort — the book exists either way, so never
+                // let a bible hiccup abort navigation.
+                runCatching {
+                    characters.filter { it.name.isNotBlank() }.forEachIndexed { index, character ->
+                        repository.upsertBibleEntry(
+                            bookId = id,
+                            type = BibleType.Characters,
+                            title = character.name.trim(),
+                            summary = character.bio.trim(),
+                            notes = "",
+                            sortOrder = index
+                        )
+                    }
+                    if (description.isNotBlank()) {
+                        repository.upsertBibleEntry(
+                            bookId = id,
+                            type = BibleType.Plot,
+                            title = "Description",
+                            summary = description.trim(),
+                            notes = "",
+                            sortOrder = 0
+                        )
+                    }
+                    if (synopsis.isNotBlank()) {
+                        repository.upsertBibleEntry(
+                            bookId = id,
+                            type = BibleType.Plot,
+                            title = "Synopsis",
+                            summary = synopsis.trim(),
+                            notes = "",
+                            sortOrder = 1
+                        )
+                    }
+                    if (setting.isNotBlank()) {
+                        repository.upsertBibleEntry(
+                            bookId = id,
+                            type = BibleType.Worldbuilding,
+                            title = "Setting",
+                            summary = setting.trim(),
+                            notes = "",
+                            sortOrder = 0
+                        )
+                    }
                 }
             }
-            onCreated(id)
+            // NavController.navigate is a main-thread API — hopping back from IO.
+            withContext(Dispatchers.Main) { onCreated(id) }
         }
     }
 
