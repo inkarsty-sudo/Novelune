@@ -72,6 +72,7 @@ fun StatsScreen(
     val sessions84 by viewModel.sessions84.collectAsState()
     val dailyGoal by repository.prefs.dailyGoal.collectAsState(initial = 500)
     val perBook by viewModel.perBook.collectAsState()
+    val allChapters by viewModel.allChapters.collectAsState()
     val streak by viewModel.streak.collectAsState()
     val allTimeWords by viewModel.allTimeWords.collectAsState()
     val unlocked by repository.prefs.unlockedAchievements.collectAsState(initial = emptySet())
