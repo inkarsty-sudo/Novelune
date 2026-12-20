@@ -138,7 +138,7 @@ fun PillChip(
     selected: Boolean = false,
     colors: PillColors = if (selected) PillColors.primary() else PillColors.secondary()
 ) {
-    val bg by animateColorAsState(colors.container, MotionTokens.Effects, label = "chip-bg")
+    val bg by animateColorAsState(colors.container, MotionTokens.ease(), label = "chip-bg")
     Box(
         modifier = modifier
             .height(40.dp)
@@ -188,8 +188,8 @@ fun StatusChip(
         ChapterStatus.Revision -> Color(0xFF1C4A4F) to NoveluneColors.Tertiary
         ChapterStatus.Done -> NoveluneColors.PrimaryContainer to NoveluneColors.OnPrimaryContainer
     }
-    val container by animateColorAsState(containerTarget, MotionTokens.Effects, label = "status-bg")
-    val content by animateColorAsState(contentTarget, MotionTokens.Effects, label = "status-fg")
+    val container by animateColorAsState(containerTarget, MotionTokens.ease(), label = "status-bg")
+    val content by animateColorAsState(contentTarget, MotionTokens.ease(), label = "status-fg")
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(100.dp))

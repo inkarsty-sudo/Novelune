@@ -280,7 +280,7 @@ private fun TabItem(
     )
     val bgColor by animateColorAsState(
         targetValue = if (active) NoveluneColors.PrimaryContainer else Color.Transparent,
-        animationSpec = MotionTokens.Effects,
+        animationSpec = MotionTokens.ease(),
         label = "tab-bg"
     )
     val tint = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary

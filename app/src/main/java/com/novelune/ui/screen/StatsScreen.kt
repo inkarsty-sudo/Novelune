@@ -71,8 +71,8 @@ fun StatsScreen(
     val perBook by viewModel.perBook.collectAsState()
     val streak by viewModel.streak.collectAsState()
     val allTimeWords by viewModel.allTimeWords.collectAsState()
-    val streakAnimated by animateIntAsState(streak, MotionTokens.Effects, label = "streak-count")
-    val allTimeAnimated by animateIntAsState(allTimeWords, MotionTokens.Effects, label = "total-count")
+    val streakAnimated by animateIntAsState(streak, MotionTokens.ease(), label = "streak-count")
+    val allTimeAnimated by animateIntAsState(allTimeWords, MotionTokens.ease(), label = "total-count")
 
     var daysWindow by remember { mutableStateOf(7) }
     val days = sessions.takeLast(daysWindow)
