@@ -115,6 +115,7 @@ import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.EditorViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -945,9 +946,9 @@ fun EditorScreen(
                                 coroutineScope.launch {
                                     val ch = repository.chapters(bookId).first().firstOrNull { it.id == toolChapterId }
                                         ?: return@launch
-                                    val newId = viewModel.addChapter(bookId, "${ch.title} (copy)")
-                                    viewModel.updateChapterContent(newId, ch.content)
-                                    viewModel.setActiveChapter(newId)
+                                    val newId = repository.addChapter(bookId, "${ch.title} (copy)")
+                                    repository.updateChapterContent(newId, ch.content)
+                                    viewModel.selectChapter(newId)
                                 }
                             },
                             variant = PillVariant.Outlined,
