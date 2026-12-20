@@ -1,5 +1,8 @@
 package com.novelune.ui.screen
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +77,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -97,6 +101,7 @@ import com.novelune.ui.components.AddGenreDialog
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
+import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
@@ -152,6 +157,7 @@ fun EditorScreen(
     val sprintHistory by repository.prefs.sprintHistory.collectAsState(initial = emptyList())
 
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
     val pomodoroDone by repository.prefs.pomodorosToday.collectAsState(initial = 0)
@@ -596,6 +602,8 @@ fun EditorScreen(
                             }
                         }
                     )
+
+                    EditorTool.Inspire -> InspirePanel()
                 }
                 }
             }
@@ -908,6 +916,78 @@ fun EditorScreen(
                             "$bookWords / $target words — $pct%",
                             style = NoveluneTypography.bodySmall,
                             color = NoveluneColors.TextSecondary
+                        )
+                    }
+
+                    // chapter tools — duplicate, share, export
+                    val toolChapterId = activeChapter?.id ?: -1L
+                    if (toolChapterId != -1L) {
+                        Spacer(Modifier.height(16.dp))
+                        SectionLabel("Chapter tools")
+                        Spacer(Modifier.height(8.dp))
+                        val markdownLauncher = rememberLauncherForActivityResult(
+                            contract = ActivityResultContracts.CreateDocument("text/markdown")
+                        ) { uri ->
+                            if (uri == null) return@rememberLauncherForActivityResult
+                            coroutineScope.launch {
+                                val ch = repository.chapters(bookId).first().firstOrNull { it.id == toolChapterId }
+                                    ?: return@launch
+                                runCatching {
+                                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                                        out.write("# ${ch.title}\n\n${ch.content}".toByteArray(Charsets.UTF_8))
+                                    }
+                                }
+                            }
+                        }
+                        PillButton(
+                            text = "Duplicate chapter",
+                            onClick = {
+                                coroutineScope.launch {
+                                    val ch = repository.chapters(bookId).first().firstOrNull { it.id == toolChapterId }
+                                        ?: return@launch
+                                    val newId = viewModel.addChapter(bookId, "${ch.title} (copy)")
+                                    viewModel.updateChapterContent(newId, ch.content)
+                                    viewModel.setActiveChapter(newId)
+                                }
+                            },
+                            variant = PillVariant.Outlined,
+                            colors = PillColors.ghost(),
+                            height = 44.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        PillButton(
+                            text = "Share as text",
+                            onClick = {
+                                coroutineScope.launch {
+                                    val ch = repository.chapters(bookId).first().firstOrNull { it.id == toolChapterId }
+                                        ?: return@launch
+                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, "${ch.title}\n\n${ch.content}")
+                                    }
+                                    context.startActivity(Intent.createChooser(send, "Share chapter"))
+                                }
+                            },
+                            variant = PillVariant.Outlined,
+                            colors = PillColors.ghost(),
+                            height = 44.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        PillButton(
+                            text = "Export Markdown",
+                            onClick = {
+                                val safeName = (activeChapter?.title ?: "chapter")
+                                    .replace(Regex("[^A-Za-z0-9 _-]"), "")
+                                    .trim()
+                                    .ifBlank { "chapter" }
+                                markdownLauncher.launch("$safeName.md")
+                            },
+                            variant = PillVariant.Outlined,
+                            colors = PillColors.ghost(),
+                            height = 44.dp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }

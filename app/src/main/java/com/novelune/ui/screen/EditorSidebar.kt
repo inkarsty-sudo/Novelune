@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Book
@@ -98,7 +99,8 @@ enum class EditorTool(val title: String, val icon: ImageVector) {
     Spell("Spell check", Icons.Rounded.Spellcheck),
     Stats("Stats", Icons.Rounded.BarChart),
     Analysis("Style analysis", Icons.Rounded.Lightbulb),
-    Timer("Timer", Icons.Rounded.Timer)
+    Timer("Timer", Icons.Rounded.Timer),
+    Inspire("Inspire", Icons.Rounded.AutoAwesome)
 }
 
 /** Non-panel actions offered from the tools drawer. */
@@ -573,6 +575,7 @@ fun ToolsDrawer(
             DrawerRow('C', Icons.Rounded.AutoStories, "Chapters", "Jump, add or reorder", DrawerTarget.Tool(EditorTool.Chapters)),
             DrawerRow('F', Icons.Rounded.Search, "Find & replace", "Search this chapter, even with regex", DrawerTarget.Tool(EditorTool.Find)),
             DrawerRow('F', Icons.Rounded.Visibility, "Focus mode", "Hide every control", DrawerTarget.Action(DrawerAction.Focus)),
+            DrawerRow('I', Icons.Rounded.AutoAwesome, "Inspire", "Prompts, names & tropes", DrawerTarget.Tool(EditorTool.Inspire)),
             DrawerRow('N', Icons.Rounded.Add, "New chapter", "Start the next one", DrawerTarget.Action(DrawerAction.NewChapter)),
             DrawerRow('P', Icons.Rounded.Checklist, "Plan", "Outline, beats, notes", DrawerTarget.Tool(EditorTool.Plan)),
             DrawerRow('P', Icons.Rounded.Book, "Preview", "Read as a reader would", DrawerTarget.Action(DrawerAction.Preview)),
