@@ -87,6 +87,7 @@ internal fun computeMatches(
 /**
  * Sidebar panel: search the current chapter (literal or regex, optional case
  * sensitivity), jump between matches, replace the current one or all of them.
+ * Rendered inside the already-scrolling tool sheet column (no inner scroll here).
  */
 @Composable
 fun FindPanel(
@@ -106,13 +107,17 @@ fun FindPanel(
         computeMatches(text, query, useRegex, matchCase)
     }
 
-    // keep the cursor inside the match list as it shrinks/grows
     LaunchedEffect(matches.size) {
         if (matches.isEmpty()) current = 0
         else if (current >= matches.size) current = matches.size - 1
     }
 
     val activeIndex = if (matches.isEmpty()) -1 else current.coerceIn(0, matches.size - 1)
+
+    fun jumpToIndex(i: Int) {
+        current = i
+        matches.getOrNull(i)?.let { (s, e) -> onJump(s, e) }
+    }
 
     Column {
         OutlinedTextField(
@@ -122,118 +127,86 @@ fun FindPanel(
                 current = 0
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text("Find in chapter", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
-            },
+            label = { Text("Find in chapter", style = NoveluneTypography.bodySmall) },
             singleLine = true,
-            shape = NoveluneShapes.small,
+            shape = NoveluneShapes.medium,
             colors = fieldColors()
         )
-
-        Spacer(Modifier.height(10.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                when {
-                    query.isEmpty() -> "Type to search"
-                    invalidPattern -> "Invalid pattern"
-                    matches.isEmpty() -> "No matches"
-                    else -> "${activeIndex + 1} of ${matches.size}"
-                },
-                style = NoveluneTypography.bodyMedium,
-                color = when {
-                    invalidPattern -> NoveluneColors.Tertiary
-                    matches.isEmpty() -> NoveluneColors.TextDim
-                    else -> NoveluneColors.OnBackground
-                },
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(
-                onClick = {
-                    if (matches.isNotEmpty()) {
-                        activeIndex.let { i ->
-                            val next = (i - 1 + matches.size) % matches.size
-                            current = next
-                            onJump(matches[next].first, matches[next].second)
-                        }
-                    }
-                },
-                enabled = matches.isNotEmpty(),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = "Previous match", tint = NoveluneColors.OnBackground)
-            }
-            IconButton(
-                onClick = {
-                    if (matches.isNotEmpty()) {
-                        activeIndex.let { i ->
-                            val next = (i + 1) % matches.size
-                            current = next
-                            onJump(matches[next].first, matches[next].second)
-                        }
-                    }
-                },
-                enabled = matches.isNotEmpty(),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = "Next match", tint = NoveluneColors.OnBackground)
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-
+        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = replacement,
             onValueChange = { replacement = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text("Replace with", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
-            },
+            label = { Text("Replace with", style = NoveluneTypography.bodySmall) },
             singleLine = true,
-            shape = NoveluneShapes.small,
+            shape = NoveluneShapes.medium,
             colors = fieldColors()
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PillChip(label = "Aa", onClick = { matchCase = !matchCase }, selected = matchCase)
+            PillChip(label = "Regex", onClick = { useRegex = !useRegex }, selected = useRegex)
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = { jumpToIndex((activeIndex - 1 + matches.size) % matches.size) },
+                enabled = matches.isNotEmpty(),
+                modifier = Modifier.size(44.dp)
+            ) {
+                Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = "Previous match", tint = NoveluneColors.OnSurface)
+            }
+            IconButton(
+                onClick = { jumpToIndex((activeIndex + 1) % matches.size) },
+                enabled = matches.isNotEmpty(),
+                modifier = Modifier.size(44.dp)
+            ) {
+                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = "Next match", tint = NoveluneColors.OnSurface)
+            }
+        }
+
+        Text(
+            text = when {
+                query.isEmpty() -> "Type above to find matches in this chapter"
+                invalidPattern -> "Invalid regular expression"
+                matches.isEmpty() -> "No matches"
+                else -> "Match ${activeIndex + 1} of ${matches.size}"
+            },
+            style = NoveluneTypography.bodyMedium,
+            color = when {
+                invalidPattern -> NoveluneColors.DangerContent
+                matches.isEmpty() -> NoveluneColors.TextDim
+                else -> NoveluneColors.OnSurface
+            },
+            modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PillChip(
-                label = "Aa",
-                onClick = { matchCase = !matchCase },
-                selected = matchCase,
-                modifier = Modifier.height(36.dp)
-            )
-            PillChip(
-                label = ".* regex",
-                onClick = { useRegex = !useRegex },
-                selected = useRegex,
-                modifier = Modifier.height(36.dp)
-            )
-            Spacer(Modifier.size(4.dp))
             PillButton(
                 text = "Replace",
                 onClick = {
                     if (activeIndex in matches.indices) {
-                        val (s, e) = matches[activeIndex]
-                        onReplace(s, e, replacement)
+                        val (st, en) = matches[activeIndex]
+                        onReplace(st, en, replacement)
                     }
                 },
                 variant = PillVariant.Outlined,
                 enabled = activeIndex in matches.indices,
-                height = 40.dp,
+                height = 46.dp,
                 modifier = Modifier.weight(1f)
             )
             PillButton(
-                text = "All",
+                text = "Replace all",
                 onClick = { onReplaceAll(matches, replacement) },
                 enabled = matches.isNotEmpty(),
-                height = 40.dp,
+                height = 46.dp,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -246,7 +219,7 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedBorderColor = NoveluneColors.Outline,
     focusedContainerColor = NoveluneColors.Surface,
     unfocusedContainerColor = NoveluneColors.Surface,
-    focusedTextColor = NoveluneColors.OnBackground,
-    unfocusedTextColor = NoveluneColors.OnBackground,
+    focusedTextColor = NoveluneColors.OnSurface,
+    unfocusedTextColor = NoveluneColors.OnSurface,
     cursorColor = NoveluneColors.Primary
 )

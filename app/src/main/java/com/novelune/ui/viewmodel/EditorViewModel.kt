@@ -37,7 +37,7 @@ class EditorViewModel(
         )
 
     /** The user-selected chapter, persisted for the lifetime of this screen. */
-    val activeChapterId: MutableStateFlow<Long?> = MutableStateFlow(null)
+    val activeChapterId: MutableStateFlow<Long?> = MutableStateFlow(lastChapterByBookFlow.value[bookId])
 
     /** Words written into a chapter before Room has emitted it yet (id -> text). */
     private val pendingByChapter = mutableMapOf<Long, String>()
@@ -60,16 +60,18 @@ class EditorViewModel(
     // ---------- chapters ----------
 
     /** The chapter currently being edited (selected + bound to activeChapterId). */
-    val activeChapter: StateFlow<Chapter?> = combine(chapters, activeChapterId) { list, id ->
-        if (id == null) list.firstOrNull() ?: return@combine null
-        list.firstOrNull { it.id == id } ?: list.firstOrNull()
+    val activeChapter: StateFlow<Chapter?> = combine(chapters, activeChapterId, lastChapterByBookFlow) { list, id, shared ->
+        val wanted = shared[bookId] ?: id
+        if (wanted == null) list.firstOrNull() ?: return@combine null
+        list.firstOrNull { it.id == wanted } ?: list.firstOrNull()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun selectChapter(id: Long) {
+        lastChapterByBookFlow.value = lastChapterByBookFlow.value + (bookId to id)
+        activeChapterId.value = id
         saveJob?.cancel()
         viewModelScope.launch {
             flushPendingLocked()
-            activeChapterId.value = id
         }
     }
 
@@ -79,6 +81,7 @@ class EditorViewModel(
             flushPendingLocked()
             val finalTitle = if (title.isNullOrBlank()) nextChapterTitle() else title.trim()
             val id = repository.addChapter(bookId, finalTitle)
+            lastChapterByBookFlow.value = lastChapterByBookFlow.value + (bookId to id)
             activeChapterId.value = id
         }
     }
@@ -228,5 +231,9 @@ class EditorViewModel(
         viewModelScope.launch {
             repository.updateBook(b, genres = clean)
         }
+    }
+
+    companion object {
+        private val lastChapterByBookFlow = MutableStateFlow<Map<Long, Long>>(emptyMap())
     }
 }

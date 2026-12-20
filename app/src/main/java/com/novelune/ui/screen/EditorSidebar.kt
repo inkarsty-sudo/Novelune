@@ -4,22 +4,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -34,19 +36,21 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.ManageSearch
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Spellcheck
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +66,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
@@ -69,25 +75,23 @@ import com.novelune.domain.model.BibleEntry
 import com.novelune.domain.model.BibleType
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.countWords
+import com.novelune.ui.components.PillButton
+import com.novelune.ui.components.PillChip
+import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
-import com.novelune.ui.theme.NoveluneColors
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.ui.graphics.graphicsLayer
 import com.novelune.ui.components.pressClickable
+import com.novelune.ui.illustration.WavyProgressIndicator
+import com.novelune.ui.theme.FontFamilyLiterata
 import com.novelune.ui.theme.MotionTokens
-import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneShapes
+import com.novelune.ui.theme.NoveluneTypography
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Tools launched from the editor's Niagara-style drawer. */
+/** Tools launched from the editor's tools drawer. */
 enum class EditorTool(val title: String, val icon: ImageVector) {
     Chapters("Chapters", Icons.Rounded.AutoStories),
     Backlog("Backlog", Icons.Rounded.ListAlt),
@@ -95,7 +99,7 @@ enum class EditorTool(val title: String, val icon: ImageVector) {
     Search("Search", Icons.Rounded.ManageSearch),
     Bible("Story Bible", Icons.Rounded.MenuBook),
     Plan("Plan", Icons.Rounded.Checklist),
-    Proofread("Proofread", Icons.Rounded.Mic),
+    Proofread("Proofread", Icons.Rounded.VolumeUp),
     Spell("Spell check", Icons.Rounded.Spellcheck),
     Stats("Stats", Icons.Rounded.BarChart),
     Analysis("Style analysis", Icons.Rounded.Lightbulb),
@@ -110,9 +114,14 @@ sealed interface DrawerAction {
     object Preview : DrawerAction
 }
 
+private fun tapToDismiss() = Modifier.clickable(
+    interactionSource = MutableInteractionSource(),
+    indication = null
+) { }
+
 /**
- * Overlay panel for the active tool: dimmed scrim (tap to close) plus a 300dp sheet
- * anchored to the left edge (opened from the tools drawer).
+ * Bottom tool sheet: 85% of screen height, pinned header, one vertical scroll body,
+ * non-bouncy scrim fade and slide handled by the caller.
  */
 @Composable
 fun EditorToolPanel(
@@ -125,57 +134,74 @@ fun EditorToolPanel(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.45f))
-            .clickable(onClickLabel = "Close panel") { onClose() }
+            .clickable(onClickLabel = "Close tool") { onClose() }
     ) {
         Column(
             modifier = Modifier
                 .then(panelEnter)
-                .align(Alignment.CenterStart)
-                .fillMaxHeight()
-                .width(300.dp)
-                .background(NoveluneColors.SurfaceContainerHighest)
-                .clickable { } // consume taps inside the panel so the scrim stays put
-                .padding(16.dp)
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.85f)
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(NoveluneColors.SurfaceContainer)
+                .then(tapToDismiss())
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(10.dp))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(NoveluneColors.OutlineVariant)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(NoveluneColors.PrimaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        tool.icon,
-                        contentDescription = null,
-                        tint = NoveluneColors.Primary,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Icon(tool.icon, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(20.dp))
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Text(
-                    tool.title,
-                    style = NoveluneTypography.titleLarge,
-                    color = NoveluneColors.OnBackground,
+                    text = tool.title,
+                    style = NoveluneTypography.titleLarge.copy(fontFamily = FontFamilyLiterata),
+                    color = NoveluneColors.OnSurface,
+                    maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onClose, modifier = Modifier.size(38.dp)) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = NoveluneColors.TextSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = NoveluneColors.TextSecondary, modifier = Modifier.size(22.dp))
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .height(1.dp)
+                    .background(NoveluneColors.OutlineVariant)
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                content = content
-            )
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+            ) {
+                Spacer(Modifier.height(16.dp))
+                content()
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
@@ -193,94 +219,83 @@ fun ChaptersPanel(
     onOpenFull: () -> Unit
 ) {
     if (chapters.isEmpty()) {
-        AnimatedVisibility(
-            visible = true,
-            enter = fadeIn(MotionTokens.enter()) +
-                slideInVertically(animationSpec = MotionTokens.enter()) { fullHeight -> fullHeight / 8 }
-        ) {
-            Column {
-                Text(
-                    "No chapters yet — add your first one to start writing.",
-                    style = NoveluneTypography.bodyMedium,
-                    color = NoveluneColors.TextSecondary
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-        }
+        Text(
+            "No chapters yet. Add your first page to start writing.",
+            style = NoveluneTypography.bodyMedium,
+            color = NoveluneColors.TextSecondary
+        )
+        Spacer(Modifier.height(14.dp))
     }
 
-    chapters.sortedBy { it.sortOrder }.forEach { ch ->
+    chapters.sortedBy { it.sortOrder }.forEachIndexed { index, ch ->
         val active = ch.id == activeId
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(NoveluneShapes.small)
+                .padding(bottom = 8.dp)
+                .clip(NoveluneShapes.medium)
                 .background(if (active) NoveluneColors.PrimaryContainer else NoveluneColors.Surface)
-                .clickable(onClickLabel = ch.title) { onSelect(ch) }
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .pressClickable(onClickLabel = ch.title) { onSelect(ch) }
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                "${chapterPosition(chapters, ch)}",
+                "${index + 1}",
                 style = NoveluneTypography.labelMedium,
-                color = if (active) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextDim
+                color = if (active) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextDim,
+                modifier = Modifier.width(20.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     ch.title,
-                    style = NoveluneTypography.bodyMedium,
-                    color = NoveluneColors.OnBackground,
-                    maxLines = 1
+                    style = NoveluneTypography.titleSmall.copy(fontFamily = FontFamilyLiterata),
+                    color = if (active) NoveluneColors.OnPrimaryContainer else NoveluneColors.OnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 val chapterTags = tags[ch.id].orEmpty()
                 val tagText = if (chapterTags.isEmpty()) {
                     ""
                 } else {
                     " · " + chapterTags.take(2).joinToString(" ") { "#$it" } +
-                        if (chapterTags.size > 2) " +${chapterTags.size - 2}" else ""
+                        if (chapterTags.size > 2) " (+${chapterTags.size - 2})" else ""
                 }
                 Text(
                     "${countWords(ch.content)} words$tagText",
                     style = NoveluneTypography.bodySmall,
-                    color = NoveluneColors.TextDim,
-                    maxLines = 1
+                    color = if (active) NoveluneColors.OnPrimaryContainer.copy(alpha = 0.8f) else NoveluneColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             StatusChip(ch.status)
-            IconButton(onClick = { onDelete(ch) }, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = { onDelete(ch) }, modifier = Modifier.size(40.dp)) {
                 Icon(
                     Icons.Rounded.Delete,
                     contentDescription = "Delete chapter",
-                    tint = NoveluneColors.TextDim,
-                    modifier = Modifier.size(16.dp)
+                    tint = if (active) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextDim,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
     }
 
     Spacer(Modifier.height(6.dp))
-    ChapterPanelFooterButtons(onAdd = onAdd, onOpenFull = onOpenFull)
-}
-
-@Composable
-private fun ChapterPanelFooterButtons(onAdd: () -> Unit, onOpenFull: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        com.novelune.ui.components.PillButton(
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton(
             text = "New chapter",
             onClick = onAdd,
-            variant = com.novelune.ui.components.PillVariant.Outlined,
-            colors = com.novelune.ui.components.PillColors.ghost(),
-            height = 42.dp,
-            modifier = Modifier.weight(1f)
+            variant = PillVariant.Primary,
+            height = 48.dp,
+            modifier = Modifier.weight(1f),
+            leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.OnPrimary, modifier = Modifier.size(18.dp)) }
         )
-        com.novelune.ui.components.PillButton(
-            text = "Manage",
+        PillButton(
+            text = "Order & edit",
             onClick = onOpenFull,
-            variant = com.novelune.ui.components.PillVariant.Outlined,
-            colors = com.novelune.ui.components.PillColors.ghost(),
-            height = 42.dp,
+            variant = PillVariant.Outlined,
+            height = 48.dp,
             modifier = Modifier.weight(1f)
         )
     }
@@ -303,53 +318,88 @@ fun BiblePanel(
 ) {
     if (entries.isEmpty()) {
         Text(
-            "Your Story Bible is empty. Open the full Bible to start building your world.",
+            "Your Story Bible is empty. Open the full Story Bible to add characters, places and lore.",
             style = NoveluneTypography.bodyMedium,
             color = NoveluneColors.TextSecondary
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
     }
 
     BIBLE_PANEL_SECTIONS.forEach { (type, title) ->
         val sectionEntries = entries.filter { it.type == type }.sortedBy { it.sortOrder }
         if (sectionEntries.isNotEmpty()) {
-            SectionLabel(title)
-            Spacer(Modifier.height(6.dp))
-            sectionEntries.forEach { entry ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = NoveluneTypography.titleSmall,
+                    color = NoveluneColors.Primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "${sectionEntries.size}",
+                    style = NoveluneTypography.labelMedium,
+                    color = NoveluneColors.TextDim
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            sectionEntries.take(8).forEach { entry ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp)
+                        .padding(bottom = 6.dp)
+                        .clip(NoveluneShapes.small)
+                        .background(NoveluneColors.Surface)
+                        .padding(12.dp)
                 ) {
-                    Column {
-                        Text(
-                            entry.title.ifBlank { "Untitled" },
-                            style = NoveluneTypography.bodyMedium,
-                            color = NoveluneColors.OnBackground,
-                            maxLines = 1
-                        )
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(34.dp)
+                            .background(NoveluneColors.Primary, RoundedCornerShape(2.dp))
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (entry.title.isNotBlank()) {
+                            Text(
+                                entry.title,
+                                style = NoveluneTypography.bodyMedium.copy(fontFamily = FontFamilyLiterata, fontWeight = FontWeight.Medium),
+                                color = NoveluneColors.OnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         if (entry.summary.isNotBlank()) {
                             Text(
                                 entry.summary,
                                 style = NoveluneTypography.bodySmall,
-                                color = NoveluneColors.TextDim,
-                                maxLines = 2
+                                color = NoveluneColors.TextSecondary,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp)
                             )
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            if (sectionEntries.size > 8) {
+                Text(
+                    "and ${sectionEntries.size - 8} more in the full Story Bible",
+                    style = NoveluneTypography.bodySmall,
+                    color = NoveluneColors.TextDim,
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
         }
     }
 
-    com.novelune.ui.components.PillButton(
-        text = "Open full Story Bible →",
+    PillButton(
+        text = "Open full Story Bible",
         onClick = onOpenFull,
-        variant = com.novelune.ui.components.PillVariant.Outlined,
-        colors = com.novelune.ui.components.PillColors.ghost(),
-        height = 44.dp,
-        modifier = Modifier.fillMaxWidth()
+        variant = PillVariant.Outlined,
+        height = 48.dp,
+        modifier = Modifier.fillMaxWidth(),
+        leadingIcon = { Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(18.dp)) }
     )
 }
 
@@ -357,44 +407,46 @@ fun BiblePanel(
 
 private val PLAN_TEMPLATES = listOf(
     "Three-act" to """ACT I — Setup
-• Opening hook
-• Inciting incident
-• Break into Act II
+- Opening hook
+- Inciting incident
+- Break into Act II
 
 ACT II — Confrontation
-• Rising action, midpoint flip
-• All is lost
+- Rising action and midpoint turn
+- All is lost
 
 ACT III — Resolution
-• Final confrontation
-• Closing image""",
+- Final confrontation
+- Closing image""",
     "Scene beats" to """1.
 2.
 3.
 4.
 5.""",
-    "Character goals" to """Protagonist — goal:
-Antagonist — goal:
-Supporting — goal:"""
+    "Goals" to """Protagonist goal:
+Antagonist goal:
+Supporting goal:"""
 )
 
 /** Per-book writing plan: free text with quick-insert templates, saved to prefs. */
 @Composable
 fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
     var plan by remember { mutableStateOf("") }
-    // Save guard: never write before the stored plan has been read, otherwise the
-    // initial "" would overwrite an existing plan if the load is slower than the debounce.
+    var savedPlan by remember { mutableStateOf("") }
     var loaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(bookId) {
         loaded = false
-        plan = repository.prefs.bookPlan(bookId).first()
+        val stored = repository.prefs.bookPlan(bookId).first()
+        plan = stored
+        savedPlan = stored
         loaded = true
     }
     LaunchedEffect(plan, loaded) {
         if (!loaded) return@LaunchedEffect
-        delay(600) // debounce keystrokes
+        delay(600)
         repository.prefs.setBookPlan(bookId, plan)
+        savedPlan = plan
     }
 
     Text(
@@ -404,9 +456,9 @@ fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
     )
     Spacer(Modifier.height(10.dp))
 
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PLAN_TEMPLATES.forEach { (label, template) ->
-            com.novelune.ui.components.PillChip(
+            PillChip(
                 label = label,
                 onClick = {
                     plan = if (plan.isBlank()) template else plan.trimEnd() + "\n\n" + template
@@ -416,9 +468,9 @@ fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
         }
     }
 
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(12.dp))
 
-    androidx.compose.material3.OutlinedTextField(
+    OutlinedTextField(
         value = plan,
         onValueChange = { plan = it.take(20_000) },
         modifier = Modifier.fillMaxWidth(),
@@ -430,20 +482,26 @@ fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
             )
         },
         minLines = 10,
-        shape = NoveluneShapes.small,
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+        shape = NoveluneShapes.medium,
+        textStyle = NoveluneTypography.bodyMedium.copy(fontFamily = FontFamilyLiterata, color = NoveluneColors.OnSurface),
+        colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NoveluneColors.Primary,
             unfocusedBorderColor = NoveluneColors.Outline,
             focusedContainerColor = NoveluneColors.Surface,
             unfocusedContainerColor = NoveluneColors.Surface,
-            focusedTextColor = NoveluneColors.OnBackground,
-            unfocusedTextColor = NoveluneColors.OnBackground,
+            focusedTextColor = NoveluneColors.OnSurface,
+            unfocusedTextColor = NoveluneColors.OnSurface,
             cursorColor = NoveluneColors.Primary
         )
     )
 
     Spacer(Modifier.height(6.dp))
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            if (loaded && plan == savedPlan) "Saved" else "Saving…",
+            style = NoveluneTypography.bodySmall,
+            color = NoveluneColors.TextSecondary
+        )
         Text(
             "${plan.length}/20,000",
             style = NoveluneTypography.bodySmall,
@@ -458,55 +516,50 @@ fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
 fun StatsPanel(
     repository: NoveluneRepository,
     chapters: List<Chapter>,
-    liveWords: Int
+    liveWords: Int,
+    activeChapterId: Long? = null
 ) {
     val todayWords by repository.todayWords().collectAsState(initial = 0)
     val dailyGoal by repository.prefs.dailyGoal.collectAsState(initial = 500)
-    val bookWords = chapters.sumOf { countWords(it.content) }
+    val bookWords = chapters.sumOf { ch -> if (ch.id == activeChapterId) liveWords else countWords(ch.content) }
 
-    StatRow(label = "This chapter", value = "$liveWords words")
-    StatRow(label = "Book total", value = "$bookWords words")
-    StatRow(label = "Chapters", value = "${chapters.size}")
-    StatRow(label = "Reading time", value = "≈ ${((bookWords + 199) / 200).coerceAtLeast(1)} min")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatRow(label = "This chapter", value = "$liveWords words")
+        StatRow(label = "Book total", value = "$bookWords words")
+        StatRow(label = "Chapters", value = "${chapters.size}")
+        if (bookWords > 0) {
+            StatRow(label = "Estimated reading time", value = "≈ ${((bookWords + 199) / 200).coerceAtLeast(1)} min")
+        }
+    }
 
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(18.dp))
     SectionLabel("Today")
     Spacer(Modifier.height(8.dp))
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             "$todayWords / $dailyGoal",
-            style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp),
-            color = NoveluneColors.OnBackground,
+            style = NoveluneTypography.headlineMedium.copy(fontFamily = FontFamilyLiterata, lineHeight = 32.sp),
+            color = NoveluneColors.OnSurface,
             modifier = Modifier.weight(1f)
         )
-        if (todayWords >= dailyGoal) {
-            com.novelune.ui.components.PillChip("Goal hit!", onClick = null, selected = true)
+        if (dailyGoal > 0 && todayWords >= dailyGoal) {
+            PillChip("Goal reached", onClick = null, selected = true)
         }
     }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(12.dp))
     val progress = if (dailyGoal <= 0) 0f else todayWords.toFloat() / dailyGoal.toFloat()
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(10.dp)
-            .clip(RoundedCornerShape(100.dp))
-            .background(NoveluneColors.SurfaceContainerHighest)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(progress.coerceIn(0f, 1f))
-                .height(10.dp)
-                .clip(RoundedCornerShape(100.dp))
-                .background(NoveluneColors.Primary)
-        )
-    }
-    Spacer(Modifier.height(6.dp))
+    WavyProgressIndicator(
+        progress = progress.coerceIn(0f, 1f),
+        modifier = Modifier.fillMaxWidth(),
+        height = 18.dp
+    )
+    Spacer(Modifier.height(8.dp))
     Text(
-        if (todayWords >= dailyGoal) "Daily goal reached — nice work."
-        else "${dailyGoal - todayWords} words to your goal",
+        if (dailyGoal > 0 && todayWords >= dailyGoal) "Daily goal reached — well done."
+        else "${(dailyGoal - todayWords).coerceAtLeast(0)} words to your daily goal",
         style = NoveluneTypography.bodySmall,
-        color = NoveluneColors.TextDim
+        color = NoveluneColors.TextSecondary
     )
 }
 
@@ -517,7 +570,7 @@ private fun StatRow(label: String, value: String) {
             .fillMaxWidth()
             .clip(NoveluneShapes.small)
             .background(NoveluneColors.Surface)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -529,16 +582,13 @@ private fun StatRow(label: String, value: String) {
         Text(
             value,
             style = NoveluneTypography.titleSmall,
-            color = NoveluneColors.OnBackground
+            color = NoveluneColors.OnSurface,
+            maxLines = 1
         )
     }
-    Spacer(Modifier.height(6.dp))
 }
 
-private fun chapterPosition(chapters: List<Chapter>, ch: Chapter): Int =
-    chapters.sortedBy { it.sortOrder }.indexOf(ch) + 1
-
-// ---------- Niagara-style tools drawer ----------
+// ---------- Tools drawer ----------
 
 private data class DrawerRow(
     val letter: Char,
@@ -558,10 +608,23 @@ private sealed interface DrawerFlat {
     data class Item(val row: DrawerRow) : DrawerFlat
 }
 
+private val TOOL_SUBTITLES = mapOf(
+    EditorTool.Backlog to "Scene ideas waiting their turn",
+    EditorTool.Chapters to "Jump between chapters",
+    EditorTool.Find to "Search and replace in this chapter",
+    EditorTool.Search to "Find words across the whole book",
+    EditorTool.Bible to "Characters, world and plot",
+    EditorTool.Plan to "Outlines, beats and notes",
+    EditorTool.Proofread to "Listen to your chapter read aloud",
+    EditorTool.Spell to "Catch typos and pick suggestions",
+    EditorTool.Stats to "Words, daily goal and progress",
+    EditorTool.Analysis to "Readability and word habits",
+    EditorTool.Timer to "Pomodoro focus sprints",
+    EditorTool.Inspire to "Prompts, names and tropes"
+)
+
 /**
- * Full-screen, Niagara-launcher-style tools list: alphabetical rows grouped under
- * big letter headers, with an A–Z scrubber hugging the right edge — drag it to
- * jump between letters while a large letter bubble follows your finger.
+ * Full-screen alphabetical tools directory with a right-edge A–Z scrubber.
  */
 @Composable
 fun ToolsDrawer(
@@ -570,23 +633,14 @@ fun ToolsDrawer(
     onClose: () -> Unit
 ) {
     val rows = remember {
-        listOf(
-            DrawerRow('B', Icons.Rounded.ListAlt, "Backlog", "Ideas for future scenes", DrawerTarget.Tool(EditorTool.Backlog)),
-            DrawerRow('C', Icons.Rounded.AutoStories, "Chapters", "Jump, add or reorder", DrawerTarget.Tool(EditorTool.Chapters)),
-            DrawerRow('F', Icons.Rounded.Search, "Find & replace", "Search this chapter, even with regex", DrawerTarget.Tool(EditorTool.Find)),
-            DrawerRow('F', Icons.Rounded.Visibility, "Focus mode", "Hide every control", DrawerTarget.Action(DrawerAction.Focus)),
-            DrawerRow('I', Icons.Rounded.AutoAwesome, "Inspire", "Prompts, names & tropes", DrawerTarget.Tool(EditorTool.Inspire)),
-            DrawerRow('N', Icons.Rounded.Add, "New chapter", "Start the next one", DrawerTarget.Action(DrawerAction.NewChapter)),
-            DrawerRow('P', Icons.Rounded.Checklist, "Plan", "Outline, beats, notes", DrawerTarget.Tool(EditorTool.Plan)),
-            DrawerRow('P', Icons.Rounded.Book, "Preview", "Read as a reader would", DrawerTarget.Action(DrawerAction.Preview)),
-            DrawerRow('P', Icons.Rounded.Mic, "Proofread", "Hear the chapter read aloud", DrawerTarget.Tool(EditorTool.Proofread)),
-            DrawerRow('S', Icons.Rounded.ManageSearch, "Search", "Find text in any chapter", DrawerTarget.Tool(EditorTool.Search)),
-            DrawerRow('S', Icons.Rounded.Spellcheck, "Spell check", "Fix typos with suggestions", DrawerTarget.Tool(EditorTool.Spell)),
-            DrawerRow('S', Icons.Rounded.BarChart, "Stats", "Words and daily goal", DrawerTarget.Tool(EditorTool.Stats)),
-            DrawerRow('S', Icons.Rounded.MenuBook, "Story Bible", "Characters, world, plot", DrawerTarget.Tool(EditorTool.Bible)),
-            DrawerRow('S', Icons.Rounded.Lightbulb, "Style analysis", "Readability & word habits", DrawerTarget.Tool(EditorTool.Analysis)),
-            DrawerRow('T', Icons.Rounded.Timer, "Timer", "Pomodoro focus sprints", DrawerTarget.Tool(EditorTool.Timer))
-        )
+        buildList {
+            EditorTool.entries.forEach { tool ->
+                add(DrawerRow(tool.title.first().uppercaseChar(), tool.icon, tool.title, TOOL_SUBTITLES[tool] ?: "", DrawerTarget.Tool(tool)))
+            }
+            add(DrawerRow('F', Icons.Rounded.Visibility, "Focus mode", "Hide every control except the page", DrawerTarget.Action(DrawerAction.Focus)))
+            add(DrawerRow('N', Icons.Rounded.Add, "New chapter", "Start a blank page", DrawerTarget.Action(DrawerAction.NewChapter)))
+            add(DrawerRow('P', Icons.Rounded.Book, "Preview", "Read as a reader would", DrawerTarget.Action(DrawerAction.Preview)))
+        }.sortedWith(compareBy({ it.letter }, { it.label }))
     }
     val flat = remember(rows) {
         buildList<DrawerFlat> {
@@ -614,72 +668,79 @@ fun ToolsDrawer(
     fun jumpTo(letter: Char) {
         var index = flat.indexOfFirst { it is DrawerFlat.Header && it.letter >= letter }
         if (index < 0) index = flat.indexOfLast { it is DrawerFlat.Header }
-        if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+        if (index >= 0) scope.launch { listState.scrollToItem(index) }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
-        Column(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NoveluneColors.Background)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(start = 22.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
+                    .padding(start = 22.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Tools", style = NoveluneTypography.headlineMedium, color = NoveluneColors.OnBackground)
+                    Text("Tools", style = NoveluneTypography.headlineLarge.copy(fontFamily = FontFamilyLiterata), color = NoveluneColors.OnBackground)
                     Text(
-                        "Alphabetical — drag the right edge to jump",
+                        "Everything for the desk, A to Z",
                         style = NoveluneTypography.bodySmall,
-                        color = NoveluneColors.TextDim
+                        color = NoveluneColors.TextSecondary
                     )
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(42.dp)) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = NoveluneColors.TextSecondary)
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(NoveluneColors.SurfaceContainer)
+                ) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = NoveluneColors.OnSurface)
                 }
             }
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().padding(start = 18.dp, end = 40.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 44.dp, top = 6.dp, bottom = 20.dp)
             ) {
-                itemsIndexed(flat) { index, entry ->
+                itemsIndexed(flat, key = { _, item ->
+                    when (item) {
+                        is DrawerFlat.Header -> "h-${item.letter}"
+                        is DrawerFlat.Item -> "i-${item.row.label}"
+                    }
+                }) { _, entry ->
                     when (entry) {
                         is DrawerFlat.Header -> {
                             Text(
                                 entry.letter.toString(),
-                                style = NoveluneTypography.headlineLarge,
-                                color = NoveluneColors.Primary,
-                                modifier = Modifier.padding(top = 14.dp, bottom = 2.dp, start = 4.dp)
+                                style = NoveluneTypography.titleLarge.copy(fontFamily = FontFamilyLiterata, color = NoveluneColors.Primary),
+                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp, start = 4.dp)
                             )
                         }
                         is DrawerFlat.Item -> {
                             val row = entry.row
-                            var shown by remember { mutableStateOf(false) }
-                            LaunchedEffect(Unit) {
-                                delay((index * 24L).coerceAtMost(320L))
-                                shown = true
-                            }
-                            val reveal by animateFloatAsState(
-                                targetValue = if (shown) 1f else 0f,
-                                animationSpec = MotionTokens.enter(MotionTokens.SHORT + 100),
-                                label = "drawer-row"
-                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .graphicsLayer {
-                                        alpha = reveal
-                                        translationY = (1f - reveal) * 26.dp.toPx()
-                                    }
-                                    .clip(NoveluneShapes.small)
-                                    .pressClickable {
+                                    .padding(vertical = 3.dp)
+                                    .clip(NoveluneShapes.medium)
+                                    .background(NoveluneColors.SurfaceContainer)
+                                    .pressClickable(onClickLabel = row.label) {
                                         when (val target = row.target) {
                                             is DrawerTarget.Tool -> onSelectTool(target.tool)
                                             is DrawerTarget.Action -> onAction(target.action)
                                         }
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
@@ -690,11 +751,13 @@ fun ToolsDrawer(
                                         .background(NoveluneColors.SurfaceContainerHigh),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(row.icon, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(20.dp))
+                                    Icon(row.icon, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(21.dp))
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(row.label, style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
-                                    Text(row.subtitle, style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                                    Text(row.label, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnSurface)
+                                    if (row.subtitle.isNotBlank()) {
+                                        Text(row.subtitle, style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                                    }
                                 }
                                 Icon(
                                     Icons.Rounded.KeyboardArrowRight,
@@ -703,19 +766,21 @@ fun ToolsDrawer(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Spacer(Modifier.height(4.dp))
                         }
                     }
                 }
             }
         }
 
-        // right-edge A–Z scrubber
+        // right-edge A–Z scrubber (kept inside status & navigation bars)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .fillMaxHeight()
-                .width(34.dp)
+                .padding(top = 68.dp, bottom = 16.dp)
+                .width(36.dp)
                 .pointerInput(Unit) {
                     detectDragGestures(
                         onDragStart = { pos ->
@@ -740,14 +805,14 @@ fun ToolsDrawer(
                         scrub = letter
                         jumpTo(letter)
                         scope.launch {
-                            delay(700)
+                            delay(650)
                             if (scrub == letter) scrub = null
                         }
                     }
                 },
             contentAlignment = Alignment.Center
         ) {
-            Column(modifier = Modifier.fillMaxHeight().padding(vertical = 10.dp)) {
+            Column(modifier = Modifier.fillMaxHeight()) {
                 ('A'..'Z').forEach { c ->
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         Text(
@@ -756,7 +821,7 @@ fun ToolsDrawer(
                             color = when {
                                 c == scrub -> NoveluneColors.Primary
                                 rows.any { it.letter == c } -> NoveluneColors.TextSecondary
-                                else -> NoveluneColors.TextDim.copy(alpha = 0.35f)
+                                else -> NoveluneColors.TextDim.copy(alpha = 0.45f)
                             }
                         )
                     }
@@ -764,19 +829,18 @@ fun ToolsDrawer(
             }
         }
 
-        // large letter bubble while scrubbing
         scrub?.let { letter ->
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(96.dp)
+                    .size(92.dp)
                     .clip(CircleShape)
                     .background(NoveluneColors.PrimaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     letter.toString(),
-                    style = NoveluneTypography.headlineLarge,
+                    style = NoveluneTypography.displayMedium.copy(fontFamily = FontFamilyLiterata),
                     color = NoveluneColors.OnPrimaryContainer
                 )
             }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -223,6 +224,7 @@ fun SpellPanel(
 ) {
     val context = LocalContext.current
     val scan = remember { SpellScan() }
+    var attempted by remember { mutableStateOf(false) }
     DisposableEffect(scan) {
         onDispose { scan.dispose() }
     }
@@ -230,23 +232,23 @@ fun SpellPanel(
     Column(modifier = Modifier.fillMaxWidth()) {
         if (scan.unavailable) {
             Text(
-                "No spell checker available on this device.\n\nEnable one under Settings → Languages & input → Spell checker, then try again.",
+                "No spell checker is available on this device.\n\nEnable one in Android Settings → System → Languages & input → Spell checker, then try again.",
                 style = NoveluneTypography.bodyMedium,
                 color = NoveluneColors.TextSecondary
             )
             Spacer(Modifier.height(14.dp))
             PillButton(
                 text = "Try again",
-                onClick = { scan.unavailable = false; scan.start(context, text) },
+                onClick = { attempted = true; scan.unavailable = false; scan.start(context, text) },
                 variant = PillVariant.Outlined,
-                height = 44.dp,
+                height = 48.dp,
                 modifier = Modifier.fillMaxWidth()
             )
             return@Column
         }
 
         Text(
-            "Checks this chapter with your device's spell checker. Words with suggestions are listed below.",
+            "Checks this chapter with your device's spell checker. Flagged words and suggestions appear below.",
             style = NoveluneTypography.bodyMedium,
             color = NoveluneColors.TextSecondary
         )
@@ -254,20 +256,36 @@ fun SpellPanel(
 
         PillButton(
             text = if (scan.scanning) "Scanning… ${scan.doneCount}/${scan.totalCount}" else "Scan chapter",
-            onClick = { scan.start(context, text) },
+            onClick = { attempted = true; scan.start(context, text) },
             enabled = !scan.scanning,
-            height = 46.dp,
+            height = 48.dp,
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
 
-        if (scan.issues.isEmpty() && !scan.scanning && scan.doneCount > 0) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        if (attempted && !scan.unavailable && !scan.scanning && (text.isBlank() || scan.totalCount == 0)) {
+            Text(
+                "Nothing to check here — this chapter has no words to scan yet.",
+                style = NoveluneTypography.bodySmall,
+                color = NoveluneColors.TextSecondary,
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
+        }
+
+        if (attempted && scan.issues.isEmpty() && !scan.scanning && scan.totalCount > 0 && !scan.unavailable) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(NoveluneShapes.medium)
+                    .background(NoveluneColors.Surface)
+                    .padding(14.dp)
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(100.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(percent = 50))
                         .background(NoveluneColors.PrimaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -275,14 +293,15 @@ fun SpellPanel(
                         Icons.Rounded.Spellcheck,
                         contentDescription = null,
                         tint = NoveluneColors.OnPrimaryContainer,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(Modifier.size(10.dp))
+                Spacer(Modifier.size(12.dp))
                 Text(
-                    "All clear — no flagged words.",
+                    "All clear — no flagged words in this chapter.",
                     style = NoveluneTypography.bodyMedium,
-                    color = NoveluneColors.OnBackground
+                    color = NoveluneColors.OnSurface,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -308,56 +327,68 @@ private fun SpellIssueCard(
     onReplace: (String) -> Unit,
     onIgnore: () -> Unit
 ) {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(NoveluneShapes.small)
+            .clip(NoveluneShapes.medium)
             .background(NoveluneColors.Surface)
-            .padding(12.dp)
+            .padding(14.dp)
     ) {
-        Column {
+        Text(
+            issue.context,
+            style = NoveluneTypography.bodySmall,
+            color = NoveluneColors.TextSecondary,
+            maxLines = 2
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                issue.context,
-                style = NoveluneTypography.bodySmall,
-                color = NoveluneColors.TextDim,
-                maxLines = 2
+                issue.word,
+                style = NoveluneTypography.titleSmall,
+                color = NoveluneColors.OnSurface,
+                textDecoration = TextDecoration.LineThrough,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    issue.word,
-                    style = NoveluneTypography.titleSmall,
-                    color = NoveluneColors.OnBackground,
-                    textDecoration = TextDecoration.LineThrough
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "Ignore",
-                    style = NoveluneTypography.labelMedium,
-                    color = NoveluneColors.TextDim,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(100.dp))
-                        .clickable(onClickLabel = "Ignore") { onIgnore() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .clickable(onClickLabel = "Ignore ${issue.word}") { onIgnore() }
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Ignore", style = NoveluneTypography.labelMedium, color = NoveluneColors.TextSecondary)
             }
-            if (issue.suggestions.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    issue.suggestions.forEach { suggestion ->
+        }
+        if (issue.suggestions.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            issue.suggestions.chunked(2).forEach { rowSug ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowSug.forEach { suggestion ->
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(100.dp))
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(percent = 50))
                                 .background(NoveluneColors.PrimaryContainer)
-                                .clickable(onClickLabel = "Replace") { onReplace(suggestion) }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .clickable(onClickLabel = "Replace with $suggestion") { onReplace(suggestion) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 suggestion,
                                 style = NoveluneTypography.labelMedium,
-                                color = NoveluneColors.OnPrimaryContainer
+                                color = NoveluneColors.OnPrimaryContainer,
+                                maxLines = 1,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                         }
+                    }
+                    if (rowSug.size == 1) {
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }

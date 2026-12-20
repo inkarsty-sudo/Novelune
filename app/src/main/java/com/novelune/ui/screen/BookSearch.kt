@@ -1,15 +1,14 @@
 package com.novelune.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -27,11 +26,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.novelune.domain.model.Chapter
-import com.novelune.domain.model.countWords
 import com.novelune.ui.components.PillChip
+import com.novelune.ui.components.pressClickable
 import com.novelune.ui.theme.NoveluneColors
-import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
+import com.novelune.ui.theme.NoveluneTypography
 
 /** One match of the query inside one chapter, with a snippet for the result row. */
 internal data class BookSearchHit(
@@ -48,7 +47,7 @@ internal data class BookSearchHit(
 private const val MAX_HITS = 100
 private const val SNIPPET_PAD = 36
 
-/** Case-insensitive literal search across every chapter, capped at [MAX_HITS]. */
+/** Case-insensitive literal search across chapters, capped at [MAX_HITS]. */
 internal fun searchBook(chapters: List<Chapter>, query: String): List<BookSearchHit> {
     val needle = query.trim().lowercase()
     if (needle.isEmpty()) return emptyList()
@@ -94,34 +93,31 @@ fun SearchPanel(
     var query by remember { mutableStateOf("") }
     var tagFilter by remember { mutableStateOf<String?>(null) }
 
-    val hits = remember(chapters, query) { searchBook(chapters, query) }
     val availableTags = remember(tags, chapters) {
         chapters.flatMap { tags[it.id].orEmpty() }.distinct().sorted()
     }
-    val shown = if (tagFilter == null) hits else hits.filter { tagFilter in tags[it.chapterId].orEmpty() }
-    val chapterCount = shown.map { it.chapterId }.distinct().size
-    val matchedWords = remember(shown) {
-        val ids = shown.map { it.chapterId }.toSet()
-        chapters.filter { it.id in ids }.sumOf { countWords(it.content) }
+    val filteredChapters = remember(chapters, tags, tagFilter) {
+        val tf = tagFilter
+        if (tf == null) chapters else chapters.filter { tf in tags[it.id].orEmpty() }
     }
+    val shown = remember(filteredChapters, query) { searchBook(filteredChapters, query) }
+    val chapterCount = shown.map { it.chapterId }.distinct().size
 
     Column {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text("Search every chapter…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
-            },
+            placeholder = { Text("Search every chapter…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
             singleLine = true,
-            shape = NoveluneShapes.small,
+            shape = NoveluneShapes.medium,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NoveluneColors.Primary,
                 unfocusedBorderColor = NoveluneColors.Outline,
                 focusedContainerColor = NoveluneColors.Surface,
                 unfocusedContainerColor = NoveluneColors.Surface,
-                focusedTextColor = NoveluneColors.OnBackground,
-                unfocusedTextColor = NoveluneColors.OnBackground,
+                focusedTextColor = NoveluneColors.OnSurface,
+                unfocusedTextColor = NoveluneColors.OnSurface,
                 cursorColor = NoveluneColors.Primary
             )
         )
@@ -129,8 +125,8 @@ fun SearchPanel(
         if (availableTags.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                availableTags.chunked(3).forEach { rowTags ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                availableTags.chunked(2).forEach { rowTags ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowTags.forEach { tag ->
                             PillChip(
                                 label = "#$tag",
@@ -139,8 +135,7 @@ fun SearchPanel(
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        // pad the row so short tag rows keep equal columns
-                        repeat(3 - rowTags.size) {
+                        repeat(2 - rowTags.size) {
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -148,55 +143,48 @@ fun SearchPanel(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
-            when {
-                query.isBlank() -> "Type to search ${chapters.size} chapter${if (chapters.size == 1) "" else "s"}"
-                shown.isEmpty() -> if (tagFilter != null) "No results for this tag" else "No results"
-                else -> "${shown.size} result${if (shown.size == 1) "" else "s"} in $chapterCount chapter${if (chapterCount == 1) "" else "s"} · $matchedWords words"
+            text = when {
+                query.isBlank() -> "Type to search ${chapters.size} ${if (chapters.size == 1) "chapter" else "chapters"}"
+                shown.isEmpty() -> if (tagFilter != null) "No matches with this tag filter" else "No matches found"
+                else -> "${shown.size} ${if (shown.size == 1) "match" else "matches"}" +
+                    (if (shown.size >= MAX_HITS) " (showing first $MAX_HITS)" else "") +
+                    " in $chapterCount ${if (chapterCount == 1) "chapter" else "chapters"}"
             },
             style = NoveluneTypography.bodyMedium,
-            color = if (query.isNotBlank() && shown.isEmpty()) NoveluneColors.TextDim else NoveluneColors.OnBackground
+            color = if (query.isNotBlank() && shown.isEmpty()) NoveluneColors.TextDim else NoveluneColors.OnSurface
         )
 
-        if (query.isNotBlank() && tagFilter != null) {
-            Text(
-                "Filtered by #$tagFilter",
-                style = NoveluneTypography.bodySmall,
-                color = NoveluneColors.Primary
-            )
-        }
+        Spacer(Modifier.height(10.dp))
 
-        Spacer(Modifier.height(8.dp))
-
-        shown.take(30).forEach { hit ->
-            Row(
+        shown.forEach { hit ->
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 6.dp)
+                    .padding(bottom = 8.dp)
                     .clip(NoveluneShapes.small)
                     .background(NoveluneColors.Surface)
-                    .clickable(onClickLabel = "Open match") {
+                    .pressClickable(onClickLabel = "Open match") {
                         onOpen(hit.chapterId, hit.start, hit.end)
                     }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "Ch. ${hit.chapterPos} — ${hit.chapterTitle}",
                         style = NoveluneTypography.labelMedium,
                         color = NoveluneColors.Primary,
                         maxLines = 1
                     )
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         buildAnnotatedString {
                             append(hit.snippetBefore)
                             withStyle(
                                 SpanStyle(
-                                    color = NoveluneColors.OnBackground,
+                                    color = NoveluneColors.OnPrimaryContainer,
                                     background = NoveluneColors.PrimaryContainer,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -205,18 +193,10 @@ fun SearchPanel(
                         },
                         style = NoveluneTypography.bodySmall,
                         color = NoveluneColors.TextSecondary,
-                        maxLines = 2
+                        maxLines = 3
                     )
                 }
             }
-        }
-
-        if (shown.size > 30) {
-            Text(
-                "+${shown.size - 30} more — refine your search",
-                style = NoveluneTypography.bodySmall,
-                color = NoveluneColors.TextDim
-            )
         }
     }
 }

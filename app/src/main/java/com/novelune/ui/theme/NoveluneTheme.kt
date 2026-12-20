@@ -16,6 +16,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -388,8 +390,8 @@ object MotionTokens {
         spring(dampingRatio = 1f, stiffness = stiffness)
 
     fun <T> smoothSpatial(): SpringSpec<T> = spatial(damping = 0.92f, stiffness = 620f)
-    fun <T> expressiveSpatial(): SpringSpec<T> = spatial(damping = 0.6f, stiffness = 420f)
-    fun <T> bouncySpatial(): SpringSpec<T> = spatial(damping = 0.45f, stiffness = 360f)
+    fun <T> expressiveSpatial(): SpringSpec<T> = spatial(damping = 0.9f, stiffness = 420f)
+    fun <T> bouncySpatial(): SpringSpec<T> = spatial(damping = 0.92f, stiffness = 360f)
 
     /** IntOffset spatial spring with pixel threshold — for slides & shared-axis moves. */
     fun spatialIntOffset(damping: Float = 0.92f, stiffness: Float = 520f): SpringSpec<IntOffset> =

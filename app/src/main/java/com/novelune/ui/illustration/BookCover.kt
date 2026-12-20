@@ -282,8 +282,8 @@ private fun ColorCover(
         }
 
         if (!compact) {
-            val titleSize = with(density) { (w * 0.106f).toSp() }.coerceAtLeast(6.sp)
-            val authorSize = with(density) { (w * 0.06f).toSp() }.coerceAtLeast(5.sp)
+            val titleSize = (w.value * 0.106f).sp.coerceIn(6.sp, 32.sp)
+            val authorSize = (w.value * 0.06f).sp.coerceIn(5.sp, 18.sp)
 
             // Title block centered around ~67% height, slightly right of spine hinge
             Box(
@@ -440,7 +440,7 @@ private fun StudioCover(
         }
 
         if (!compact) {
-            val ts = with(density) { (w * 0.086f).toSp() }.coerceAtLeast(5.sp)
+            val ts = (w.value * 0.086f).sp.coerceIn(5.sp, 24.sp)
             if (effect == CoverEffect.WAVE) {
                 // Text sits strictly on the solid cream band below the wave trough
                 Box(

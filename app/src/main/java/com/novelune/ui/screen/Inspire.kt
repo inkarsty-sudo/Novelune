@@ -1,19 +1,15 @@
 package com.novelune.ui.screen
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
@@ -26,12 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
-import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.PillVariant
-import com.novelune.ui.components.SectionLabel
+import com.novelune.ui.theme.FontFamilyLiterata
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import kotlin.random.Random
@@ -110,10 +107,7 @@ private val TROPES = listOf(
     "The villain's résumé is genuinely impressive"
 )
 
-/**
- * Inspire — a panel of writing prompts, random character names and plot
- * tropes to break a blank-page stall. Everything is bundled; Shuffle rerolls.
- */
+/** Inspire — writing prompts, character names and plot tropes, all bundled offline. */
 @Composable
 fun InspirePanel() {
     var mode by remember { mutableStateOf(0) }
@@ -132,41 +126,44 @@ fun InspirePanel() {
         else -> "Trope & twist"
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-    ) {
-        SectionLabel("Inspire")
-        Spacer(Modifier.height(10.dp))
+    Column {
+        Text(
+            "A small spark for a stubborn page.",
+            style = NoveluneTypography.bodyMedium,
+            color = NoveluneColors.TextSecondary
+        )
+        Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillChip(
                 label = "Prompt",
                 onClick = { mode = 0; seed = Random.nextInt() },
-                selected = mode == 0
+                selected = mode == 0,
+                modifier = Modifier.weight(1f)
             )
             PillChip(
                 label = "Name",
                 onClick = { mode = 1; seed = Random.nextInt() },
-                selected = mode == 1
+                selected = mode == 1,
+                modifier = Modifier.weight(1f)
             )
             PillChip(
                 label = "Trope",
                 onClick = { mode = 2; seed = Random.nextInt() },
-                selected = mode == 2
+                selected = mode == 2,
+                modifier = Modifier.weight(1f)
             )
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Crossfade(
             targetState = item,
-            animationSpec = tween(300),
+            animationSpec = MotionTokens.enter(),
             label = "inspire"
         ) { current ->
             AppCard(
                 modifier = Modifier.fillMaxWidth(),
-                background = NoveluneColors.SurfaceContainer
+                background = NoveluneColors.Surface
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             Icons.Rounded.AutoAwesome,
@@ -177,24 +174,26 @@ fun InspirePanel() {
                         Spacer(Modifier.width(8.dp))
                         Text(label, style = NoveluneTypography.labelLarge, color = NoveluneColors.Primary)
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                     Text(
                         current,
-                        style = NoveluneTypography.bodyLarge,
-                        color = NoveluneColors.OnBackground
+                        style = NoveluneTypography.headlineMedium.copy(
+                            fontFamily = FontFamilyLiterata,
+                            fontSize = 20.sp,
+                            lineHeight = 30.sp
+                        ),
+                        color = NoveluneColors.OnSurface
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(20.dp))
                     PillButton(
                         text = "Shuffle",
                         onClick = { seed = Random.nextInt() },
                         variant = PillVariant.Outlined,
-                        colors = PillColors.ghost(),
-                        height = 44.dp,
+                        height = 46.dp,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
     }
 }

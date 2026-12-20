@@ -129,6 +129,7 @@ fun BookOnboardingScreen(
 
     val penName by repository.prefs.penName.collectAsState(initial = "")
     val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     // The page list depends on the chosen mode; only the Mode page can change it,
     // so the current index is always valid afterwards.
@@ -438,7 +439,7 @@ fun BookOnboardingScreen(
         if (showCoverDialog) {
             CoverStudioDialog(
                 title = name,
-                defaultGenreKey = selectedGenres.first(),
+                defaultGenreKey = selectedGenres.firstOrNull() ?: Genre.Fantasy.name,
                 initialKind = coverKind,
                 initialImagePath = coverImagePath,
                 initialColor = coverColor,

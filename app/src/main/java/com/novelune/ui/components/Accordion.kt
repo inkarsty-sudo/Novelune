@@ -105,7 +105,7 @@ fun AccordionSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .animateContentSize(
-                    animationSpec = MotionTokens.spatial<IntSize>(damping = 0.85f, stiffness = 420f)
+                    animationSpec = MotionTokens.spatial<IntSize>(damping = 0.9f, stiffness = 420f)
                 )
         ) {
             if (expanded) {

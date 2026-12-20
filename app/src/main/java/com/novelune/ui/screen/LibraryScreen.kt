@@ -104,7 +104,7 @@ fun LibraryScreen(
         ) {
             Text(
                 text = "Library",
-                style = NoveluneTypography.headlineLarge,
+                style = NoveluneTypography.headlineLarge.copy(fontFamily = com.novelune.ui.theme.FontFamilyLiterata),
                 color = NoveluneColors.OnBackground,
                 modifier = Modifier.weight(1f)
             )
@@ -285,7 +285,6 @@ fun LibraryScreen(
             AnimatedVisibility(
                 visible = hasUndo,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 enter = fadeIn(MotionTokens.enter()) + slideInVertically(MotionTokens.spatialIntOffset(damping = 0.92f)) { it },

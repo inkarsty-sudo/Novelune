@@ -538,15 +538,6 @@ fun HomeScreen(
             Spacer(Modifier.height(36.dp))
         }
 
-        AnimatedVisibility(
-            visible = confettiActive,
-            modifier = Modifier.align(Alignment.TopCenter),
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Box {}
-        }
-
         ConfettiBurst(
             active = confettiActive,
             modifier = Modifier

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -120,18 +121,20 @@ fun PillButton(
             .background(container)
             .then(borderModifier)
             .pressClickable(onClickLabel = text, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (leadingIcon != null && enabled) leadingIcon()
             Text(
                 text = text,
                 style = NoveluneTypography.labelLarge,
                 color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
         }
@@ -177,14 +180,14 @@ fun PillChip(
             .clip(shape)
             .background(bg)
             .then(if (onClick != null) Modifier.pressClickable(onClickLabel = label) { onClick() } else Modifier)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             style = NoveluneTypography.labelMedium,
             color = fg,
-            maxLines = 1
+            maxLines = 1, overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -384,7 +387,7 @@ fun AddGenreDialog(
             )
             Spacer(Modifier.height(16.dp))
 
-            val submit = {
+            val submit: () -> Unit = {
                 scope.launch {
                     val clean = name.trim()
                     if (clean.isEmpty()) {

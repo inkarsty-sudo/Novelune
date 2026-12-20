@@ -188,7 +188,7 @@ fun NoveluneNav(container: AppContainer) {
                     repository = repository,
                     bookId = bookId,
                     onBack = { navController.popBackStack() },
-                    onOpenEditor = { navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
+                    onOpenEditor = { if (!navController.popBackStack("$ROUTE_EDITOR_BASE/$bookId", inclusive = false)) navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
                 )
             }
             composable("$ROUTE_BIBLE_BASE/{bookId}") { entry ->
@@ -197,7 +197,7 @@ fun NoveluneNav(container: AppContainer) {
                     repository = repository,
                     bookId = bookId,
                     onBack = { navController.popBackStack() },
-                    onOpenEditor = { navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
+                    onOpenEditor = { if (!navController.popBackStack("$ROUTE_EDITOR_BASE/$bookId", inclusive = false)) navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
                 )
             }
         }

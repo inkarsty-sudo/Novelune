@@ -6,20 +6,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.theme.NoveluneColors
-import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
+import com.novelune.ui.theme.NoveluneTypography
 
 /** Words too common to say anything about style. */
 private val STOPWORDS = setOf(
@@ -27,11 +26,10 @@ private val STOPWORDS = setOf(
     "you", "your", "but", "not", "are", "for", "they", "said", "them", "his", "her",
     "she", "him", "its", "our", "out", "one", "all", "can", "who", "how", "when",
     "what", "where", "been", "would", "could", "there", "their", "about", "which",
-    "will", "into", "than", "then", "these", "those", "his", "him", "he", "we", "us",
-    "you", "they", "them", "was", "for", "on", "with", "as", "at", "by", "an", "a",
-    "of", "to", "in", "is", "it", "or", "if", "so", "do", "no", "up", "down", "i",
-    "my", "me", "my", "be", "am", "been", "being", "did", "does", "done", "get",
-    "got", "like", "just", "over", "also", "more", "most", "some", "any", "very"
+    "will", "into", "than", "then", "these", "those", "he", "we", "us",
+    "on", "as", "at", "by", "an", "a", "of", "to", "in", "is", "it", "or", "if", "so", "do",
+    "no", "up", "down", "i", "my", "me", "be", "am", "being", "did", "does", "done",
+    "get", "got", "like", "just", "over", "also", "more", "most", "some", "any", "very"
 )
 
 internal data class StyleReport(
@@ -115,10 +113,7 @@ private fun easeLabel(ease: Double): String = when {
     else -> "Very difficult"
 }
 
-/**
- * Sidebar panel: readability (Flesch), sentence-length stats and the words you
- * lean on most — a quick self-editing pass over the current chapter.
- */
+/** Sidebar panel: readability, sentence-length stats and most-used words. */
 @Composable
 fun AnalysisPanel(text: String) {
     val report = remember(text) { analyzeStyle(text) }
@@ -134,28 +129,33 @@ fun AnalysisPanel(text: String) {
 
     Column {
         SectionLabel("Readability")
-        Spacer(Modifier.height(6.dp))
-        AnalysisRow(
-            label = "Flesch reading ease",
-            value = "${report.fleschEase.toInt()} · ${easeLabel(report.fleschEase)}"
-        )
+        Spacer(Modifier.height(8.dp))
+        AnalysisRow(label = "Reading ease", value = "${report.fleschEase.toInt()}")
+        AnalysisRow(label = "Style", value = easeLabel(report.fleschEase))
         AnalysisRow(
             label = "Grade level",
-            value = if (report.sentenceCount == 0) "—" else "≈ ${"%.1f".format(report.fkGrade)}"
+            value = if (report.sentenceCount == 0) "—" else "%.1f".format(report.fkGrade)
+        )
+        Text(
+            "Higher reading-ease scores read more smoothly.",
+            style = NoveluneTypography.bodySmall,
+            color = NoveluneColors.TextDim,
+            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
         )
 
         Spacer(Modifier.height(14.dp))
         SectionLabel("Sentences")
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         AnalysisRow(label = "Average length", value = "${"%.0f".format(report.avgSentenceWords)} words")
         AnalysisRow(
-            label = "Range",
-            value = "${report.shortestSentenceWords}–${report.longestSentenceWords} words · ${report.sentenceCount} total"
+            label = "Shortest to longest",
+            value = "${report.shortestSentenceWords}–${report.longestSentenceWords}"
         )
+        AnalysisRow(label = "Total sentences", value = "${report.sentenceCount}")
 
         Spacer(Modifier.height(14.dp))
         SectionLabel("Most used words")
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         if (report.topWords.isEmpty()) {
             Text(
                 "Nothing stands out yet.",
@@ -170,11 +170,9 @@ fun AnalysisPanel(text: String) {
 
         Spacer(Modifier.height(14.dp))
         SectionLabel("Totals")
-        Spacer(Modifier.height(6.dp))
-        AnalysisRow(
-            label = "Words · paragraphs",
-            value = "${report.wordCount} · ${report.paragraphCount}"
-        )
+        Spacer(Modifier.height(8.dp))
+        AnalysisRow(label = "Words", value = "${report.wordCount}")
+        AnalysisRow(label = "Paragraphs", value = "${report.paragraphCount}")
         AnalysisRow(label = "Characters", value = "${report.charCount}")
     }
 }
@@ -184,10 +182,10 @@ private fun AnalysisRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 6.dp)
+            .padding(bottom = 8.dp)
             .clip(NoveluneShapes.small)
             .background(NoveluneColors.Surface)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -200,7 +198,9 @@ private fun AnalysisRow(label: String, value: String) {
         Text(
             value,
             style = NoveluneTypography.titleSmall,
-            color = NoveluneColors.OnBackground
+            color = NoveluneColors.OnSurface,
+            textAlign = TextAlign.End,
+            maxLines = 2
         )
     }
 }

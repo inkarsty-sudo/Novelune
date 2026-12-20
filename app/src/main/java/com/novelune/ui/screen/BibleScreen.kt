@@ -98,7 +98,7 @@ fun BibleScreen(
     repository: NoveluneRepository,
     bookId: Long,
     onBack: () -> Unit,
-    onOpenEditor: () -> Unit
+    onOpenEditor: () -> Unit = {}
 ) {
     val viewModel: BibleViewModel = viewModel(
         factory = remember(repository, bookId) { AppViewModelFactory(repository, bookId) }
@@ -189,10 +189,22 @@ fun BibleScreen(
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = "Story Bible",
-                            style = NoveluneTypography.headlineMedium,
+                            style = NoveluneTypography.headlineMedium.copy(fontFamily = com.novelune.ui.theme.FontFamilyLiterata),
                             color = NoveluneColors.OnBackground,
                             modifier = Modifier.weight(1f)
                         )
+                        IconPill(
+                            "Back to writing",
+                            onClick = onOpenEditor,
+                            size = 44.dp,
+                            shape = RoundedCornerShape(percent = 50)
+                        ) {
+                            Icon(
+                                androidx.compose.material.icons.Icons.Rounded.Edit,
+                                contentDescription = null,
+                                tint = NoveluneColors.Primary
+                            )
+                        }
                     }
 
                     Column(

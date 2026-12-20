@@ -60,7 +60,7 @@ fun NibIllustration(
     val reduceMotion = reducedMotionEnabled()
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = MotionTokens.spatial(damping = 0.85f, stiffness = 180f),
+        animationSpec = MotionTokens.spatial(damping = 0.9f, stiffness = 180f),
         label = "nib-draw-progress"
     )
     val p = if (reduceMotion) progress.coerceIn(0f, 1f) else animated.coerceIn(0f, 1f)
