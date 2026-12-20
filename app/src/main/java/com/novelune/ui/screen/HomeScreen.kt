@@ -1,6 +1,10 @@
 package com.novelune.ui.screen
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -372,14 +376,21 @@ fun HomeScreen(
                     }
                 }
                 if (books.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .width(280.dp)
-                            .height(150.dp)
-                            .background(NoveluneColors.Surface, NoveluneShapes.large),
-                        contentAlignment = Alignment.Center
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = fadeIn(MotionTokens.enter()) +
+                            scaleIn(initialScale = 0.95f, animationSpec = MotionTokens.enter()) +
+                            slideInVertically(animationSpec = MotionTokens.enter()) { fullHeight -> fullHeight / 6 }
                     ) {
-                        Text("No books yet — create one above.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
+                        Box(
+                            modifier = Modifier
+                                .width(280.dp)
+                                .height(150.dp)
+                                .background(NoveluneColors.Surface, NoveluneShapes.large),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("No books yet — create one above.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
+                        }
                     }
                 }
             }

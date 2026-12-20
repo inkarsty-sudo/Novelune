@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -106,6 +109,11 @@ fun PomodoroPanel(
 
         Spacer(Modifier.height(14.dp))
 
+        val barFraction by animateFloatAsState(
+            targetValue = clock.elapsed.coerceIn(0f, 1f),
+            animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
+            label = "pomodoro-progress"
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,7 +123,7 @@ fun PomodoroPanel(
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(clock.elapsed.coerceIn(0f, 1f))
+                    .fillMaxWidth(barFraction)
                     .height(10.dp)
                     .clip(RoundedCornerShape(100.dp))
                     .background(NoveluneColors.Primary)

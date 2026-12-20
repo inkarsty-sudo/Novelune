@@ -44,6 +44,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -93,6 +102,7 @@ import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
 import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.theme.FontFamilyLiterata
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
@@ -164,6 +174,7 @@ fun EditorScreen(
     }
 
     var activeTool by remember { mutableStateOf<EditorTool?>(null) }
+    var lastTool by remember { mutableStateOf<EditorTool?>(null) }
     var showDrawer by remember { mutableStateOf(false) }
     var showParams by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(false) }
@@ -442,11 +453,18 @@ fun EditorScreen(
         }
 
         // autosave flash
-        if (savedFlash) {
+        AnimatedVisibility(
+            visible = savedFlash,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 112.dp),
+            enter = fadeIn(MotionTokens.enter()) +
+                scaleIn(initialScale = 0.9f, animationSpec = MotionTokens.enter()) +
+                slideInVertically(animationSpec = MotionTokens.enter()) { fullHeight -> -fullHeight / 2 },
+            exit = fadeOut(MotionTokens.exit()) +
+                scaleOut(targetScale = 0.9f, animationSpec = MotionTokens.exit()) +
+                slideOutVertically(animationSpec = MotionTokens.exit()) { fullHeight -> -fullHeight / 2 }
+        ) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 112.dp)
                     .height(36.dp)
                     .background(NoveluneColors.PrimaryContainer, RoundedCornerShape(100.dp))
                     .padding(horizontal = 16.dp),
@@ -458,14 +476,25 @@ fun EditorScreen(
             }
         }
 
-        // selected tool → slide-in panel
+        // selected tool → slide-in panel (animated both ways now)
         val currentTool = activeTool
-        if (currentTool != null && !focusMode) {
-            EditorToolPanel(
-                tool = currentTool,
-                onClose = { activeTool = null }
+        if (currentTool != null) lastTool = currentTool
+        val panelTool = currentTool ?: lastTool
+        if (panelTool != null) {
+            AnimatedVisibility(
+                visible = currentTool != null && !focusMode,
+                enter = fadeIn(MotionTokens.enter()),
+                exit = fadeOut(MotionTokens.exit())
             ) {
-                when (currentTool) {
+                EditorToolPanel(
+                    tool = panelTool,
+                    panelEnter = Modifier.animateEnterExit(
+                        enter = slideInHorizontally(MotionTokens.enter()) { fullWidth -> -fullWidth },
+                        exit = slideOutHorizontally(MotionTokens.exit()) { fullWidth -> -fullWidth }
+                    ),
+                    onClose = { activeTool = null }
+                ) {
+                    when (panelTool) {
                     EditorTool.Chapters -> ChaptersPanel(
                         chapters = chapters,
                         activeId = activeChapter?.id,
@@ -564,11 +593,18 @@ fun EditorScreen(
                         }
                     )
                 }
+                }
             }
         }
 
         // Niagara-style tools drawer (alphabetical list + edge letter scrubber)
-        if (showDrawer) {
+        AnimatedVisibility(
+            visible = showDrawer,
+            enter = fadeIn(MotionTokens.enter()) +
+                scaleIn(initialScale = 0.96f, animationSpec = MotionTokens.enter()),
+            exit = fadeOut(MotionTokens.exit()) +
+                scaleOut(targetScale = 0.96f, animationSpec = MotionTokens.exit())
+        ) {
             ToolsDrawer(
                 onSelectTool = { tool ->
                     showDrawer = false
@@ -590,8 +626,16 @@ fun EditorScreen(
         }
 
         // parameters sheet (top-right Tune button)
-        if (showParams) {
+        AnimatedVisibility(
+            visible = showParams,
+            enter = fadeIn(MotionTokens.enter()),
+            exit = fadeOut(MotionTokens.exit())
+        ) {
             EditorParamsSheet(
+                sheetEnter = Modifier.animateEnterExit(
+                    enter = slideInVertically(MotionTokens.enter()) { fullHeight -> fullHeight },
+                    exit = slideOutVertically(MotionTokens.exit()) { fullHeight -> fullHeight }
+                ),
                 textSize = textSizeSp,
                 onTextSize = { v -> coroutineScope.launch { repository.prefs.setEditorTextSize(v) } },
                 lineSpacing = lineSpacing,
@@ -909,6 +953,7 @@ fun EditorScreen(
  */
 @Composable
 private fun EditorParamsSheet(
+    sheetEnter: Modifier = Modifier,
     textSize: Float,
     onTextSize: (Float) -> Unit,
     lineSpacing: Float,
@@ -931,10 +976,11 @@ private fun EditorParamsSheet(
     ) {
         Column(
             modifier = Modifier
+                .then(sheetEnter)
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(NoveluneColors.SurfaceContainer)
+                .background(NoveluneColors.SurfaceContainerHighest)
                 .clickable { } // consume taps inside the sheet
                 .padding(horizontal = 20.dp, vertical = 14.dp)
                 .verticalScroll(rememberScrollState())

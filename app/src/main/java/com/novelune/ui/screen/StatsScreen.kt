@@ -23,6 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import com.novelune.ui.theme.MotionTokens
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.key
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +71,8 @@ fun StatsScreen(
     val perBook by viewModel.perBook.collectAsState()
     val streak by viewModel.streak.collectAsState()
     val allTimeWords by viewModel.allTimeWords.collectAsState()
+    val streakAnimated by animateIntAsState(streak, MotionTokens.Effects, label = "streak-count")
+    val allTimeAnimated by animateIntAsState(allTimeWords, MotionTokens.Effects, label = "total-count")
 
     var daysWindow by remember { mutableStateOf(7) }
     val days = sessions.takeLast(daysWindow)
@@ -96,7 +104,7 @@ fun StatsScreen(
                     )
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("$streak day streak", style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp), color = NoveluneColors.OnBackground)
+                        Text("$streakAnimated day streak", style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp), color = NoveluneColors.OnBackground)
                         Text("Words written today: $todayWords", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
                     }
                     Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(32.dp))
@@ -128,7 +136,7 @@ fun StatsScreen(
                         )
                     }
                     Text(
-                        java.text.NumberFormat.getIntegerInstance().format(allTimeWords),
+                        java.text.NumberFormat.getIntegerInstance().format(allTimeAnimated),
                         style = NoveluneTypography.titleLarge.copy(fontSize = 20.sp),
                         color = NoveluneColors.Primary
                     )
@@ -146,24 +154,38 @@ fun StatsScreen(
                         PillChip("30", onClick = { daysWindow = 30 }, selected = daysWindow == 30)
                     }
                     Spacer(Modifier.height(16.dp))
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                    ) {
-                        if (days.isEmpty()) return@Canvas
-                        val barSlot = size.width / days.size.toFloat()
-                        val barWidth = (barSlot * 0.52f).coerceAtMost(28.dp.toPx())
-                        days.forEachIndexed { i, (date, words) ->
-                            val barHeight = size.height * (words.toFloat() / maxWords.toFloat())
-                            val x = i * barSlot + (barSlot - barWidth) / 2f
-                            val y = size.height - barHeight
-                            drawRoundRect(
-                                color = NoveluneColors.Primary,
-                                topLeft = Offset(x, y),
-                                size = Size(barWidth, barHeight),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
-                            )
+                    key(daysWindow) {
+                        var grow by remember { mutableStateOf(false) }
+                        LaunchedEffect(Unit) { grow = true }
+                        val chartProgress by animateFloatAsState(
+                            targetValue = if (grow) 1f else 0f,
+                            animationSpec = MotionTokens.Standard,
+                            label = "chart-grow"
+                        )
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                        ) {
+                            if (days.isEmpty()) return@Canvas
+                            val n = days.size
+                            val barSlot = size.width / n.toFloat()
+                            val barWidth = (barSlot * 0.52f).coerceAtMost(28.dp.toPx())
+                            val maxStart = if (n > 1) 0.4f * (n - 1) / n else 0f
+                            val span = (1f - maxStart).coerceAtLeast(0.01f)
+                            days.forEachIndexed { i, (date, words) ->
+                                val start = if (n > 1) 0.4f * i / n else 0f
+                                val barP = ((chartProgress - start) / span).coerceIn(0f, 1f)
+                                val barHeight = size.height * (words.toFloat() / maxWords.toFloat()) * barP
+                                val x = i * barSlot + (barSlot - barWidth) / 2f
+                                val y = size.height - barHeight
+                                drawRoundRect(
+                                    color = NoveluneColors.Primary,
+                                    topLeft = Offset(x, y),
+                                    size = Size(barWidth, barHeight),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -223,7 +245,7 @@ fun StatsScreen(
                                 color = NoveluneColors.TextDim,
                                 modifier = Modifier.width(14.dp)
                             )
-                            cells.forEach { words ->
+                            cells.forEachIndexed { col, words ->
                                 if (words < 0) {
                                     Box(modifier = Modifier.size(18.dp))
                                 } else {
@@ -233,9 +255,24 @@ fun StatsScreen(
                                         words < goal -> NoveluneColors.Primary.copy(alpha = 0.65f)
                                         else -> NoveluneColors.Primary
                                     }
+                                    var shown by remember { mutableStateOf(false) }
+                                    LaunchedEffect(Unit) {
+                                        delay(col * 28L)
+                                        shown = true
+                                    }
+                                    val cell by animateFloatAsState(
+                                        targetValue = if (shown) 1f else 0f,
+                                        animationSpec = MotionTokens.enter(MotionTokens.SHORT + 100),
+                                        label = "heat-cell"
+                                    )
                                     Box(
                                         modifier = Modifier
                                             .size(18.dp)
+                                            .graphicsLayer {
+                                                alpha = cell
+                                                scaleX = 0.4f + 0.6f * cell
+                                                scaleY = 0.4f + 0.6f * cell
+                                            }
                                             .clip(RoundedCornerShape(4.dp))
                                             .background(color)
                                     )

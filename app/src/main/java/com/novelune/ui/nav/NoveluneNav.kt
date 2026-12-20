@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -275,10 +275,14 @@ private fun TabItem(
 ) {
     val scale by animateFloatAsState(
         if (active) 1.06f else 0.97f,
-        spring(dampingRatio = 0.55f, stiffness = 400f),
+        MotionTokens.Expressive,
         label = "tab-scale"
     )
-    val bgColor = if (active) NoveluneColors.PrimaryContainer else Color.Transparent
+    val bgColor by animateColorAsState(
+        targetValue = if (active) NoveluneColors.PrimaryContainer else Color.Transparent,
+        animationSpec = MotionTokens.Effects,
+        label = "tab-bg"
+    )
     val tint = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary
 
     Column(

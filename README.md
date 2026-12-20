@@ -43,7 +43,9 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 - **Appearance** — System / Dark / Light theme with a true-black **AMOLED** option;
   Material 3 Expressive foundations: hand-tuned spring/easing motion tokens,
   a unified shape scale (14/20/24/28dp cards, fields, sheets), and animated
-  screen transitions (rise + scale in, ease away out)
+  screen transitions (rise + scale in, ease away out); press-scale feedback on
+  every tap target, slide/fade panels, sheet and drawer, cascading heatmap and
+  staggered stat bars, animated counters and save toast
   (Settings → Appearance); the teal identity and all cover artwork carry over.
 - **Settings** — Pen name, daily goal stepper, custom genres (create your own labels — they
   appear in every genre picker), export to Markdown per book (SAF), import a Markdown file

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.novelune.domain.model.ChapterStatus
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
@@ -87,7 +89,7 @@ fun PillButton(
             .clip(shape)
             .background(container)
             .then(borderModifier)
-            .clickable(onClickLabel = text, enabled = enabled) { onClick() }
+            .pressClickable(onClickLabel = text, enabled = enabled) { onClick() }
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -136,12 +138,13 @@ fun PillChip(
     selected: Boolean = false,
     colors: PillColors = if (selected) PillColors.primary() else PillColors.secondary()
 ) {
+    val bg by animateColorAsState(colors.container, MotionTokens.Effects, label = "chip-bg")
     Box(
         modifier = modifier
             .height(40.dp)
             .clip(NoveluneShapes.medium)
-            .background(colors.container)
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = label) { onClick() } else Modifier)
+            .background(bg)
+            .then(if (onClick != null) Modifier.pressClickable(onClickLabel = label) { onClick() } else Modifier)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -161,7 +164,7 @@ fun AppCard(
     val clickModifier = if (onClick != null) {
         modifier
             .clip(shape)
-            .clickable(onClickLabel = "card") { onClick() }
+            .pressClickable(onClickLabel = "card") { onClick() }
     } else {
         modifier.clip(shape)
     }
@@ -180,11 +183,13 @@ fun StatusChip(
     status: ChapterStatus,
     modifier: Modifier = Modifier
 ) {
-    val (container, content) = when (status) {
+    val (containerTarget, contentTarget) = when (status) {
         ChapterStatus.Draft -> NoveluneColors.SurfaceContainerHigh to NoveluneColors.TextSecondary
         ChapterStatus.Revision -> Color(0xFF1C4A4F) to NoveluneColors.Tertiary
         ChapterStatus.Done -> NoveluneColors.PrimaryContainer to NoveluneColors.OnPrimaryContainer
     }
+    val container by animateColorAsState(containerTarget, MotionTokens.Effects, label = "status-bg")
+    val content by animateColorAsState(contentTarget, MotionTokens.Effects, label = "status-fg")
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(100.dp))

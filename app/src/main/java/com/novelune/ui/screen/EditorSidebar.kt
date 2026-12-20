@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -70,6 +71,15 @@ import com.novelune.domain.model.countWords
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
 import com.novelune.ui.theme.NoveluneColors
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.graphics.graphicsLayer
+import com.novelune.ui.components.pressClickable
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
 import kotlinx.coroutines.delay
@@ -106,6 +116,7 @@ sealed interface DrawerAction {
 fun EditorToolPanel(
     tool: EditorTool,
     onClose: () -> Unit,
+    panelEnter: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Box(
@@ -116,10 +127,11 @@ fun EditorToolPanel(
     ) {
         Column(
             modifier = Modifier
+                .then(panelEnter)
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 .width(300.dp)
-                .background(NoveluneColors.SurfaceContainer)
+                .background(NoveluneColors.SurfaceContainerHighest)
                 .clickable { } // consume taps inside the panel so the scrim stays put
                 .padding(16.dp)
         ) {
@@ -179,12 +191,20 @@ fun ChaptersPanel(
     onOpenFull: () -> Unit
 ) {
     if (chapters.isEmpty()) {
-        Text(
-            "No chapters yet — add your first one to start writing.",
-            style = NoveluneTypography.bodyMedium,
-            color = NoveluneColors.TextSecondary
-        )
-        Spacer(Modifier.height(12.dp))
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(MotionTokens.enter()) +
+                slideInVertically(animationSpec = MotionTokens.enter()) { fullHeight -> fullHeight / 8 }
+        ) {
+            Column {
+                Text(
+                    "No chapters yet — add your first one to start writing.",
+                    style = NoveluneTypography.bodyMedium,
+                    color = NoveluneColors.TextSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+        }
     }
 
     chapters.sortedBy { it.sortOrder }.forEach { ch ->
@@ -620,7 +640,7 @@ fun ToolsDrawer(
                 state = listState,
                 modifier = Modifier.fillMaxSize().padding(start = 18.dp, end = 40.dp)
             ) {
-                items(flat) { entry ->
+                itemsIndexed(flat) { index, entry ->
                     when (entry) {
                         is DrawerFlat.Header -> {
                             Text(
@@ -632,11 +652,25 @@ fun ToolsDrawer(
                         }
                         is DrawerFlat.Item -> {
                             val row = entry.row
+                            var shown by remember { mutableStateOf(false) }
+                            LaunchedEffect(Unit) {
+                                delay((index * 24L).coerceAtMost(320L))
+                                shown = true
+                            }
+                            val reveal by animateFloatAsState(
+                                targetValue = if (shown) 1f else 0f,
+                                animationSpec = MotionTokens.enter(MotionTokens.SHORT + 100),
+                                label = "drawer-row"
+                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .graphicsLayer {
+                                        alpha = reveal
+                                        translationY = (1f - reveal) * 26.dp.toPx()
+                                    }
                                     .clip(NoveluneShapes.small)
-                                    .clickable {
+                                    .pressClickable {
                                         when (val target = row.target) {
                                             is DrawerTarget.Tool -> onSelectTool(target.tool)
                                             is DrawerTarget.Action -> onAction(target.action)

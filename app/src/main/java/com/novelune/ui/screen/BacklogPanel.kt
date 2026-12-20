@@ -18,6 +18,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.components.PillButton
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
@@ -92,11 +96,17 @@ fun BacklogPanel(
         Spacer(Modifier.height(12.dp))
 
         if (items.isEmpty()) {
-            Text(
-                "Nothing queued yet — capture the next idea before it escapes.",
-                style = NoveluneTypography.bodySmall,
-                color = NoveluneColors.TextDim
-            )
+            AnimatedVisibility(
+                visible = true,
+                enter = fadeIn(MotionTokens.enter()) +
+                    slideInVertically(animationSpec = MotionTokens.enter()) { fullHeight -> fullHeight / 8 }
+            ) {
+                Text(
+                    "Nothing queued yet — capture the next idea before it escapes.",
+                    style = NoveluneTypography.bodySmall,
+                    color = NoveluneColors.TextDim
+                )
+            }
         }
 
         items.forEachIndexed { index, item ->
