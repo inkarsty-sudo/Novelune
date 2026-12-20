@@ -1,45 +1,47 @@
 package com.novelune.ui.nav
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -48,6 +50,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.novelune.di.AppContainer
+import com.novelune.ui.components.pressClickable
 import com.novelune.ui.screen.BibleScreen
 import com.novelune.ui.screen.BookOnboardingScreen
 import com.novelune.ui.screen.ChaptersScreen
@@ -71,242 +74,290 @@ private const val ROUTE_EDITOR_BASE = "editor"
 private const val ROUTE_CHAPTERS_BASE = "chapters"
 private const val ROUTE_BIBLE_BASE = "bible"
 
+private val TAB_ROUTES = setOf(ROUTE_HOME, ROUTE_LIBRARY, ROUTE_STATS, ROUTE_SETTINGS)
+
 @Composable
 fun NoveluneNav(container: AppContainer) {
     val navController = rememberNavController()
     val repository = container.repository
 
-    // Read first-run flag reactively instead of blocking the main thread.
     val onboardingDone by container.prefs.onboardingDone.collectAsState(initial = null)
-
     if (onboardingDone == null) {
-        // prefs still loading — render a blank background rather than race the route
-        Column(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) { }
+        Column(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {}
         return
     }
 
     val initialRoute = if (onboardingDone == true) ROUTE_HOME else ROUTE_ONBOARDING
-
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute in setOf(ROUTE_HOME, ROUTE_LIBRARY, ROUTE_STATS, ROUTE_SETTINGS)
+    val showBottomBar = currentRoute in TAB_ROUTES
+
+    val openEditor: (Long) -> Unit = { bookId ->
+        navController.navigate("$ROUTE_EDITOR_BASE/$bookId")
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
         NavHost(
-                navController = navController,
-                startDestination = initialRoute,
-                modifier = Modifier.weight(1f),
-                // Screen motion: content rises + scales into place on push and
-                // eases away on pop; the old screen fades without going anywhere.
-                enterTransition = {
-                    fadeIn(MotionTokens.enter()) +
-                        scaleIn(initialScale = 0.94f, animationSpec = MotionTokens.enter()) +
-                        slideInVertically(
-                            animationSpec = MotionTokens.enter(),
-                            initialOffsetY = { fullHeight -> fullHeight / 24 }
-                        )
-                },
-                exitTransition = {
-                    fadeOut(MotionTokens.exit()) +
-                        scaleOut(targetScale = 0.97f, animationSpec = MotionTokens.exit())
-                },
-                popEnterTransition = {
-                    fadeIn(MotionTokens.enter(MotionTokens.SHORT)) +
-                        scaleIn(initialScale = 0.97f, animationSpec = MotionTokens.enter(MotionTokens.SHORT))
-                },
-                popExitTransition = {
-                    fadeOut(MotionTokens.exit()) +
-                        scaleOut(targetScale = 0.94f, animationSpec = MotionTokens.exit()) +
-                        slideOutVertically(
-                            animationSpec = MotionTokens.exit(),
-                            targetOffsetY = { fullHeight -> fullHeight / 24 }
-                        )
-                }
-            ) {
-                composable(ROUTE_ONBOARDING) {
-                    OnboardingScreen(
-                        repository = repository,
-                        onFinish = {
-                            navController.navigate(ROUTE_HOME) {
-                                popUpTo(ROUTE_ONBOARDING) { inclusive = true }
-                            }
-                        }
+            navController = navController,
+            startDestination = initialRoute,
+            modifier = Modifier.weight(1f),
+            enterTransition = {
+                fadeIn(MotionTokens.enter(240)) +
+                    slideInHorizontally(
+                        animationSpec = MotionTokens.spatialIntOffset(damping = 0.95f, stiffness = 560f),
+                        initialOffsetX = { it / 6 }
                     )
-                }
-                composable(ROUTE_HOME) {
-                    HomeScreen(
-                        repository = repository,
-                        onOpenBook = { bookId ->
-                            navController.navigate("$ROUTE_EDITOR_BASE/$bookId")
-                        },
-                        onOpenLibrary = { navController.navigate(ROUTE_LIBRARY) { launchSingleTop = true } },
-                        onOpenSettings = { navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true } },
-                        onCreateBook = { navController.navigate(ROUTE_NEW_BOOK) }
+            },
+            exitTransition = {
+                fadeOut(MotionTokens.exit(180))
+            },
+            popEnterTransition = {
+                fadeIn(MotionTokens.enter(220))
+            },
+            popExitTransition = {
+                fadeOut(MotionTokens.exit(180)) +
+                    slideOutHorizontally(
+                        animationSpec = MotionTokens.spatialIntOffset(damping = 0.95f, stiffness = 560f),
+                        targetOffsetX = { it / 6 }
                     )
-                }
-                composable(ROUTE_NEW_BOOK) {
-                    BookOnboardingScreen(
-                        repository = repository,
-                        onCreated = { bookId ->
-                            navController.navigate("$ROUTE_EDITOR_BASE/$bookId") {
-                                popUpTo(ROUTE_HOME) { inclusive = false }
-                            }
-                        },
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                composable(ROUTE_LIBRARY) {
-                    LibraryScreen(
-                        repository = repository,
-                        onOpenBook = { bookId -> navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
-                    )
-                }
-                composable(ROUTE_STATS) {
-                    StatsScreen(repository = repository)
-                }
-                composable(ROUTE_SETTINGS) {
-                    SettingsScreen(
-                        repository = repository,
-                        onOpenBook = { bookId -> navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
-                    )
-                }
-                composable("$ROUTE_EDITOR_BASE/{bookId}") { entry ->
-                    val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
-                    EditorScreen(
-                        repository = repository,
-                        bookId = bookId,
-                        onBack = { navController.popBackStack() },
-                        onOpenChapters = { navController.navigate("$ROUTE_CHAPTERS_BASE/$bookId") },
-                        onOpenBible = { navController.navigate("$ROUTE_BIBLE_BASE/$bookId") }
-                    )
-                }
-                composable("$ROUTE_CHAPTERS_BASE/{bookId}") { entry ->
-                    val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
-                    ChaptersScreen(
-                        repository = repository,
-                        bookId = bookId,
-                        onBack = { navController.popBackStack() },
-                        onOpenEditor = {
-                            navController.navigate("$ROUTE_EDITOR_BASE/$bookId")
-                        }
-                    )
-                }
-                composable("$ROUTE_BIBLE_BASE/{bookId}") { entry ->
-                    val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
-                    BibleScreen(
-                        repository = repository,
-                        bookId = bookId,
-                        onBack = { navController.popBackStack() },
-                        onOpenEditor = { navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
-                    )
-                }
             }
+        ) {
+            composable(ROUTE_ONBOARDING) {
+                OnboardingScreen(
+                    repository = repository,
+                    onFinish = {
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_ONBOARDING) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(ROUTE_HOME) {
+                HomeScreen(
+                    repository = repository,
+                    onOpenBook = openEditor,
+                    onOpenLibrary = {
+                        navController.navigate(ROUTE_LIBRARY) { launchSingleTop = true }
+                    },
+                    onOpenSettings = {
+                        navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true }
+                    },
+                    onCreateBook = { navController.navigate(ROUTE_NEW_BOOK) }
+                )
+            }
+            composable(ROUTE_NEW_BOOK) {
+                BookOnboardingScreen(
+                    repository = repository,
+                    onCreated = { bookId ->
+                        navController.navigate("$ROUTE_EDITOR_BASE/$bookId") {
+                            popUpTo(ROUTE_HOME) { inclusive = false }
+                        }
+                    },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(ROUTE_LIBRARY) {
+                LibraryScreen(
+                    repository = repository,
+                    onOpenBook = openEditor,
+                    onCreateBook = { navController.navigate(ROUTE_NEW_BOOK) }
+                )
+            }
+            composable(ROUTE_STATS) {
+                StatsScreen(repository = repository)
+            }
+            composable(ROUTE_SETTINGS) {
+                SettingsScreen(
+                    repository = repository,
+                    onOpenBook = openEditor
+                )
+            }
+            composable("$ROUTE_EDITOR_BASE/{bookId}") { entry ->
+                val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
+                EditorScreen(
+                    repository = repository,
+                    bookId = bookId,
+                    onBack = { navController.popBackStack() },
+                    onOpenChapters = { navController.navigate("$ROUTE_CHAPTERS_BASE/$bookId") },
+                    onOpenBible = { navController.navigate("$ROUTE_BIBLE_BASE/$bookId") }
+                )
+            }
+            composable("$ROUTE_CHAPTERS_BASE/{bookId}") { entry ->
+                val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
+                ChaptersScreen(
+                    repository = repository,
+                    bookId = bookId,
+                    onBack = { navController.popBackStack() },
+                    onOpenEditor = { navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
+                )
+            }
+            composable("$ROUTE_BIBLE_BASE/{bookId}") { entry ->
+                val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
+                BibleScreen(
+                    repository = repository,
+                    bookId = bookId,
+                    onBack = { navController.popBackStack() },
+                    onOpenEditor = { navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
+                )
+            }
+        }
+
         if (showBottomBar) {
             BottomNavigationBar(navController = navController, currentRoute = currentRoute)
         }
     }
 }
 
+private data class NavTab(val route: String, val icon: ImageVector, val label: String)
+
+/** Tab order: Home, Library, [center Write FAB], Stats, Settings. */
+private val NAV_TABS = listOf(
+    NavTab(ROUTE_HOME, Icons.Rounded.Home, "Home"),
+    NavTab(ROUTE_LIBRARY, Icons.Rounded.AutoStories, "Library"),
+    NavTab(ROUTE_STATS, Icons.Rounded.BarChart, "Stats"),
+    NavTab(ROUTE_SETTINGS, Icons.Rounded.Settings, "Settings")
+)
+
+private fun switchTab(navController: NavController, route: String) {
+    navController.navigate(route) {
+        popUpTo(ROUTE_HOME) { inclusive = false }
+        launchSingleTop = true
+    }
+}
+
 @Composable
 private fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(NoveluneColors.Surface)
-            .safeDrawingPadding()
-            .padding(horizontal = 18.dp, vertical = 10.dp)
+    Surface(
+        color = NoveluneColors.Surface,
+        tonalElevation = 0.dp
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
-            TabItem(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                active = currentRoute == ROUTE_HOME,
-                onClick = { navController.navigate(ROUTE_HOME) { launchSingleTop = true } }
-            )
-            TabItem(
-                icon = Icons.Rounded.AutoStories,
-                label = "Library",
-                active = currentRoute == ROUTE_LIBRARY,
-                onClick = { navController.navigate(ROUTE_LIBRARY) { launchSingleTop = true } }
-            )
-            Spacer(Modifier.size(6.dp))
-            WriteFab(onClick = { navController.navigate(ROUTE_NEW_BOOK) })
-            Spacer(Modifier.size(6.dp))
-            TabItem(
-                icon = Icons.Rounded.Settings,
-                label = "Settings",
-                active = currentRoute == ROUTE_SETTINGS,
-                onClick = { navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true } }
-            )
-            TabItem(
-                icon = Icons.Rounded.BarChart,
-                label = "Stats",
-                active = currentRoute == ROUTE_STATS,
-                onClick = { navController.navigate(ROUTE_STATS) { launchSingleTop = true } }
-            )
+            // 5 equal columns: 0=Home, 1=Library, 2=center Write FAB, 3=Stats, 4=Settings
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(68.dp)) {
+                val slotW = maxWidth / 5
+                val activeIdx = when (currentRoute) {
+                    ROUTE_HOME -> 0
+                    ROUTE_LIBRARY -> 1
+                    ROUTE_STATS -> 3
+                    ROUTE_SETTINGS -> 4
+                    else -> 0
+                }
+                val pillWidth = if (slotW < 62.dp) slotW - 4.dp else 62.dp
+                val targetX = slotW * (activeIdx + 0.5f) - pillWidth / 2f
+                val pillX by animateDpAsState(
+                    targetValue = targetX,
+                    animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 560f),
+                    label = "nav-pill-x"
+                )
+
+                // ONE shared sliding pill behind the active tab icon
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillX, y = 4.dp)
+                        .width(pillWidth)
+                        .height(36.dp)
+                        .clip(CircleShape)
+                        .background(NoveluneColors.PrimaryContainer)
+                )
+
+                Row(modifier = Modifier.fillMaxSize()) {
+                    TabSlot(
+                        tab = NAV_TABS[0],
+                        active = currentRoute == ROUTE_HOME,
+                        modifier = Modifier.weight(1f),
+                        onClick = { switchTab(navController, ROUTE_HOME) }
+                    )
+                    TabSlot(
+                        tab = NAV_TABS[1],
+                        active = currentRoute == ROUTE_LIBRARY,
+                        modifier = Modifier.weight(1f),
+                        onClick = { switchTab(navController, ROUTE_LIBRARY) }
+                    )
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        WriteFab(onClick = { navController.navigate(ROUTE_NEW_BOOK) })
+                    }
+                    TabSlot(
+                        tab = NAV_TABS[2],
+                        active = currentRoute == ROUTE_STATS,
+                        modifier = Modifier.weight(1f),
+                        onClick = { switchTab(navController, ROUTE_STATS) }
+                    )
+                    TabSlot(
+                        tab = NAV_TABS[3],
+                        active = currentRoute == ROUTE_SETTINGS,
+                        modifier = Modifier.weight(1f),
+                        onClick = { switchTab(navController, ROUTE_SETTINGS) }
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun TabSlot(tab: NavTab, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val tint by androidx.compose.animation.animateColorAsState(
+        targetValue = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary,
+        animationSpec = MotionTokens.ease(180),
+        label = "tab-tint"
+    )
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .pressClickable(onClickLabel = tab.label, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
+    ) {
+        Box(
+            modifier = Modifier.height(36.dp).fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(tab.icon, contentDescription = tab.label, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Text(
+            text = tab.label,
+            style = NoveluneTypography.labelSmall,
+            color = tint,
+            maxLines = 1
+        )
     }
 }
 
 @Composable
 private fun WriteFab(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 18.dp else 27.dp,
+        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 620f),
+        label = "fab-corner"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 680f),
+        label = "fab-scale"
+    )
+    val shape = RoundedCornerShape(corner)
     Box(
         modifier = Modifier
-            .size(58.dp)
-            .clip(CircleShape)
+            .size(54.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
             .background(NoveluneColors.Primary)
-            .clickable(onClickLabel = "Write") { onClick() },
+            .pressClickable(onClickLabel = "New book", interactionSource = interaction, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Rounded.Edit, contentDescription = "Write", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(26.dp))
-    }
-}
-
-@Composable
-private fun TabItem(
-    icon: ImageVector,
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit
-) {
-    val scale by animateFloatAsState(
-        if (active) 1.06f else 0.97f,
-        MotionTokens.Expressive,
-        label = "tab-scale"
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (active) NoveluneColors.PrimaryContainer else Color.Transparent,
-        animationSpec = MotionTokens.ease(),
-        label = "tab-bg"
-    )
-    val tint = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary
-
-    Column(
-        modifier = Modifier
-            .width(56.dp)
-            .scale(scale)
-            .clickable(onClickLabel = label) { onClick() },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(100.dp))
-                .background(bgColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
-        }
-        Text(
-            label,
-            style = NoveluneTypography.labelSmall,
-            color = if (active) NoveluneColors.Primary else NoveluneColors.TextSecondary,
-            modifier = Modifier.padding(top = 3.dp)
-        )
+        Icon(Icons.Rounded.Edit, contentDescription = "New book", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(24.dp))
     }
 }

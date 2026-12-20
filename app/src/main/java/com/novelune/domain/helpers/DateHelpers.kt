@@ -72,17 +72,18 @@ fun daysAgoKey(n: Int): String {
     return dateKey(cal.time)
 }
 
-/** Streak: number of consecutive days (including today) that have word counts > 0. */
+/**
+ * Streak: consecutive active days. If today has no words yet, an unbroken streak
+ * running up to yesterday still counts — a day in progress isn't a missed day.
+ */
 fun dayStreak(datesWithWords: Set<String>): Int {
-    var streak = 0
     val cal = Calendar.getInstance()
-    while (true) {
-        if (dateKey(cal.time) in datesWithWords) {
-            streak++
-            cal.add(Calendar.DAY_OF_YEAR, -1)
-        } else {
-            break
-        }
+    val todayWritten = dateKey(cal.time) in datesWithWords
+    if (!todayWritten) cal.add(Calendar.DAY_OF_YEAR, -1)
+    var streak = 0
+    while (dateKey(cal.time) in datesWithWords) {
+        streak++
+        cal.add(Calendar.DAY_OF_YEAR, -1)
     }
     return streak
 }

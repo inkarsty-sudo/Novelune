@@ -2,9 +2,7 @@ package com.novelune.ui.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,17 +24,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
-import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
+import com.novelune.ui.theme.NoveluneTypography
 
 /**
- * Accordion card: header row + content that size-animates via animateContentSize,
- * with a rotating chevron.
+ * Borderless tonal accordion card with size-spring content reveal and rotating chevron.
  */
 @Composable
 fun AccordionSection(
@@ -49,31 +48,33 @@ fun AccordionSection(
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = 420f),
+        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 480f),
         label = "chevron"
     )
+    val shape = NoveluneShapes.large
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(NoveluneShapes.large)
+            .clip(shape)
             .background(NoveluneColors.SurfaceContainer)
-            .border(1.dp, NoveluneColors.OutlineVariant, NoveluneShapes.large)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClickLabel = title) { expanded = !expanded }
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            icon()
-            Spacer(Modifier.width(16.dp))
+            Box(modifier = Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp), contentAlignment = Alignment.Center) {
+                icon()
+            }
+            Spacer(Modifier.width(14.dp))
             if (subtitle == null) {
                 Text(
                     text = title,
                     style = NoveluneTypography.titleMedium,
-                    color = NoveluneColors.OnBackground,
+                    color = NoveluneColors.OnSurface,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -81,7 +82,7 @@ fun AccordionSection(
                     Text(
                         text = title,
                         style = NoveluneTypography.titleMedium,
-                        color = NoveluneColors.OnBackground
+                        color = NoveluneColors.OnSurface
                     )
                     Text(
                         text = subtitle,
@@ -92,6 +93,7 @@ fun AccordionSection(
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
             Icon(
                 Icons.Rounded.KeyboardArrowDown,
                 contentDescription = if (expanded) "Collapse" else "Expand",
@@ -99,7 +101,13 @@ fun AccordionSection(
                 modifier = Modifier.rotate(rotation)
             )
         }
-        Box(modifier = Modifier.fillMaxWidth().animateContentSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(
+                    animationSpec = MotionTokens.spatial<IntSize>(damping = 0.85f, stiffness = 420f)
+                )
+        ) {
             if (expanded) {
                 Column(modifier = Modifier.fillMaxWidth()) { content() }
             }

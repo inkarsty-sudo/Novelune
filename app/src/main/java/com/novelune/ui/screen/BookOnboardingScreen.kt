@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -114,16 +118,17 @@ fun BookOnboardingScreen(
     // pending cover spec (defaults to a flat midnight color)
     var coverKind by remember { mutableStateOf(CoverKind.COLOR) }
     var coverImagePath by remember { mutableStateOf<String?>(null) }
-    var coverColor by remember { mutableStateOf<String?>("#0B1A22") }
+    var coverColor by remember { mutableStateOf<String?>("#1E4B53") }
     var coverEffect by remember { mutableStateOf(CoverEffect.NONE) }
     var coverText by remember { mutableStateOf<String?>(null) }
     var coverTextColor by remember { mutableStateOf<String?>(null) }
 
     var creating by remember { mutableStateOf(false) }
+    var createError by remember { mutableStateOf<String?>(null) }
     var showCoverDialog by remember { mutableStateOf(false) }
 
     val penName by repository.prefs.penName.collectAsState(initial = "")
-    val coroutineScope = remember { CoroutineScope(Dispatchers.IO) }
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
     // The page list depends on the chosen mode; only the Mode page can change it,
     // so the current index is always valid afterwards.
@@ -153,7 +158,7 @@ fun BookOnboardingScreen(
     val step = steps[safeIndex]
     val isLast = safeIndex == steps.lastIndex
     val canProceed = when (step) {
-        BookOnboardingStep.Name -> name.isNotBlank()
+        BookOnboardingStep.Name -> name.trim().isNotEmpty()
         BookOnboardingStep.Genres -> selectedGenres.isNotEmpty()
         else -> true
     }
@@ -164,7 +169,7 @@ fun BookOnboardingScreen(
     ) {
         Book(
             id = 0,
-            title = name.ifBlank { "Untitled story" },
+            title = name.trim().ifBlank { "Untitled story" },
             penName = penName,
             genres = selectedGenres,
             coverKind = coverKind,
@@ -179,89 +184,102 @@ fun BookOnboardingScreen(
     }
 
     fun createBook() {
-        if (creating || !canProceed) return
+        if (creating || name.isBlank() || selectedGenres.isEmpty()) return
         creating = true
+        createError = null
         coroutineScope.launch {
-            // Insert + seeding run on IO; any failure resets the button instead of
-            // crashing (the old code let exceptions escape a bare scope).
-            val id = try {
-                repository.addBook(
-                    title = name.trim(),
-                    genres = selectedGenres,
-                    penName = penName.ifBlank { "Writer" },
-                    cover = CoverSpec(
-                        kind = coverKind,
-                        imagePath = coverImagePath,
-                        color = coverColor,
-                        effect = coverEffect,
-                        text = coverText,
-                        textColor = coverTextColor
+            try {
+                val id = withContext(Dispatchers.IO) {
+                    repository.addBook(
+                        title = name.trim(),
+                        genres = selectedGenres,
+                        penName = penName.trim().ifBlank { "Writer" },
+                        cover = CoverSpec(
+                            kind = coverKind,
+                            imagePath = coverImagePath,
+                            color = coverColor,
+                            effect = coverEffect,
+                            text = coverText?.trim()?.ifBlank { null },
+                            textColor = coverTextColor
+                        )
                     )
-                )
-            } catch (e: Exception) {
-                creating = false
-                return@launch
-            }
-            if (guided) {
-                // Seeding is best-effort — the book exists either way, so never
-                // let a bible hiccup abort navigation.
-                runCatching {
-                    characters.filter { it.name.isNotBlank() }.forEachIndexed { index, character ->
-                        repository.upsertBibleEntry(
-                            bookId = id,
-                            type = BibleType.Characters,
-                            title = character.name.trim(),
-                            summary = character.bio.trim(),
-                            notes = "",
-                            sortOrder = index
-                        )
-                    }
-                    if (description.isNotBlank()) {
-                        repository.upsertBibleEntry(
-                            bookId = id,
-                            type = BibleType.Plot,
-                            title = "Description",
-                            summary = description.trim(),
-                            notes = "",
-                            sortOrder = 0
-                        )
-                    }
-                    if (synopsis.isNotBlank()) {
-                        repository.upsertBibleEntry(
-                            bookId = id,
-                            type = BibleType.Plot,
-                            title = "Synopsis",
-                            summary = synopsis.trim(),
-                            notes = "",
-                            sortOrder = 1
-                        )
-                    }
-                    if (setting.isNotBlank()) {
-                        repository.upsertBibleEntry(
-                            bookId = id,
-                            type = BibleType.Worldbuilding,
-                            title = "Setting",
-                            summary = setting.trim(),
-                            notes = "",
-                            sortOrder = 0
-                        )
+                }
+                if (guided) {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            characters.filter { it.name.isNotBlank() }.forEachIndexed { index, character ->
+                                repository.upsertBibleEntry(
+                                    bookId = id,
+                                    type = BibleType.Characters,
+                                    title = character.name.trim(),
+                                    summary = character.bio.trim(),
+                                    notes = "",
+                                    sortOrder = index
+                                )
+                            }
+                            if (description.isNotBlank()) {
+                                repository.upsertBibleEntry(
+                                    bookId = id,
+                                    type = BibleType.Plot,
+                                    title = "Description",
+                                    summary = description.trim(),
+                                    notes = "",
+                                    sortOrder = 10
+                                )
+                            }
+                            if (synopsis.isNotBlank()) {
+                                repository.upsertBibleEntry(
+                                    bookId = id,
+                                    type = BibleType.Plot,
+                                    title = "Synopsis",
+                                    summary = synopsis.trim(),
+                                    notes = "",
+                                    sortOrder = 11
+                                )
+                            }
+                            if (setting.isNotBlank()) {
+                                repository.upsertBibleEntry(
+                                    bookId = id,
+                                    type = BibleType.Worldbuilding,
+                                    title = "Setting",
+                                    summary = setting.trim(),
+                                    notes = "",
+                                    sortOrder = 10
+                                )
+                            }
+                        }
                     }
                 }
+                onCreated(id)
+            } catch (e: Exception) {
+                createError = "Couldn't create the book right now. Please try again."
+                creating = false
             }
-            // NavController.navigate is a main-thread API — hopping back from IO.
-            withContext(Dispatchers.Main) { onCreated(id) }
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
+    androidx.activity.compose.BackHandler(enabled = !creating) {
+        if (safeIndex > 0) stepIndex = safeIndex - 1 else onBack()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NoveluneColors.Background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp, vertical = 24.dp)
+                .padding(horizontal = 24.dp)
         ) {
-            // header: back pill + title + page progress
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconPill(
                     contentDescription = "Back",
                     onClick = {
@@ -270,173 +288,151 @@ fun BookOnboardingScreen(
                         }
                     },
                     size = 46.dp,
-                    shape = RoundedCornerShape(100.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
-                    Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = null, tint = NoveluneColors.OnBackground)
+                    Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = null, tint = NoveluneColors.OnSurface)
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = "New Book",
                     style = NoveluneTypography.headlineMedium,
-                    color = NoveluneColors.OnBackground
+                    color = NoveluneColors.OnBackground,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                steps.forEachIndexed { index, _ ->
-                    val active = index == safeIndex
-                    Box(
-                        modifier = Modifier
-                            .size(if (active) 9.dp else 6.dp)
-                            .clip(CircleShape)
-                            .background(if (active) NoveluneColors.Primary else NoveluneColors.SurfaceContainerHigh)
-                    )
-                }
-                Spacer(Modifier.weight(1f))
                 Text(
                     text = "${safeIndex + 1} / ${steps.size}",
-                    style = NoveluneTypography.labelMedium,
-                    color = NoveluneColors.TextDim
+                    style = NoveluneTypography.labelLarge,
+                    color = NoveluneColors.TextSecondary
                 )
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(14.dp))
 
-            when (step) {
-                BookOnboardingStep.Name -> NameStep(
-                    name = name,
-                    onNameChange = { name = it }
-                )
+            com.novelune.ui.illustration.WavyProgressIndicator(
+                progress = (safeIndex + 1f) / steps.size.toFloat(),
+                modifier = Modifier.fillMaxWidth().height(14.dp),
+                flowing = !creating
+            )
 
-                BookOnboardingStep.Cover -> CoverStep(
-                    previewBook = previewBook,
-                    onChangeCover = { showCoverDialog = true }
-                )
+            Spacer(Modifier.height(20.dp))
 
-                BookOnboardingStep.Genres -> GenresStep(
-                    selectedKeys = selectedGenres,
-                    customGenres = customGenres,
-                    onToggle = { key ->
-                        selectedGenres = when {
-                            key in selectedGenres && selectedGenres.size > 1 -> selectedGenres - key
-                            key in selectedGenres -> selectedGenres // keep at least one
-                            else -> selectedGenres + key
-                        }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                androidx.compose.animation.AnimatedContent(
+                    targetState = step,
+                    transitionSpec = {
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)) togetherWith
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
                     },
-                    onAddCustom = { name ->
-                        val clean = repository.prefs.addCustomGenre(name)
-                        if (clean != null) {
-                            selectedGenres = selectedGenres + customGenreKey(clean)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                )
+                    label = "book-wizard-step"
+                ) { targetStep ->
+                    when (targetStep) {
+                        BookOnboardingStep.Name -> NameStep(
+                            name = name,
+                            onNameChange = { if (it.length <= 120) name = it }
+                        )
 
-                BookOnboardingStep.Mode -> ModeStep(
-                    guided = guided,
-                    onModeChange = { guided = it }
-                )
+                        BookOnboardingStep.Cover -> CoverStep(
+                            previewBook = previewBook,
+                            onChangeCover = { showCoverDialog = true }
+                        )
 
-                BookOnboardingStep.Characters -> CharactersStep(
-                    characters = characters,
-                    onCharacterChange = { index, updated ->
-                        characters = characters.toMutableList().also { it[index] = updated }
-                    },
-                    onAdd = { characters = characters + GuidedCharacter("", "") },
-                    onRemove = { index ->
-                        if (characters.size > 1) {
-                            characters = characters.filterIndexed { i, _ -> i != index }
-                        }
-                    }
-                )
+                        BookOnboardingStep.Genres -> GenresStep(
+                            selectedKeys = selectedGenres,
+                            customGenres = customGenres,
+                            onToggle = { key ->
+                                selectedGenres = when {
+                                    key in selectedGenres && selectedGenres.size > 1 -> selectedGenres - key
+                                    key in selectedGenres -> selectedGenres
+                                    else -> selectedGenres + key
+                                }
+                            },
+                            onAddCustom = { customName ->
+                                val clean = repository.prefs.addCustomGenre(customName)
+                                if (clean != null) {
+                                    val key = customGenreKey(clean)
+                                    selectedGenres = if (key !in selectedGenres) selectedGenres + key else selectedGenres
+                                    true
+                                } else false
+                            }
+                        )
 
-                BookOnboardingStep.Description -> DescriptionStep(
-                    description = description,
-                    onDescriptionChange = { description = it }
-                )
+                        BookOnboardingStep.Mode -> ModeStep(
+                            guided = guided,
+                            onModeChange = { guided = it }
+                        )
 
-                BookOnboardingStep.Synopsis -> SynopsisStep(
-                    synopsis = synopsis,
-                    onSynopsisChange = { synopsis = it }
-                )
+                        BookOnboardingStep.Characters -> CharactersStep(
+                            characters = characters,
+                            onCharacterChange = { index, updated ->
+                                characters = characters.toMutableList().also { it[index] = updated }
+                            },
+                            onAdd = { if (characters.size < 20) characters = characters + GuidedCharacter("", "") },
+                            onRemove = { index ->
+                                if (characters.size > 1) {
+                                    characters = characters.filterIndexed { i, _ -> i != index }
+                                }
+                            }
+                        )
 
-                BookOnboardingStep.Setting -> SettingStep(
-                    setting = setting,
-                    onSettingChange = { setting = it }
-                )
-            }
+                        BookOnboardingStep.Description -> DescriptionStep(
+                            description = description,
+                            onDescriptionChange = { description = it }
+                        )
 
-            Spacer(Modifier.height(28.dp))
+                        BookOnboardingStep.Synopsis -> SynopsisStep(
+                            synopsis = synopsis,
+                            onSynopsisChange = { synopsis = it }
+                        )
 
-            if (isLast) {
-                // final page — create the book (with a loading wave while it persists)
-                AppCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    background = NoveluneColors.Primary,
-                    shape = NoveluneShapes.extraLarge,
-                    onClick = { createBook() }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(20.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (creating) {
-                            WaveLoader(width = 44.dp, height = 20.dp, barCount = 4, color = NoveluneColors.OnPrimary)
-                        } else {
-                            Icon(
-                                Icons.Rounded.Add,
-                                contentDescription = null,
-                                tint = NoveluneColors.OnPrimary,
-                                modifier = Modifier.padding(end = 8.dp)
-                            )
-                            Text(
-                                "Create Book",
-                                style = NoveluneTypography.labelLarge,
-                                color = NoveluneColors.OnPrimary,
-                                fontSize = 16.sp
-                            )
-                        }
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = nextLabel(step),
-                        style = NoveluneTypography.titleMedium,
-                        color = if (canProceed) NoveluneColors.Primary else NoveluneColors.TextDim,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(if (canProceed) NoveluneColors.Primary else NoveluneColors.SurfaceContainerHigh)
-                            .clickable(
-                                enabled = canProceed && !creating,
-                                onClickLabel = "Next"
-                            ) { stepIndex = safeIndex + 1 },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.KeyboardArrowRight,
-                            contentDescription = "Next",
-                            tint = if (canProceed) NoveluneColors.OnPrimary else NoveluneColors.TextDim
+                        BookOnboardingStep.Setting -> SettingStep(
+                            setting = setting,
+                            onSettingChange = { setting = it }
                         )
                     }
                 }
+                Spacer(Modifier.height(20.dp))
             }
 
-            Spacer(Modifier.height(8.dp))
+            if (createError != null) {
+                Text(
+                    text = createError!!,
+                    style = NoveluneTypography.bodyMedium,
+                    color = NoveluneColors.DangerContent,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+
+            if (isLast) {
+                PillButton(
+                    text = if (creating) "Creating your book…" else "Create Book",
+                    onClick = { createBook() },
+                    enabled = canProceed && !creating,
+                    height = 56.dp,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp, top = 6.dp),
+                    leadingIcon = if (creating) {
+                        {
+                            com.novelune.ui.illustration.MorphingLoadingIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = NoveluneColors.OnPrimary
+                            )
+                        }
+                    } else null
+                )
+            } else {
+                PillButton(
+                    text = "Continue",
+                    onClick = { stepIndex = safeIndex + 1 },
+                    enabled = canProceed && !creating,
+                    height = 56.dp,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp, top = 6.dp)
+                )
+            }
         }
 
         if (showCoverDialog) {
@@ -459,7 +455,11 @@ fun BookOnboardingScreen(
                     coverTextColor = textColor
                     showCoverDialog = false
                     if (oldImagePath != null && oldImagePath != imagePath) {
-                        java.io.File(oldImagePath).delete()
+                        runCatching {
+                            val coversDir = java.io.File(context.filesDir, "covers").canonicalFile
+                            val candidate = java.io.File(oldImagePath).canonicalFile
+                            if (candidate.parentFile == coversDir) candidate.delete()
+                        }
                     }
                 },
                 onClose = { showCoverDialog = false }
@@ -552,38 +552,34 @@ private fun NameStep(name: String, onNameChange: (String) -> Unit) {
 
 @Composable
 private fun CoverStep(previewBook: Book, onChangeCover: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         StepHeading(
             firstLine = "Now —",
             secondLine = "give it a cover.",
-            subtitle = "Design one in the cover studio: color, image, text. Genre never locks the art."
+            subtitle = "Start with a clothbound board and its genre emblem, or design one in the cover studio."
         )
 
         Spacer(Modifier.height(20.dp))
 
-        Box(
+        BookCover(
+            book = previewBook,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(210.dp)
-                .clip(SquircleShapeInstance)
-                .border(1.dp, NoveluneColors.OutlineVariant, SquircleShapeInstance)
-                .clickable(onClickLabel = "Change cover") { onChangeCover() }
-        ) {
-            BookCover(
-                book = previewBook,
-                modifier = Modifier.fillMaxSize(),
-                compact = false
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp)
-                    .background(NoveluneColors.Primary, RoundedCornerShape(100.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text("Change cover", style = NoveluneTypography.labelSmall, color = NoveluneColors.OnPrimary)
-            }
-        }
+                .height(220.dp)
+                .aspectRatio(2f / 3f)
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        PillButton(
+            text = "Change cover",
+            onClick = onChangeCover,
+            variant = PillVariant.Outlined,
+            height = 48.dp
+        )
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -636,7 +632,7 @@ private fun GenresStep(
             Spacer(Modifier.height(14.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 customGenres.chunked(3).forEach { rowNames ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                         rowNames.forEach { name ->
                             PillChip(
                                 label = name,
@@ -645,6 +641,7 @@ private fun GenresStep(
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                        repeat(3 - rowNames.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -653,7 +650,7 @@ private fun GenresStep(
         Spacer(Modifier.height(14.dp))
 
         PillButton(
-            text = "＋ New genre",
+            text = "New genre",
             onClick = { showAdd = true },
             variant = PillVariant.Outlined,
             colors = PillColors.ghost(),
@@ -664,7 +661,7 @@ private fun GenresStep(
         Spacer(Modifier.height(14.dp))
 
         Text(
-            text = "Primary genre: ${genreDisplayName(selectedKeys.first())}",
+            text = "Primary genre: ${genreDisplayName(selectedKeys.firstOrNull() ?: Genre.Fantasy.name)}",
             style = NoveluneTypography.bodyMedium,
             color = NoveluneColors.TextSecondary
         )
@@ -708,14 +705,12 @@ private fun ModeStep(guided: Boolean, onModeChange: (Boolean) -> Unit) {
             )
         }
 
-        Image(
-            painter = painterResource(R.drawable.ic_onboard_writer),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
+        com.novelune.ui.illustration.ModeChoiceScene(
+            guided = guided,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(150.dp)
-                .padding(top = 16.dp)
+                .height(140.dp)
+                .padding(top = 18.dp)
         )
     }
 }

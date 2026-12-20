@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import com.novelune.ui.illustration.sparklePath
+import com.novelune.ui.illustration.reducedMotionEnabled
 import com.novelune.ui.theme.NoveluneColors
 
 /**
@@ -40,7 +41,8 @@ fun ConfettiBurst(
         animationSpec = tween(900, delayMillis = 0, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         label = "confetti"
     )
-    if (!active && progress == 0f) return
+    val reduceMotion = reducedMotionEnabled()
+    if (reduceMotion || (!active && progress == 0f)) return
 
     Canvas(modifier = modifier) {
         val w = size.width
@@ -55,8 +57,8 @@ fun ConfettiBurst(
             val y = c.y + kotlin.math.sin(p.angle) * radius * 0.62f - (1f - localT) * 18f * (w / 200f)
             val alpha = (1f - localT).coerceAtLeast(0.12f)
             drawPath(
-                sparklePath(x, y, p.size * (1f - localT * 0.55f)),
-                color = color.copy(alpha = alpha)
+                sparklePath(x, y, p.size * (1f - localT * 0.55f) * (w.coerceAtMost(h) / 90f)),
+                color = (if (p.spin < 0) color else com.novelune.ui.theme.NoveluneColors.WarmGlow).copy(alpha = alpha)
             )
         }
     }

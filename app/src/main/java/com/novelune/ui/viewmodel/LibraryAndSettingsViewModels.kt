@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.Book
+import com.novelune.domain.model.genreDisplayName
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,12 +13,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Library screen state: search, sort, multi-select. */
+/** Library screen state: search, sort, multi-select, and real delete undo. */
 class LibraryViewModel(private val repository: NoveluneRepository) : ViewModel() {
 
     enum class Sort(val displayName: String) {
         RecentlyEdited("Recently edited"),
-        TitleAZ("Title (A-Z)"),
+        TitleAZ("Title (A–Z)"),
         Newest("Newest"),
         Oldest("Oldest")
     }
@@ -26,7 +27,13 @@ class LibraryViewModel(private val repository: NoveluneRepository) : ViewModel()
     val sort = MutableStateFlow(Sort.RecentlyEdited)
 
     val books: StateFlow<List<Book>> = combine(repository.books(), searchQuery, sort) { books, query, sortValue ->
-        val filtered = books.filter { it.title.contains(query.trim(), ignoreCase = true) }
+        val q = query.trim()
+        val filtered = if (q.isEmpty()) books else books.filter {
+            it.title.contains(q, ignoreCase = true) ||
+                it.penName.contains(q, ignoreCase = true) ||
+                it.genreName.contains(q, ignoreCase = true) ||
+                it.genres.any { k -> genreDisplayName(k).contains(q, ignoreCase = true) }
+        }
         when (sortValue) {
             Sort.RecentlyEdited -> filtered.sortedByDescending { it.updatedAt }
             Sort.TitleAZ -> filtered.sortedBy { it.title.lowercase() }
@@ -41,6 +48,13 @@ class LibraryViewModel(private val repository: NoveluneRepository) : ViewModel()
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
     )
 
+    private val _hasUndo = MutableStateFlow(false)
+    val hasUndo: StateFlow<Boolean> = _hasUndo
+    val lastDeletedCount = MutableStateFlow(0)
+
+    private var lastDeleted: List<com.novelune.data.repository.DeletedBookSnapshot> = emptyList()
+    private var undoJob: kotlinx.coroutines.Job? = null
+
     fun toggleSelection(id: Long) {
         val current = selection.value.toMutableSet()
         if (current.contains(id)) current.remove(id) else current.add(id)
@@ -50,15 +64,43 @@ class LibraryViewModel(private val repository: NoveluneRepository) : ViewModel()
     fun clearSelection() { selection.value = emptySet() }
 
     fun deleteSelected() {
-        val ids = selection.value
+        val ids = selection.value.toSet()
         if (ids.isEmpty()) return
         viewModelScope.launch {
+            val snapshots = repository.snapshotBooks(ids)
             ids.forEach { repository.deleteBook(it) }
             clearSelection()
+            lastDeleted = snapshots
+            lastDeletedCount.value = ids.size
+            _hasUndo.value = snapshots.isNotEmpty()
+            undoJob?.cancel()
+            undoJob = viewModelScope.launch {
+                kotlinx.coroutines.delay(9_000)
+                _hasUndo.value = false
+                lastDeleted = emptyList()
+            }
         }
     }
 
-    fun undo() { clearSelection() }
+    fun undo() {
+        val snapshots = lastDeleted
+        if (snapshots.isEmpty()) {
+            _hasUndo.value = false
+            return
+        }
+        undoJob?.cancel()
+        viewModelScope.launch {
+            repository.restoreBooks(snapshots)
+            lastDeleted = emptyList()
+            _hasUndo.value = false
+        }
+    }
+
+    fun dismissUndo() {
+        undoJob?.cancel()
+        _hasUndo.value = false
+        lastDeleted = emptyList()
+    }
 }
 
 /** Settings screen state: pen name, daily goal, export. */

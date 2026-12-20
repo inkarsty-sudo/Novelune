@@ -6,15 +6,15 @@ import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.Book
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
-import com.novelune.domain.model.countWords
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Editor screen state. */
 class EditorViewModel(
@@ -36,17 +36,19 @@ class EditorViewModel(
             viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
         )
 
-    /** The user-selected chapter, persisted across navigation. */
+    /** The user-selected chapter, persisted for the lifetime of this screen. */
     val activeChapterId: MutableStateFlow<Long?> = MutableStateFlow(null)
+
+    /** Words written into a chapter before Room has emitted it yet (id -> text). */
+    private val pendingByChapter = mutableMapOf<Long, String>()
+    private var initialTextForNewChapter: String? = null
+    private var creatingInitialChapter = false
 
     init {
         viewModelScope.launch {
             repository.prefs.setLastOpenedBook(bookId)
         }
     }
-
-    /** Current text being edited (screen mirrors this on change). */
-    private val pendingContent = MutableStateFlow("")
 
     /** Debounced autosave flag; true briefly after a successful save. */
     private val savedFlashState = MutableStateFlow(false)
@@ -64,23 +66,33 @@ class EditorViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun selectChapter(id: Long) {
-        // flush any pending save before switching chapters
         saveJob?.cancel()
         viewModelScope.launch {
-            val prev = pendingContent.value
-            val prevChapter = activeChapter.value
-            if (prevChapter != null && prevChapter.content != prev) {
-                repository.updateChapterContent(prevChapter.id, prev)
-            }
+            flushPendingLocked()
             activeChapterId.value = id
         }
     }
 
-    fun addChapter(title: String = "Chapter") {
+    fun addChapter(title: String? = null) {
+        saveJob?.cancel()
         viewModelScope.launch {
-            val id = repository.addChapter(bookId, title)
+            flushPendingLocked()
+            val finalTitle = if (title.isNullOrBlank()) nextChapterTitle() else title.trim()
+            val id = repository.addChapter(bookId, finalTitle)
             activeChapterId.value = id
         }
+    }
+
+    /** Builds a non-duplicating chapter title like "Chapter 4". */
+    private fun nextChapterTitle(): String {
+        val existing = chapters.value
+        val maxNum = existing.mapNotNull { ch ->
+            ch.title.trim().removePrefix("Chapter").trim().toIntOrNull()
+        }.maxOrNull() ?: existing.size
+        var candidate = maxNum + 1
+        val titles = existing.map { it.title.trim() }
+        while ("Chapter $candidate" in titles) candidate++
+        return "Chapter $candidate"
     }
 
     fun updateChapterMeta(id: Long, title: String, status: ChapterStatus) {
@@ -93,7 +105,8 @@ class EditorViewModel(
 
     fun deleteChapter(id: Long) {
         viewModelScope.launch {
-            val wasActive = activeChapterId.value == id
+            pendingByChapter.remove(id)
+            val wasActive = activeChapter.value?.id == id || activeChapterId.value == id
             repository.deleteChapter(id)
             if (wasActive) {
                 activeChapterId.value = null
@@ -107,28 +120,78 @@ class EditorViewModel(
 
     // ---------- content ----------
 
-    /** Called on every editor change; debounces + saves. */
+    /** Unflushed local edits for [chapterId] that should win over slightly-stale Room rows. */
+    fun pendingTextFor(chapterId: Long): String? = pendingByChapter[chapterId]
+
+    /** Called on every editor change; tracks text per chapter and debounces saving. */
     fun onContentChanged(text: String) {
-        pendingContent.value = text
-        saveJob?.cancel()
-        saveJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(900)
-            persist()
+        val targetId = activeChapter.value?.id
+        if (targetId != null) {
+            pendingByChapter[targetId] = text
+            scheduleSave()
+        } else {
+            // Freshly created book with zero chapters: never drop what the writer types.
+            initialTextForNewChapter = text
+            if (!creatingInitialChapter) {
+                creatingInitialChapter = true
+                saveJob?.cancel()
+                viewModelScope.launch {
+                    try {
+                        val content = initialTextForNewChapter ?: text
+                        initialTextForNewChapter = null
+                        val id = repository.addChapter(bookId, nextChapterTitle())
+                        pendingByChapter[id] = content
+                        activeChapterId.value = id
+                        flushPendingLocked()
+                    } finally {
+                        creatingInitialChapter = false
+                    }
+                }
+            }
         }
     }
 
-    /** Immediately persist pending content (used on chapter switch/exit). */
-    suspend fun flush() {
-        saveJob?.cancel()
-        persist()
+    /** Immediately persists edits for a specific chapter (used before switching). */
+    fun saveNow(chapterId: Long, text: String) {
+        viewModelScope.launch(NonCancellable) {
+            repository.updateChapterContent(chapterId, text)
+            if (pendingByChapter[chapterId] == text) pendingByChapter.remove(chapterId)
+        }
     }
 
-    private suspend fun persist() {
-        val text = pendingContent.value
-        val ch = activeChapter.value ?: return
-        if (ch.content == text) return
-        repository.updateChapterContent(ch.id, text)
-        flashSaved()
+    private fun scheduleSave() {
+        saveJob?.cancel()
+        saveJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(900)
+            flushPendingLocked()
+        }
+    }
+
+    /** Immediately persist all pending content (chapter switch or exit). */
+    suspend fun flush() {
+        saveJob?.cancel()
+        flushPendingLocked()
+    }
+
+    /** Fire-and-forget flush that completes even if the ViewModel is cleared. */
+    fun flushOnExit() {
+        viewModelScope.launch(NonCancellable) {
+            saveJob?.cancel()
+            flushPendingLocked()
+        }
+    }
+
+    private suspend fun flushPendingLocked() = withContext(NonCancellable) {
+        val snapshot = pendingByChapter.entries.map { it.key to it.value }
+        var wroteAny = false
+        for ((cid, txt) in snapshot) {
+            repository.updateChapterContent(cid, txt)
+            if (pendingByChapter[cid] == txt) {
+                pendingByChapter.remove(cid)
+                wroteAny = true
+            }
+        }
+        if (wroteAny) flashSaved()
     }
 
     private fun flashSaved() {
@@ -152,8 +215,18 @@ class EditorViewModel(
     fun updateGenreKey(key: String) {
         val b = book.value ?: return
         viewModelScope.launch {
-            // Move the picked genre to primary while keeping the rest of the selection.
+            // Promote the chosen genre to primary while preserving all other genres.
             repository.updateBook(b, genres = listOf(key) + b.genres.filter { it != key })
+        }
+    }
+
+    /** Sets the full selected genre list (must be non-empty; first key is primary). */
+    fun updateGenres(keys: List<String>) {
+        val clean = keys.distinct().filter { it.isNotBlank() }
+        if (clean.isEmpty()) return
+        val b = book.value ?: return
+        viewModelScope.launch {
+            repository.updateBook(b, genres = clean)
         }
     }
 }

@@ -1,71 +1,75 @@
 package com.novelune.ui.screen
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.delay
-import com.novelune.ui.theme.MotionTokens
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.key
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.model.Achievements
 import com.novelune.domain.helpers.friendlyShortDate
 import com.novelune.ui.components.AppCard
-import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
-import com.novelune.ui.illustration.TwinkleSparkle
+import com.novelune.ui.components.pressClickable
+import com.novelune.ui.illustration.BookCover
+import com.novelune.ui.illustration.WavyProgressIndicator
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.StatsViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.foundation.layout.width
+import java.text.NumberFormat
 
-/** Stats — daily words bar chart (7/30 days), streak sparkle, per-book totals. */
+/** Stats — streak, daily bar chart (7/30), 12-week calendar heatmap, milestone tiles, per-book totals. */
 @Composable
 fun StatsScreen(
     repository: NoveluneRepository
 ) {
     val viewModel: StatsViewModel = viewModel(
-        factory = androidx.compose.runtime.remember(repository) { AppViewModelFactory(repository) }
+        factory = remember(repository) { AppViewModelFactory(repository) }
     )
     val todayWords by viewModel.todayWords.collectAsState()
     val sessions by viewModel.sessions30.collectAsState()
@@ -79,7 +83,6 @@ fun StatsScreen(
     val sprintsTotal by repository.prefs.sprintsTotal.collectAsState(initial = 0)
     val hasBackup by repository.prefs.hasBackup.collectAsState(initial = false)
 
-    // unlock any achievements the current stats satisfy
     LaunchedEffect(allTimeWords, streak, allChapters.size, perBook.size, sprintsTotal, hasBackup) {
         val satisfied = Achievements.satisfied(
             totalWords = allTimeWords,
@@ -95,208 +98,242 @@ fun StatsScreen(
     val streakAnimated by animateIntAsState(streak, MotionTokens.ease(), label = "streak-count")
     val allTimeAnimated by animateIntAsState(allTimeWords, MotionTokens.ease(), label = "total-count")
 
-    var daysWindow by remember { mutableStateOf(7) }
-    val days = sessions.takeLast(daysWindow)
-    val maxWords = maxOf(1, days.maxOfOrNull { it.second } ?: 1)
+    var daysWindow by remember { mutableIntStateOf(7) }
+    val days = remember(sessions, daysWindow) { sessions.takeLast(daysWindow) }
+    val maxWords = remember(days) { maxOf(dailyGoal, days.maxOfOrNull { it.second } ?: 0, 1) }
+    val fmt = remember { NumberFormat.getIntegerInstance() }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NoveluneColors.Background)
+            .statusBarsPadding()
     ) {
-        Column(modifier = Modifier.padding(horizontal = 22.dp).padding(top = 56.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 22.dp).padding(top = 14.dp, bottom = 6.dp)) {
             Text("Stats", style = NoveluneTypography.headlineLarge, color = NoveluneColors.OnBackground)
-            Text("How you're writing.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 2.dp))
+            Text("Quiet proof of pages turning.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 2.dp))
         }
 
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
         ) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // streak card
-            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.SurfaceContainerHigh) {
+            // Streak card — warm tonal surface
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.PrimaryContainer) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(NoveluneColors.Primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = NoveluneColors.OnPrimary, modifier = Modifier.size(26.dp))
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("$streakAnimated day streak", style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp), color = NoveluneColors.OnPrimaryContainer)
+                        Text("Words written today: ${fmt.format(todayWords)}", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnPrimaryContainer.copy(alpha = 0.85f))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // All-time total (hide reading-min estimate when 0)
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.SurfaceContainer) {
                 Row(
                     modifier = Modifier.padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TwinkleSparkle(
-                        modifier = Modifier.size(30.dp),
-                        color = NoveluneColors.Primary,
-                        size = 30.dp
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("$streakAnimated day streak", style = NoveluneTypography.headlineMedium.copy(lineHeight = 30.sp), color = NoveluneColors.OnBackground)
-                        Text("Words written today: $todayWords", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
-                    }
-                    Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(32.dp))
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            // all-time total
-            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                     Box(
-                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
+                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(percent = 50)).background(NoveluneColors.SurfaceContainerHighest),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Star, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Rounded.Star, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(22.dp))
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("All-time words", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
-                        Text("Everything you've written in Novelune", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
-                        Text(
-                            "≈ ${((allTimeWords + 199) / 200).coerceAtLeast(1)} min read at 200 wpm",
-                            style = NoveluneTypography.bodySmall,
-                            color = NoveluneColors.TextSecondary
-                        )
+                        Text("All-time words", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnSurface)
+                        if (allTimeWords > 0) {
+                            val mins = (allTimeWords + 199) / 200
+                            Text(
+                                "≈ $mins ${if (mins == 1) "min" else "mins"} read at 200 wpm",
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.TextSecondary
+                            )
+                        } else {
+                            Text("Write your first paragraph to begin counting.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                        }
                     }
                     Text(
-                        java.text.NumberFormat.getIntegerInstance().format(allTimeAnimated),
+                        fmt.format(allTimeAnimated),
                         style = NoveluneTypography.titleLarge.copy(fontSize = 20.sp),
                         color = NoveluneColors.Primary
                     )
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // Chart
-            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+            // Daily words bar chart with 7/30 segmented selector
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.SurfaceContainer) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Daily words", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
-                        PillChip("7", onClick = { daysWindow = 7 }, selected = daysWindow == 7)
-                        PillChip("30", onClick = { daysWindow = 30 }, selected = daysWindow == 30)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Daily words", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnSurface, modifier = Modifier.weight(1f))
+                        WindowToggle(selected = daysWindow, onSelect = { daysWindow = it })
                     }
                     Spacer(Modifier.height(16.dp))
-                    key(daysWindow) {
-                        var grow by remember { mutableStateOf(false) }
-                        LaunchedEffect(Unit) { grow = true }
-                        val chartProgress by animateFloatAsState(
-                            targetValue = if (grow) 1f else 0f,
-                            animationSpec = MotionTokens.Standard,
-                            label = "chart-grow"
+
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(156.dp)
+                    ) {
+                        val n = days.size.coerceAtLeast(1)
+                        val baseY = size.height - 2.dp.toPx()
+                        val chartH = (baseY - 10.dp.toPx()).coerceAtLeast(10f)
+
+                        // Baseline axis
+                        drawLine(
+                            color = NoveluneColors.OutlineVariant,
+                            start = Offset(0f, baseY),
+                            end = Offset(size.width, baseY),
+                            strokeWidth = 1.5f.dp.toPx()
                         )
-                        Canvas(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(180.dp)
-                        ) {
-                            if (days.isEmpty()) return@Canvas
-                            val n = days.size
-                            val barSlot = size.width / n.toFloat()
-                            val barWidth = (barSlot * 0.52f).coerceAtMost(28.dp.toPx())
-                            val maxStart = if (n > 1) 0.4f * (n - 1) / n else 0f
-                            val span = (1f - maxStart).coerceAtLeast(0.01f)
-                            days.forEachIndexed { i, (date, words) ->
-                                val start = if (n > 1) 0.4f * i / n else 0f
-                                val barP = ((chartProgress - start) / span).coerceIn(0f, 1f)
-                                val barHeight = size.height * (words.toFloat() / maxWords.toFloat()) * barP
+
+                        val barSlot = size.width / n.toFloat()
+                        val barWidth = (barSlot * 0.56f).coerceAtMost(26.dp.toPx()).coerceAtLeast(4.dp.toPx())
+                        days.forEachIndexed { i, (_, words) ->
+                            if (words > 0) {
+                                val barH = ((words.toFloat() / maxWords.toFloat()) * chartH).coerceIn(2.dp.toPx(), chartH)
                                 val x = i * barSlot + (barSlot - barWidth) / 2f
-                                val y = size.height - barHeight
+                                val y = baseY - barH
                                 drawRoundRect(
-                                    color = NoveluneColors.Primary,
+                                    color = if (days[i].first == dateKey(java.util.Date())) NoveluneColors.Primary else NoveluneColors.Primary.copy(alpha = 0.72f),
                                     topLeft = Offset(x, y),
-                                    size = Size(barWidth, barHeight),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
+                                    size = Size(barWidth, barH),
+                                    cornerRadius = CornerRadius(minOf(barWidth * 0.4f, barH))
                                 )
                             }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    if (days.isEmpty()) {
-                        Text("No data yet — start writing!", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
-                    } else {
-                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        days.forEach { (date, _) ->
-                            Text(
-                                text = friendlyShortDate(date),
-                                style = NoveluneTypography.labelMedium,
-                                color = NoveluneColors.TextDim
-                            )
+
+                    // ~5 date labels (or all 7 in 7-day mode) aligned across bar slots
+                    val labelIndices = remember(days) {
+                        val n = days.size
+                        when {
+                            n == 0 -> emptyList()
+                            n <= 7 -> (0 until n).toList()
+                            else -> listOf(0, n / 4, n / 2, (3 * n) / 4, n - 1).distinct()
                         }
+                    }
+                    if (daysWindow == 7) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            val byIndex = days.withIndex().associate { (i, d) -> i to d.first }
+                            for (idx in 0 until 7) {
+                                val d = byIndex[idx]
+                                Text(
+                                    text = if (d != null) shortDayLabel(d) else "",
+                                    style = NoveluneTypography.labelSmall,
+                                    color = if (idx == 6) NoveluneColors.Primary else NoveluneColors.TextSecondary,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    } else {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            if (labelIndices.isNotEmpty()) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    labelIndices.forEachIndexed { pos, idx ->
+                                        val txt = days.getOrNull(idx)?.first?.let { shortDayLabel(it) } ?: ""
+                                        Text(
+                                            text = txt,
+                                            style = NoveluneTypography.labelSmall,
+                                            color = if (pos == labelIndices.lastIndex) NoveluneColors.Primary else NoveluneColors.TextSecondary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // activity heatmap — last 12 weeks
-            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+            // Activity heatmap — 12 Monday-aligned weeks ending this week (future days left blank)
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.SurfaceContainer) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Activity", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
+                        Text("Activity", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnSurface, modifier = Modifier.weight(1f))
                         Text("last 12 weeks", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
                     }
                     Spacer(Modifier.height(14.dp))
 
                     val heatmap = remember(sessions84) {
                         val map = sessions84.toMap()
-                        val base = java.util.Calendar.getInstance().apply {
-                            add(java.util.Calendar.DAY_OF_YEAR, -83)
-                        }
-                        Array(7) { IntArray(12) { -1 } }.also { grid ->
-                            repeat(84) { offset ->
-                                val cal = base.clone() as java.util.Calendar
-                                cal.add(java.util.Calendar.DAY_OF_YEAR, offset)
-                                val row = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1
-                                val col = offset / 7
-                                grid[row][col] = map[dateKey(cal.time)] ?: 0
+                        val todayKey = dateKey(java.util.Date())
+                        val cal = java.util.Calendar.getInstance()
+                        val mondayOffset = (cal.get(java.util.Calendar.DAY_OF_WEEK) - java.util.Calendar.MONDAY + 7) % 7
+                        cal.add(java.util.Calendar.DAY_OF_YEAR, -mondayOffset)
+                        cal.add(java.util.Calendar.WEEK_OF_YEAR, -11)
+                        Array(7) { arrayOfNulls<Int>(12) }.also { grid ->
+                            for (col in 0 until 12) {
+                                for (row in 0 until 7) {
+                                    val c = cal.clone() as java.util.Calendar
+                                    c.add(java.util.Calendar.DAY_OF_YEAR, col * 7 + row)
+                                    val key = dateKey(c.time)
+                                    if (key <= todayKey) {
+                                        grid[row][col] = map[key] ?: 0
+                                    }
+                                }
                             }
                         }
                     }
                     val goal = dailyGoal.coerceAtLeast(1)
-                    val dayLabels = listOf("", "M", "", "W", "", "F", "")
+                    val dayLabels = listOf("M", "", "W", "", "F", "", "")
 
-                    heatmap.forEachIndexed { row, cells ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                dayLabels[row],
-                                style = NoveluneTypography.labelMedium,
-                                color = NoveluneColors.TextDim,
-                                modifier = Modifier.width(14.dp)
-                            )
-                            cells.forEachIndexed { col, words ->
-                                if (words < 0) {
-                                    Box(modifier = Modifier.size(18.dp))
-                                } else {
-                                    val color = when {
-                                        words <= 0 -> NoveluneColors.SurfaceContainerHigh
-                                        words < goal / 2 -> NoveluneColors.Primary.copy(alpha = 0.35f)
-                                        words < goal -> NoveluneColors.Primary.copy(alpha = 0.65f)
-                                        else -> NoveluneColors.Primary
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        heatmap.forEachIndexed { row, cells ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = dayLabels[row],
+                                    style = NoveluneTypography.labelSmall,
+                                    color = NoveluneColors.TextDim,
+                                    modifier = Modifier.width(14.dp)
+                                )
+                                cells.forEach { words ->
+                                    if (words == null) {
+                                        Box(modifier = Modifier.size(15.dp))
+                                    } else {
+                                        val c = when {
+                                            words <= 0 -> NoveluneColors.SurfaceContainerHighest.copy(alpha = 0.6f)
+                                            words < goal / 2 -> NoveluneColors.Primary.copy(alpha = 0.32f)
+                                            words < goal -> NoveluneColors.Primary.copy(alpha = 0.65f)
+                                            else -> NoveluneColors.Primary
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(15.dp)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(c)
+                                        )
                                     }
-                                    var shown by remember { mutableStateOf(false) }
-                                    LaunchedEffect(Unit) {
-                                        delay(col * 28L)
-                                        shown = true
-                                    }
-                                    val cell by animateFloatAsState(
-                                        targetValue = if (shown) 1f else 0f,
-                                        animationSpec = MotionTokens.enter(MotionTokens.SHORT + 100),
-                                        label = "heat-cell"
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .graphicsLayer {
-                                                alpha = cell
-                                                scaleX = 0.4f + 0.6f * cell
-                                                scaleY = 0.4f + 0.6f * cell
-                                            }
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(color)
-                                    )
                                 }
                             }
                         }
@@ -308,32 +345,31 @@ fun StatsScreen(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Less", style = NoveluneTypography.labelMedium, color = NoveluneColors.TextDim)
+                        Text("Less", style = NoveluneTypography.labelSmall, color = NoveluneColors.TextDim)
                         Spacer(Modifier.width(6.dp))
                         listOf(
-                            NoveluneColors.SurfaceContainerHigh,
-                            NoveluneColors.Primary.copy(alpha = 0.35f),
+                            NoveluneColors.SurfaceContainerHighest.copy(alpha = 0.6f),
+                            NoveluneColors.Primary.copy(alpha = 0.32f),
                             NoveluneColors.Primary.copy(alpha = 0.65f),
                             NoveluneColors.Primary
                         ).forEach { c ->
                             Box(
                                 modifier = Modifier
                                     .padding(start = 4.dp)
-                                    .size(12.dp)
+                                    .size(11.dp)
                                     .clip(RoundedCornerShape(3.dp))
                                     .background(c)
                             )
                         }
                         Spacer(Modifier.width(6.dp))
-                        Text("More", style = NoveluneTypography.labelMedium, color = NoveluneColors.TextDim)
+                        Text("More", style = NoveluneTypography.labelSmall, color = NoveluneColors.TextDim)
                     }
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
 
-            // per-book totals
-            // achievements
+            // Achievements — tonal tiles with real progress toward next milestone
             SectionLabel("Achievements")
             Spacer(Modifier.height(10.dp))
             Achievements.all.chunked(2).forEach { row ->
@@ -342,34 +378,55 @@ fun StatsScreen(
                         val got = a.id in unlocked
                         AppCard(
                             modifier = Modifier.weight(1f),
-                            background = if (got) NoveluneColors.PrimaryContainer else NoveluneColors.Surface
+                            background = if (got) NoveluneColors.PrimaryContainer else NoveluneColors.SurfaceContainer
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
-                                Icon(
-                                    if (got) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
-                                    contentDescription = null,
-                                    tint = if (got) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextDim,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        if (got) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        tint = if (got) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextSecondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    if (got) {
+                                        Icon(Icons.Rounded.Check, contentDescription = "Unlocked", tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
                                 Text(
                                     a.title,
-                                    style = NoveluneTypography.labelLarge,
-                                    color = if (got) NoveluneColors.OnBackground else NoveluneColors.TextSecondary
+                                    style = NoveluneTypography.titleSmall,
+                                    color = if (got) NoveluneColors.OnPrimaryContainer else NoveluneColors.OnSurface
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     a.description,
                                     style = NoveluneTypography.bodySmall,
-                                    color = NoveluneColors.TextDim,
-                                    maxLines = 2
+                                    color = if (got) NoveluneColors.OnPrimaryContainer.copy(alpha = 0.85f) else NoveluneColors.TextSecondary
                                 )
+                                if (!got) {
+                                    val prog = milestoneProgress(a.id, allTimeWords, streak, allChapters.size, sprintsTotal, perBook.size, hasBackup)
+                                    if (prog != null && prog.second > 1) {
+                                        Spacer(Modifier.height(10.dp))
+                                        WavyProgressIndicator(
+                                            progress = (prog.first.toFloat() / prog.second.toFloat()).coerceIn(0f, 1f),
+                                            modifier = Modifier.fillMaxWidth(),
+                                            height = 10.dp,
+                                            flowing = false
+                                        )
+                                        Text(
+                                            "${fmt.format(prog.first)} / ${fmt.format(prog.second)}",
+                                            style = NoveluneTypography.labelSmall,
+                                            color = NoveluneColors.TextDim,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                    if (row.size == 1) {
-                        Spacer(Modifier.weight(1f))
-                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(10.dp))
             }
@@ -377,28 +434,111 @@ fun StatsScreen(
             Spacer(Modifier.height(6.dp))
             SectionLabel("Per book")
             Spacer(Modifier.height(10.dp))
+            if (perBook.isEmpty()) {
+                Text("Books you write will appear here.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(vertical = 8.dp))
+            }
             perBook.forEach { total ->
-                AppCard(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), background = NoveluneColors.Surface) {
+                AppCard(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), background = NoveluneColors.SurfaceContainer) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                        if (total.book != null) {
+                            BookCover(
+                                book = total.book,
+                                modifier = Modifier.width(40.dp).aspectRatio(2f / 3f),
+                                compact = true
+                            )
+                        } else {
+                            Box(modifier = Modifier.size(40.dp).background(NoveluneColors.SurfaceContainerHigh, RoundedCornerShape(4.dp)))
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(total.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 1)
+                            Text(total.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnSurface, maxLines = 1)
                             Text("${total.chapters} ${if (total.chapters == 1) "chapter" else "chapters"}", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
                         }
-                        Text("${total.words}", style = NoveluneTypography.titleLarge.copy(fontSize = 20.sp), color = NoveluneColors.Primary)
+                        Text(fmt.format(total.words), style = NoveluneTypography.titleLarge.copy(fontSize = 20.sp), color = NoveluneColors.Primary)
                     }
                 }
             }
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(36.dp))
         }
     }
+}
+
+/** 7 / 30 day window selector — tonal pill track with ONE spring sliding pill. */
+@Composable
+private fun WindowToggle(selected: Int, onSelect: (Int) -> Unit) {
+    val pos by animateFloatAsState(
+        targetValue = if (selected == 7) 0f else 1f,
+        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 560f),
+        label = "window-pill"
+    )
+    Box(
+        modifier = Modifier
+            .size(width = 128.dp, height = 44.dp)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(NoveluneColors.SurfaceContainerHigh)
+            .padding(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(0.5f)
+                .graphicsLayer { translationX = pos * size.width }
+                .clip(RoundedCornerShape(percent = 50))
+                .background(NoveluneColors.Surface)
+        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .pressClickable(onClickLabel = "Show 7 days") { onSelect(7) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("7 days", style = NoveluneTypography.labelMedium, color = if (selected == 7) NoveluneColors.Primary else NoveluneColors.TextSecondary)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .pressClickable(onClickLabel = "Show 30 days") { onSelect(30) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("30 days", style = NoveluneTypography.labelMedium, color = if (selected == 30) NoveluneColors.Primary else NoveluneColors.TextSecondary)
+            }
+        }
+    }
+}
+
+private fun shortDayLabel(key: String): String =
+    try {
+        val parts = key.split("-")
+        val months = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        "${months[parts[1].toInt() - 1]} ${parts[2].toInt()}"
+    } catch (_: Exception) {
+        friendlyShortDate(key)
+    }
+
+/** Returns (current, target) milestone numbers for measurable achievements. */
+private fun milestoneProgress(
+    id: String,
+    words: Int,
+    streak: Int,
+    chapters: Int,
+    sprints: Int,
+    books: Int,
+    hasBackup: Boolean
+): Pair<Int, Int>? = when (id) {
+    "first_book" -> Pair(books.coerceIn(0, 1), 1)
+    "words_10k" -> Pair(words.coerceIn(0, 10_000), 10_000)
+    "words_50k" -> Pair(words.coerceIn(0, 50_000), 50_000)
+    "words_100k" -> Pair(words.coerceIn(0, 100_000), 100_000)
+    "streak_7" -> Pair(streak.coerceIn(0, 7), 7)
+    "streak_30" -> Pair(streak.coerceIn(0, 30), 30)
+    "chapters_50" -> Pair(chapters.coerceIn(0, 50), 50)
+    "sprints_25" -> Pair(sprints.coerceIn(0, 25), 25)
+    "backup_1" -> Pair(if (hasBackup) 1 else 0, 1)
+    else -> null
 }

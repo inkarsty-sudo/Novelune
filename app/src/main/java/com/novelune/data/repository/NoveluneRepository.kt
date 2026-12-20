@@ -34,6 +34,13 @@ import org.json.JSONObject
 import java.util.Calendar
 import java.util.Date
 
+/** In-memory snapshot of deleted books with their chapters and bible entries (for Undo). */
+data class DeletedBookSnapshot(
+    val book: com.novelune.data.local.entity.BookEntity,
+    val chapters: List<com.novelune.data.local.entity.ChapterEntity>,
+    val bibleEntries: List<com.novelune.data.local.entity.BibleEntryEntity>
+)
+
 /** Result of importing a Markdown document as a new book. */
 data class ImportedBook(
     val bookId: Long,
@@ -193,6 +200,34 @@ class NoveluneRepository(
         chapterDao.deleteByBook(id)
         bibleDao.deleteByBook(id)
         bookDao.deleteById(id)
+    }
+
+    /** Captures books + chapters + bible entries so a multi-delete can be undone. */
+    suspend fun snapshotBooks(ids: Set<Long>): List<DeletedBookSnapshot> {
+        val out = ArrayList<DeletedBookSnapshot>()
+        for (id in ids) {
+            val b = bookDao.getByIdOnce(id) ?: continue
+            val ch = chapterDao.getByBookSuspend(id)
+            val bi = bibleDao.getByBook(id).first()
+            out.add(DeletedBookSnapshot(b, ch, bi))
+        }
+        return out
+    }
+
+    /** Restores previously deleted books, chapters and bible entries with their original ids. */
+    suspend fun restoreBooks(snapshots: List<DeletedBookSnapshot>) {
+        for (snap in snapshots) {
+            // Never overwrite a book that already exists under that id
+            if (bookDao.getByIdOnce(snap.book.id) == null) {
+                bookDao.insert(snap.book)
+                snap.chapters.forEach { c ->
+                    chapterDao.insert(c.copy(bookId = snap.book.id))
+                }
+                snap.bibleEntries.forEach { b ->
+                    bibleDao.insert(b.copy(bookId = snap.book.id))
+                }
+            }
+        }
     }
 
     // ---------- Chapters ----------

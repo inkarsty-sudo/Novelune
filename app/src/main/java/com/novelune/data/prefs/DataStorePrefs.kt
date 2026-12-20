@@ -190,7 +190,8 @@ class DataStorePrefs(private val context: Context) {
     }
 
     suspend fun setPenName(name: String) {
-        prefs.edit { it[PEN_NAME] = name.trim() }
+        // Do not trim while typing — trailing spaces in "Mary Jane" must survive.
+        prefs.edit { it[PEN_NAME] = name.take(60) }
     }
 
     suspend fun setDailyGoal(goal: Int) {

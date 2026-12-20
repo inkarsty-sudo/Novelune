@@ -72,7 +72,7 @@ fun WavyDivider(
 @Composable
 fun DoubleWavyAccent(
     modifier: Modifier = Modifier,
-    color: Color = NoveluneColors.IllTeal3,
+    color: Color = NoveluneColors.Primary,
     height: Dp = 18.dp
 ) {
     WavyDivider(modifier = modifier.height(height), color = color, periods = 2.5f)

@@ -11,24 +11,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import com.novelune.ui.illustration.reducedMotionEnabled
 import com.novelune.ui.theme.MotionTokens
 
-/**
- * Expressive click target: scales down slightly while pressed and springs back —
- * the Material 3 Expressive alternative to a ripple on flat surfaces. Keeps the
- * local indication, so any existing ripple still shows underneath.
- */
+/** Tactile press feedback: gentle compress with a clean, non-bouncy settle. */
 fun Modifier.pressClickable(
-    enabled: Boolean = true,
     onClickLabel: String? = null,
+    enabled: Boolean = true,
     role: Role? = null,
+    interactionSource: MutableInteractionSource? = null,
     onClick: () -> Unit
 ): Modifier = composed {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
+    val reduceMotion = reducedMotionEnabled()
+    val sharedSource = interactionSource ?: remember { MutableInteractionSource() }
+    val pressed by sharedSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.96f else 1f,
-        animationSpec = MotionTokens.Standard,
+        targetValue = if (pressed && enabled && !reduceMotion) 0.96f else 1f,
+        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 680f),
         label = "press-scale"
     )
     this
@@ -37,7 +36,7 @@ fun Modifier.pressClickable(
             scaleY = scale
         }
         .clickable(
-            interactionSource = interactionSource,
+            interactionSource = sharedSource,
             indication = LocalIndication.current,
             enabled = enabled,
             onClickLabel = onClickLabel,

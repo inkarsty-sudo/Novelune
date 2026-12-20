@@ -1,30 +1,34 @@
 package com.novelune.ui.illustration
 
+import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.novelune.ui.theme.NoveluneColors
 
-/**
- * A hand-crafted 4-point sparkle star (concave sides, flat).
- * Used across the whole app as the motif signature.
- */
+/** A 4-point concave sparkle star — used sparingly as the moon-and-ink accent. */
 fun sparklePath(centerX: Float, centerY: Float, radius: Float, concavity: Float = 0.14f): Path {
     val path = Path()
     path.moveTo(centerX, centerY - radius)
@@ -36,14 +40,11 @@ fun sparklePath(centerX: Float, centerY: Float, radius: Float, concavity: Float 
     return path
 }
 
-/**
- * A twinkling sparkle: gently scales 0.7–1.15 and rotates ±7° forever.
- * Respects reduced-motion (static when enabled).
- */
+/** Twinkling sparkle — gentle scale and rotation loop; static when reduced motion is on. */
 @Composable
 fun TwinkleSparkle(
     modifier: Modifier = Modifier,
-    color: Color = NoveluneColors.IllTeal5,
+    color: Color = NoveluneColors.Primary,
     size: Dp = 10.dp,
     phase: Float = 0f,
     durationMillis: Int = 2200
@@ -59,8 +60,8 @@ fun TwinkleSparkle(
         ),
         label = "twinkle"
     )
-    val scale = if (reduceMotion) 1f else 0.72f + 0.42f * progress
-    val rotation = if (reduceMotion) 0f else (progress - 0.5f) * 14f
+    val scale = if (reduceMotion) 1f else 0.76f + 0.32f * progress
+    val rotation = if (reduceMotion) 0f else (progress - 0.5f) * 10f
 
     Canvas(
         modifier = modifier
@@ -75,11 +76,36 @@ fun TwinkleSparkle(
     }
 }
 
-/** Returns true when the user reduced motion in system settings. */
+/**
+ * Returns true when system animator duration scale is 0. Re-checks on resume
+ * so toggling the accessibility setting updates immediately on return.
+ */
 @Composable
 fun reducedMotionEnabled(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return remember(context) {
-        Settings.Global.getFloat(context.contentResolver, "animator_duration_scale", 1.0f) < 0.001f
+    val context: Context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumeTick by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    @Suppress("UNUSED_VARIABLE")
+    val tick = resumeTick
+
+    return remember(context, lifecycleOwner, tick) {
+        try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1.0f
+            ) < 0.001f
+        } catch (_: Exception) {
+            false
+        }
     }
 }

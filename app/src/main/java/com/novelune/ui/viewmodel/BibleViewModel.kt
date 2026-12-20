@@ -35,15 +35,23 @@ class BibleViewModel(
         }
     }
 
-    fun addEntry(type: BibleType) {
+    fun addEntry(
+        type: BibleType,
+        title: String,
+        summary: String = "",
+        notes: String = ""
+    ) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        val nextOrder = (entries.value.filter { it.type == type }.maxOfOrNull { it.sortOrder } ?: -1) + 1
         viewModelScope.launch {
             repository.upsertBibleEntry(
                 bookId = bookId,
                 type = type,
-                title = "Untitled",
-                summary = "",
-                notes = "",
-                sortOrder = entries.value.size
+                title = cleanTitle,
+                summary = summary.trim(),
+                notes = notes.trim(),
+                sortOrder = nextOrder
             )
         }
     }
