@@ -34,6 +34,7 @@ import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import java.util.regex.PatternSyntaxException
 
 /** True when [query] is a regex pattern that fails to compile. */
@@ -125,7 +126,7 @@ fun FindPanel(
                 Text("Find in chapter", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
             },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = NoveluneShapes.small,
             colors = fieldColors()
         )
 
@@ -192,7 +193,7 @@ fun FindPanel(
                 Text("Replace with", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
             },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = NoveluneShapes.small,
             colors = fieldColors()
         )
 

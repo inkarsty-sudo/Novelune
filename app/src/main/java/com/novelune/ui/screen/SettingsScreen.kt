@@ -54,6 +54,7 @@ import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.IconPill
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.SettingsViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -178,7 +179,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                     placeholder = { Text("Your pen name", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = NoveluneShapes.small,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = NoveluneColors.Primary,
                         unfocusedBorderColor = NoveluneColors.Outline,
@@ -399,7 +400,7 @@ fun SettingsScreen(
                                 )
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = NoveluneShapes.small,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = NoveluneColors.Primary,
                                 unfocusedBorderColor = NoveluneColors.Outline,

@@ -30,6 +30,7 @@ import com.novelune.domain.model.Chapter
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 
 /** One match of the query inside one chapter, with a snippet for the result row. */
 internal data class BookSearchHit(
@@ -108,7 +109,7 @@ fun SearchPanel(
                 Text("Search every chapter…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
             },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = NoveluneShapes.small,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NoveluneColors.Primary,
                 unfocusedBorderColor = NoveluneColors.Outline,
@@ -169,7 +170,7 @@ fun SearchPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(NoveluneShapes.small)
                     .background(NoveluneColors.Surface)
                     .clickable(onClickLabel = "Open match") {
                         onOpen(hit.chapterId, hit.start, hit.end)

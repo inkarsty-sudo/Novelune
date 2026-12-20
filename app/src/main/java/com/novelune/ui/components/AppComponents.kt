@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.novelune.domain.model.ChapterStatus
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import kotlinx.coroutines.launch
 
 /** Custom pill colors. */
@@ -138,7 +139,7 @@ fun PillChip(
     Box(
         modifier = modifier
             .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(NoveluneShapes.medium)
             .background(colors.container)
             .then(if (onClick != null) Modifier.clickable(onClickLabel = label) { onClick() } else Modifier)
             .padding(horizontal = 16.dp),
@@ -153,10 +154,10 @@ fun PillChip(
 fun AppCard(
     modifier: Modifier = Modifier,
     background: Color = NoveluneColors.SurfaceContainer,
+    shape: Shape = NoveluneShapes.large,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
     val clickModifier = if (onClick != null) {
         modifier
             .clip(shape)
@@ -316,7 +317,7 @@ fun AddGenreDialog(
                             )
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = NoveluneShapes.small,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = NoveluneColors.Primary,
                             unfocusedBorderColor = NoveluneColors.Outline,

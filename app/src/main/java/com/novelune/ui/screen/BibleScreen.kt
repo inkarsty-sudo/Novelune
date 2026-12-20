@@ -59,6 +59,7 @@ import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.BibleViewModel
 import androidx.compose.ui.layout.ContentScale
@@ -237,7 +238,7 @@ fun BibleScreen(
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text("Free notes for this book…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
                             maxLines = 6,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = NoveluneShapes.small,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = NoveluneColors.Primary,
                                 unfocusedBorderColor = NoveluneColors.Outline,
@@ -296,7 +297,7 @@ private fun EditableField(label: String, value: String, onValueChange: (String) 
         modifier = modifier,
         placeholder = { Text(label, style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
         minLines = minLines,
-        shape = RoundedCornerShape(12.dp),
+        shape = NoveluneShapes.small,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NoveluneColors.Primary,
             unfocusedBorderColor = NoveluneColors.Outline,

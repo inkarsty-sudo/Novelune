@@ -95,6 +95,7 @@ import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.theme.FontFamilyLiterata
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.EditorViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -731,7 +732,7 @@ fun EditorScreen(
                                                 Text("Tag name", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
                                             },
                                             singleLine = true,
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = NoveluneShapes.small,
                                             colors = OutlinedTextFieldDefaults.colors(
                                                 focusedBorderColor = NoveluneColors.Primary,
                                                 unfocusedBorderColor = NoveluneColors.Outline,
@@ -794,7 +795,7 @@ fun EditorScreen(
                         Box(
                             modifier = Modifier
                                 .size(52.dp, 64.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(NoveluneShapes.small)
                                 .clickable(onClickLabel = "Change cover", enabled = book != null) {
                                     if (book != null) showCoverDialog = true
                                 }
@@ -805,7 +806,7 @@ fun EditorScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(NoveluneColors.SurfaceContainerHigh, RoundedCornerShape(12.dp)),
+                                        .background(NoveluneColors.SurfaceContainerHigh, NoveluneShapes.small),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(Icons.Rounded.Image, contentDescription = null, tint = NoveluneColors.TextDim, modifier = Modifier.size(18.dp))
@@ -932,7 +933,7 @@ private fun EditorParamsSheet(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(NoveluneColors.SurfaceContainer)
                 .clickable { } // consume taps inside the sheet
                 .padding(horizontal = 20.dp, vertical = 14.dp)
@@ -1173,7 +1174,7 @@ private fun FormatToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NoveluneColors.Surface, RoundedCornerShape(18.dp))
+            .background(NoveluneColors.Surface, NoveluneShapes.medium)
             .padding(vertical = 6.dp, horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1249,7 +1250,7 @@ private fun InlineBookTitle(title: String, onChange: (String) -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = NoveluneShapes.small,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NoveluneColors.Primary,
                 unfocusedBorderColor = NoveluneColors.Outline,

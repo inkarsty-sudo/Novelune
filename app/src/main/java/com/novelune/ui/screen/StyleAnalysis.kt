@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 
 /** Words too common to say anything about style. */
 private val STOPWORDS = setOf(
@@ -184,7 +185,7 @@ private fun AnalysisRow(label: String, value: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(NoveluneShapes.small)
             .background(NoveluneColors.Surface)
             .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,

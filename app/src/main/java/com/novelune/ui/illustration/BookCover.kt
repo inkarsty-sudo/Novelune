@@ -33,6 +33,7 @@ import com.novelune.domain.model.CoverEffect
 import com.novelune.domain.model.CoverKind
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import java.io.File
 
 /**
@@ -49,7 +50,7 @@ fun BookCover(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
-    val shape = if (compact) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else SquircleShapeInstance
+    val shape = if (compact) NoveluneShapes.small else SquircleShapeInstance
     when (book.coverKind) {
         CoverKind.IMAGE -> IdleCover(book.coverImagePath, modifier.clip(shape))
         CoverKind.COLOR -> ColorCover(

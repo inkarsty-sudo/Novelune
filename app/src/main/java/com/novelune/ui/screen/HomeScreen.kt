@@ -51,8 +51,10 @@ import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.illustration.HomeHeroScene
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
@@ -176,6 +178,7 @@ fun HomeScreen(
                         .padding(horizontal = 24.dp)
                         .padding(top = 6.dp),
                     background = NoveluneColors.PrimaryContainer,
+                    shape = NoveluneShapes.extraLarge,
                     onClick = { onOpenBook(resumeBook.id) }
                 ) {
                     Row(
@@ -216,6 +219,7 @@ fun HomeScreen(
                     .padding(horizontal = 24.dp)
                     .padding(top = if (resumeBook != null) 12.dp else 0.dp),
                 background = NoveluneColors.SurfaceContainerHigh,
+                shape = NoveluneShapes.extraLarge,
                 onClick = onCreateBook
             ) {
                 Row(
@@ -372,7 +376,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .width(280.dp)
                             .height(150.dp)
-                            .background(NoveluneColors.Surface, RoundedCornerShape(22.dp)),
+                            .background(NoveluneColors.Surface, NoveluneShapes.large),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("No books yet — create one above.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary)
@@ -457,7 +461,7 @@ fun HomeScreen(
 private fun LinearProgress(progress: Float) {
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(900),
+        animationSpec = MotionTokens.Effects,
         label = "linear-progress"
     )
     Box(

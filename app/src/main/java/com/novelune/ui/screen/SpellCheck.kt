@@ -36,6 +36,7 @@ import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import java.util.Locale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Spellcheck
@@ -310,7 +311,7 @@ private fun SpellIssueCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(NoveluneShapes.small)
             .background(NoveluneColors.Surface)
             .padding(12.dp)
     ) {

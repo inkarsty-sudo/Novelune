@@ -40,7 +40,10 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   checkboxes and bulk delete.
 - **Stats** — 7/30-day daily words bar chart, 12-week activity heatmap, reading-time
   estimate, streak counter, all-time total, per-book totals.
-- **Appearance** — System / Dark / Light theme with a true-black **AMOLED** option
+- **Appearance** — System / Dark / Light theme with a true-black **AMOLED** option;
+  Material 3 Expressive foundations: hand-tuned spring/easing motion tokens,
+  a unified shape scale (14/20/24/28dp cards, fields, sheets), and animated
+  screen transitions (rise + scale in, ease away out)
   (Settings → Appearance); the teal identity and all cover artwork carry over.
 - **Settings** — Pen name, daily goal stepper, custom genres (create your own labels — they
   appear in every genre picker), export to Markdown per book (SAF), import a Markdown file

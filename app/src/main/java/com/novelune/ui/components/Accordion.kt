@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 
 /**
  * Accordion card: header row + content that size-animates via animateContentSize,
@@ -55,9 +56,9 @@ fun AccordionSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(NoveluneShapes.large)
             .background(NoveluneColors.SurfaceContainer)
-            .border(1.dp, NoveluneColors.OutlineVariant, RoundedCornerShape(22.dp))
+            .border(1.dp, NoveluneColors.OutlineVariant, NoveluneShapes.large)
     ) {
         Row(
             modifier = Modifier

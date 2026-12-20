@@ -1,6 +1,10 @@
 package com.novelune.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -309,8 +313,27 @@ val NoveluneTypography = Typography(
     )
 )
 
-/** Expressive, hand-tuned spring tokens (Material 3 Expressive-style motion). */
+/** Expressive, hand-tuned motion tokens (Material 3 Expressive-style motion). */
 object MotionTokens {
+    // ---- durations (ms) ----
+    const val SHORT = 150
+    const val MEDIUM = 300
+    const val LONG = 500
+
+    // ---- easings (Material 3 curves) ----
+    /** General-purpose standard curve: slow start, quick settle. */
+    val EaseStandard: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    /** Content arriving: decelerate into place. */
+    val EaseDecelerate: Easing = CubicBezierEasing(0f, 0f, 0f, 1f)
+    /** Content leaving: accelerate away. */
+    val EaseAccelerate: Easing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
+
+    // ---- tween helpers (pair a duration with the right curve) ----
+    fun <T> ease(duration: Int = MEDIUM): TweenSpec<T> = tween(duration, easing = EaseStandard)
+    fun <T> enter(duration: Int = MEDIUM): TweenSpec<T> = tween(duration, easing = EaseDecelerate)
+    fun <T> exit(duration: Int = SHORT): TweenSpec<T> = tween(duration, easing = EaseAccelerate)
+
+    // ---- springs ----
     /** Snappy, low-overshoot entrance/exit. */
     val Standard = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.8f, stiffness = 420f)
     /** Springy hero moments — higher bounce, medium settle. */

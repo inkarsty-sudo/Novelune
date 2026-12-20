@@ -17,6 +17,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
@@ -51,6 +57,7 @@ import com.novelune.ui.screen.LibraryScreen
 import com.novelune.ui.screen.OnboardingScreen
 import com.novelune.ui.screen.SettingsScreen
 import com.novelune.ui.screen.StatsScreen
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 
@@ -88,7 +95,33 @@ fun NoveluneNav(container: AppContainer) {
         NavHost(
                 navController = navController,
                 startDestination = initialRoute,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                // Screen motion: content rises + scales into place on push and
+                // eases away on pop; the old screen fades without going anywhere.
+                enterTransition = {
+                    fadeIn(MotionTokens.enter()) +
+                        scaleIn(initialScale = 0.94f, animationSpec = MotionTokens.enter()) +
+                        slideInVertically(
+                            animationSpec = MotionTokens.enter(),
+                            initialOffsetY = { fullHeight -> fullHeight / 24 }
+                        )
+                },
+                exitTransition = {
+                    fadeOut(MotionTokens.exit()) +
+                        scaleOut(targetScale = 0.97f, animationSpec = MotionTokens.exit())
+                },
+                popEnterTransition = {
+                    fadeIn(MotionTokens.enter(MotionTokens.SHORT)) +
+                        scaleIn(initialScale = 0.97f, animationSpec = MotionTokens.enter(MotionTokens.SHORT))
+                },
+                popExitTransition = {
+                    fadeOut(MotionTokens.exit()) +
+                        scaleOut(targetScale = 0.94f, animationSpec = MotionTokens.exit()) +
+                        slideOutVertically(
+                            animationSpec = MotionTokens.exit(),
+                            targetOffsetY = { fullHeight -> fullHeight / 24 }
+                        )
+                }
             ) {
                 composable(ROUTE_ONBOARDING) {
                     OnboardingScreen(

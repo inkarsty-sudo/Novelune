@@ -71,6 +71,7 @@ import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -191,7 +192,7 @@ fun ChaptersPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(NoveluneShapes.small)
                 .background(if (active) NoveluneColors.PrimaryContainer else NoveluneColors.Surface)
                 .clickable(onClickLabel = ch.title) { onSelect(ch) }
                 .padding(horizontal = 10.dp, vertical = 9.dp),
@@ -407,7 +408,7 @@ fun PlanPanel(repository: NoveluneRepository, bookId: Long) {
             )
         },
         minLines = 10,
-        shape = RoundedCornerShape(14.dp),
+        shape = NoveluneShapes.small,
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NoveluneColors.Primary,
             unfocusedBorderColor = NoveluneColors.Outline,
@@ -492,7 +493,7 @@ private fun StatRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(NoveluneShapes.small)
             .background(NoveluneColors.Surface)
             .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -634,7 +635,7 @@ fun ToolsDrawer(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(NoveluneShapes.small)
                                     .clickable {
                                         when (val target = row.target) {
                                             is DrawerTarget.Tool -> onSelectTool(target.tool)

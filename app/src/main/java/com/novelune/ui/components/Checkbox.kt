@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.theme.NoveluneColors
+import com.novelune.ui.theme.NoveluneShapes
 
 /**
  * Flat multi-select checkbox: a 28dp rounded-square that spring-morphs
@@ -48,9 +49,9 @@ fun FlatCheckbox(
         modifier = modifier
             .size(size)
             .scale(scale)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(NoveluneShapes.small)
             .background(containerColor)
-            .border(2.dp, borderColor, RoundedCornerShape(12.dp))
+            .border(2.dp, borderColor, NoveluneShapes.small)
             .clickable(onClickLabel = if (checked) "Deselect" else "Select") { onClick() },
         contentAlignment = Alignment.Center
     ) {

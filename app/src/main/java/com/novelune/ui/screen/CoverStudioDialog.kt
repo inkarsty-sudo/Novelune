@@ -57,6 +57,7 @@ import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.illustration.SquircleShapeInstance
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import java.io.File
 
 /**
@@ -228,7 +229,7 @@ fun CoverStudioDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("Book title (optional)", color = NoveluneColors.TextDim, style = NoveluneTypography.bodyMedium) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = NoveluneShapes.small,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = NoveluneColors.Primary,
                                     unfocusedBorderColor = NoveluneColors.Outline,

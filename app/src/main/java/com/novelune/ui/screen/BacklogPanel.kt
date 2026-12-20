@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 
 /**
  * Sidebar panel: a scratch backlog of future scenes/chapter ideas — add and
@@ -63,7 +64,7 @@ fun BacklogPanel(
                     Text("Add an idea…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = NoveluneShapes.small,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = NoveluneColors.Primary,
                     unfocusedBorderColor = NoveluneColors.Outline,
@@ -103,7 +104,7 @@ fun BacklogPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(NoveluneShapes.small)
                     .background(NoveluneColors.Surface)
                     .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,

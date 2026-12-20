@@ -71,6 +71,7 @@ import com.novelune.ui.illustration.SquircleShapeInstance
 import com.novelune.ui.illustration.WaveLoader
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
+import com.novelune.ui.theme.NoveluneShapes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -378,6 +379,7 @@ fun BookOnboardingScreen(
                 AppCard(
                     modifier = Modifier.fillMaxWidth(),
                     background = NoveluneColors.Primary,
+                    shape = NoveluneShapes.extraLarge,
                     onClick = { createBook() }
                 ) {
                     Row(
@@ -828,7 +830,7 @@ private fun CharactersStep(
                             Text("Name", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim)
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = NoveluneShapes.small,
                         colors = wizardFieldColors()
                     )
                     Spacer(Modifier.height(8.dp))
@@ -844,7 +846,7 @@ private fun CharactersStep(
                             )
                         },
                         minLines = 2,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = NoveluneShapes.small,
                         colors = wizardFieldColors()
                     )
                 }
@@ -896,7 +898,7 @@ private fun DescriptionStep(description: String, onDescriptionChange: (String) -
                 )
             },
             minLines = 4,
-            shape = RoundedCornerShape(16.dp),
+            shape = NoveluneShapes.small,
             colors = wizardFieldColors()
         )
     }
@@ -927,7 +929,7 @@ private fun SynopsisStep(synopsis: String, onSynopsisChange: (String) -> Unit) {
                 )
             },
             minLines = 6,
-            shape = RoundedCornerShape(16.dp),
+            shape = NoveluneShapes.small,
             colors = wizardFieldColors()
         )
 
@@ -969,7 +971,7 @@ private fun SettingStep(setting: String, onSettingChange: (String) -> Unit) {
                 )
             },
             minLines = 4,
-            shape = RoundedCornerShape(16.dp),
+            shape = NoveluneShapes.small,
             colors = wizardFieldColors()
         )
     }
