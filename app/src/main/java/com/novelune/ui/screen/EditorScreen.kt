@@ -304,6 +304,7 @@ fun EditorScreen(
                         true
                     }
                     Key.Y -> { doRedo(); true }
+                    Key.F -> { activeTool = EditorTool.Find; true }
                     else -> false
                 }
             }

@@ -30,6 +30,8 @@ class DataStorePrefs(private val context: Context) {
         private val EDITOR_LINE_SPACING = floatPreferencesKey("editor_line_spacing")
         private val EDITOR_MARGIN = floatPreferencesKey("editor_margin")
         private val CHAPTER_TAGS = stringPreferencesKey("chapter_tags")
+        private val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        private val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
         private val POMODORO_DATE = stringPreferencesKey("pomodoro_date")
         private val POMODORO_COUNT = intPreferencesKey("pomodoro_count")
         const val DEFAULT_DAILY_GOAL = 500
@@ -193,6 +195,19 @@ class DataStorePrefs(private val context: Context) {
     suspend fun getPenName(): String = penName.first()
     suspend fun getDailyGoal(): Int = dailyGoal.first()
     suspend fun isOnboardingDone(): Boolean = onboardingDone.first()
+
+    // ---------- display preferences ----------
+    val keepScreenOn: Flow<Boolean> = prefs.data.map { it[KEEP_SCREEN_ON] ?: false }
+
+    suspend fun setKeepScreenOn(on: Boolean) {
+        prefs.edit { it[KEEP_SCREEN_ON] = on }
+    }
+
+    val privacyMode: Flow<Boolean> = prefs.data.map { it[PRIVACY_MODE] ?: false }
+
+    suspend fun setPrivacyMode(on: Boolean) {
+        prefs.edit { it[PRIVACY_MODE] = on }
+    }
 
     fun today(): String = todayKey()
 }

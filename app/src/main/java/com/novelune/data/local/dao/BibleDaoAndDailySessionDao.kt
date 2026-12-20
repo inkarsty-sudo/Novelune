@@ -14,6 +14,9 @@ interface BibleDao {
     @Query("SELECT * FROM bible_entries WHERE bookId = :bookId ORDER BY type ASC, sortOrder ASC")
     fun getByBook(bookId: Long): Flow<List<BibleEntryEntity>>
 
+    @Query("SELECT * FROM bible_entries")
+    fun all(): Flow<List<BibleEntryEntity>>
+
     @Query("SELECT * FROM bible_entries WHERE id = :id")
     fun getById(id: Long): Flow<BibleEntryEntity?>
 

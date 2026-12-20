@@ -19,12 +19,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -47,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import android.provider.OpenableColumns
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
+import com.novelune.ui.components.PillVariant
+import com.novelune.ui.components.PillColors
+import com.novelune.ui.components.ConfirmDeleteDialog
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.PillButton
@@ -86,6 +93,100 @@ fun SettingsScreen(
     val customGenres by repository.prefs.customGenres.collectAsState(initial = emptyList())
     val themeMode by repository.prefs.themeMode.collectAsState(initial = "system")
     val amoled by repository.prefs.amoled.collectAsState(initial = false)
+    val keepScreenOn by repository.prefs.keepScreenOn.collectAsState(initial = false)
+    val privacyMode by repository.prefs.privacyMode.collectAsState(initial = false)
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    var pendingRestore by remember { mutableStateOf<String?>(null) }
+    var showShortcuts by remember { mutableStateOf(false) }
+
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            backupStatus = null
+            backupStatus = runCatching {
+                val backup = repository.exportBackup()
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(backup.json.toByteArray(Charsets.UTF_8))
+                }
+                backup
+            }.fold(
+                onSuccess = { b -> "Backed up ${b.books} books · ${b.chapters} chapters · ${b.bible} bible entries" },
+                onFailure = { "Backup failed" }
+            )
+        }
+    }
+
+    val backupRestoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            backupStatus = null
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull()
+            if (text == null) {
+                backupStatus = "Couldn't read that file."
+            } else {
+                pendingRestore = text
+            }
+        }
+    }
+
+    if (pendingRestore != null) {
+        ConfirmDeleteDialog(
+            title = "Restore backup?",
+            message = "Books and chapters from the backup are added alongside your current library — nothing is deleted. Continue?",
+            confirmLabel = "Restore",
+            onConfirm = {
+                val text = pendingRestore
+                pendingRestore = null
+                if (text != null) {
+                    scope.launch {
+                        backupStatus = runCatching { repository.restoreBackup(text) }.fold(
+                            onSuccess = { r -> "Restored ${r.books} books · ${r.chapters} chapters · ${r.bible} bible entries" },
+                            onFailure = { "Restore failed — that file doesn't look like a Novelune backup." }
+                        )
+                    }
+                }
+            },
+            onDismiss = { pendingRestore = null }
+        )
+    }
+
+    if (showShortcuts) {
+        AlertDialog(
+            onDismissRequest = { showShortcuts = false },
+            containerColor = NoveluneColors.SurfaceContainer,
+            title = { Text("Editor shortcuts", style = NoveluneTypography.titleLarge, color = NoveluneColors.OnBackground) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(
+                        "Ctrl + B / I / U" to "Bold, italic, underline",
+                        "Ctrl + Z" to "Undo (Ctrl + Shift + Z redoes)",
+                        "Ctrl + Y" to "Redo",
+                        "Ctrl + F" to "Find & replace in this chapter",
+                        "Esc" to "Close the open panel or sheet",
+                        "Grid button" to "Open the full tools drawer"
+                    ).forEach { (keys, what) ->
+                        Column {
+                            Text(keys, style = NoveluneTypography.labelLarge, color = NoveluneColors.Primary)
+                            Text(what, style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                PillButton(
+                    text = "Done",
+                    onClick = { showShortcuts = false },
+                    height = 42.dp
+                )
+            }
+        )
+    }
     var newGenre by remember { mutableStateOf("") }
     var genreError by remember { mutableStateOf(false) }
 
@@ -260,6 +361,52 @@ fun SettingsScreen(
                             )
                         )
                     }
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Keep screen awake", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground)
+                            Text(
+                                "Screen stays on while Novelune is open",
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.TextDim
+                            )
+                        }
+                        Switch(
+                            checked = keepScreenOn,
+                            onCheckedChange = { v -> scope.launch { repository.prefs.setKeepScreenOn(v) } },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = NoveluneColors.OnPrimary,
+                                checkedTrackColor = NoveluneColors.Primary,
+                                checkedBorderColor = NoveluneColors.Primary,
+                                uncheckedThumbColor = NoveluneColors.TextSecondary,
+                                uncheckedTrackColor = NoveluneColors.SurfaceContainerHigh,
+                                uncheckedBorderColor = NoveluneColors.Outline
+                            )
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Privacy mode", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground)
+                            Text(
+                                "Block screenshots and app-switcher previews",
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.TextDim
+                            )
+                        }
+                        Switch(
+                            checked = privacyMode,
+                            onCheckedChange = { v -> scope.launch { repository.prefs.setPrivacyMode(v) } },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = NoveluneColors.OnPrimary,
+                                checkedTrackColor = NoveluneColors.Primary,
+                                checkedBorderColor = NoveluneColors.Primary,
+                                uncheckedThumbColor = NoveluneColors.TextSecondary,
+                                uncheckedTrackColor = NoveluneColors.SurfaceContainerHigh,
+                                uncheckedBorderColor = NoveluneColors.Outline
+                            )
+                        )
+                    }
                 }
             }
 
@@ -373,6 +520,79 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(16.dp))
+
+            Spacer(Modifier.height(16.dp))
+
+            // backup — the whole library as one .json file
+            SectionLabel("Backup")
+            Spacer(Modifier.height(8.dp))
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Save, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Full backup", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
+                            Text("Books, chapters, Story Bible and stats in one .json file", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(
+                            text = "Export backup",
+                            onClick = {
+                                backupStatus = null
+                                backupExportLauncher.launch("novelune-backup.json")
+                            },
+                            variant = PillVariant.Outlined,
+                            colors = PillColors.ghost(),
+                            height = 44.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PillButton(
+                            text = "Restore",
+                            onClick = {
+                                backupStatus = null
+                                backupRestoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                            },
+                            variant = PillVariant.Outlined,
+                            colors = PillColors.ghost(),
+                            height = 44.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (backupStatus != null) {
+                        Text(backupStatus!!, style = NoveluneTypography.bodySmall, color = NoveluneColors.Tertiary, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // keyboard shortcuts cheat sheet
+            SectionLabel("Keyboard shortcuts")
+            Spacer(Modifier.height(8.dp))
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface, onClick = { showShortcuts = true }) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Keyboard, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Editor shortcuts", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
+                        Text("Formatting, undo/redo, find — the quick reference", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = NoveluneColors.TextDim, modifier = Modifier.size(20.dp))
+                }
+            }
 
             // custom genres — user-defined labels available in every genre picker
             SectionLabel("Custom genres")

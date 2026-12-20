@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Calendar
 import java.util.Date
 
@@ -356,5 +358,161 @@ class NoveluneRepository(
             sb.append(ch.content).append("\n\n---\n\n")
         }
         return sb.toString()
+    }
+
+    // ---------- Full backup / restore (JSON, one file for the whole library) ----------
+
+    /** Everything needed to rebuild a library: serialized JSON plus item counts. */
+    data class BackupExport(val json: String, val books: Int, val chapters: Int, val bible: Int)
+
+    /** What a restore brought in. */
+    data class RestoreResult(val books: Int, val chapters: Int, val bible: Int)
+
+    suspend fun exportBackup(): BackupExport {
+        val books = bookDao.getAll().first()
+        val chapters = chapterDao.all().first()
+        val bible = bibleDao.all().first()
+        val daily = dailyDao.getRange("1970-01-01", dateKey(Date())).first()
+
+        val root = JSONObject()
+        root.put("app", "novelune")
+        root.put("version", 1)
+        root.put("exportedAt", System.currentTimeMillis())
+        root.put("books", JSONArray().also { arr ->
+            books.forEach { b ->
+                arr.put(JSONObject().apply {
+                    put("id", b.id)
+                    put("title", b.title)
+                    put("penName", b.penName)
+                    put("genre", b.genre)
+                    put("coverKind", b.coverKind)
+                    if (b.coverImagePath != null) put("coverImagePath", b.coverImagePath)
+                    if (b.coverColor != null) put("coverColor", b.coverColor)
+                    if (b.coverEffect != null) put("coverEffect", b.coverEffect)
+                    if (b.coverText != null) put("coverText", b.coverText)
+                    if (b.coverTextColor != null) put("coverTextColor", b.coverTextColor)
+                    put("createdAt", b.createdAt)
+                    put("updatedAt", b.updatedAt)
+                })
+            }
+        })
+        root.put("chapters", JSONArray().also { arr ->
+            chapters.forEach { ch ->
+                arr.put(JSONObject().apply {
+                    put("bookId", ch.bookId)
+                    put("title", ch.title)
+                    put("content", ch.content)
+                    put("sortOrder", ch.sortOrder)
+                    put("status", ch.status)
+                    put("updatedAt", ch.updatedAt)
+                })
+            }
+        })
+        root.put("bible", JSONArray().also { arr ->
+            bible.forEach { e ->
+                arr.put(JSONObject().apply {
+                    put("bookId", e.bookId)
+                    put("type", e.type)
+                    put("title", e.title)
+                    put("summary", e.summary)
+                    put("notes", e.notes)
+                    put("sortOrder", e.sortOrder)
+                })
+            }
+        })
+        root.put("daily", JSONArray().also { arr ->
+            daily.forEach { s ->
+                arr.put(JSONObject().apply {
+                    put("date", s.date)
+                    put("words", s.wordsWritten)
+                })
+            }
+        })
+        return BackupExport(root.toString(), books.size, chapters.size, bible.size)
+    }
+
+    /**
+     * Adds everything in the backup as NEW rows (ids are remapped), so a restore
+     * never collides with or overwrites existing data. Daily sessions merge by max.
+     */
+    suspend fun restoreBackup(json: String): RestoreResult {
+        val root = JSONObject(json)
+        val idMap = HashMap<Long, Long>()
+        var bookCount = 0
+
+        root.optJSONArray("books")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                fun str(k: String): String? = if (o.isNull(k)) null else o.optString(k, null)
+                val newId = bookDao.insert(
+                    BookEntity(
+                        title = o.optString("title", "Untitled story"),
+                        penName = o.optString("penName", "Writer"),
+                        genre = o.optString("genre", ""),
+                        coverKind = o.optString("coverKind", "COLOR"),
+                        coverImagePath = str("coverImagePath"),
+                        coverColor = str("coverColor"),
+                        coverEffect = str("coverEffect"),
+                        coverText = str("coverText"),
+                        coverTextColor = str("coverTextColor"),
+                        createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+                        updatedAt = o.optLong("updatedAt", System.currentTimeMillis())
+                    )
+                )
+                idMap[o.optLong("id", -1L)] = newId
+                bookCount++
+            }
+        }
+
+        var chapterCount = 0
+        root.optJSONArray("chapters")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val newBookId = idMap[o.optLong("bookId", -1L)] ?: continue
+                chapterDao.insert(
+                    ChapterEntity(
+                        bookId = newBookId,
+                        title = o.optString("title", "Untitled chapter"),
+                        content = o.optString("content", ""),
+                        sortOrder = o.optInt("sortOrder", 0),
+                        status = o.optString("status", ChapterStatus.Draft.name),
+                        updatedAt = o.optLong("updatedAt", System.currentTimeMillis())
+                    )
+                )
+                chapterCount++
+            }
+        }
+
+        var bibleCount = 0
+        root.optJSONArray("bible")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val newBookId = idMap[o.optLong("bookId", -1L)] ?: continue
+                bibleDao.insert(
+                    BibleEntryEntity(
+                        bookId = newBookId,
+                        type = o.optString("type", BibleType.Plot.name),
+                        title = o.optString("title", "Untitled entry"),
+                        summary = o.optString("summary", ""),
+                        notes = o.optString("notes", ""),
+                        sortOrder = o.optInt("sortOrder", 0)
+                    )
+                )
+                bibleCount++
+            }
+        }
+
+        root.optJSONArray("daily")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val date = o.optString("date", "")
+                if (date.isBlank()) continue
+                val words = o.optInt("words", 0)
+                val current = dailyDao.wordsForDate(date) ?: 0
+                if (words > current) dailyDao.upsert(DailySessionEntity(date = date, wordsWritten = words))
+            }
+        }
+
+        return RestoreResult(bookCount, chapterCount, bibleCount)
     }
 }

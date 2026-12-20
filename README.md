@@ -47,7 +47,9 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   every tap target, slide/fade panels, sheet and drawer, cascading heatmap and
   staggered stat bars, animated counters and save toast
   (Settings → Appearance); the teal identity and all cover artwork carry over.
-- **Settings** — Pen name, daily goal stepper, custom genres (create your own labels — they
+- **Settings** — Full JSON **backup & restore** (whole library in one file), keep-screen-awake
+  and privacy (no-screenshot) toggles, editor shortcut cheat sheet; pen name, daily goal
+  stepper, custom genres (create your own labels — they
   appear in every genre picker), export to Markdown per book (SAF), import a Markdown file
   as a new book (SAF — `# ` title, `## ` chapters, round-trips with export), about card.
 
