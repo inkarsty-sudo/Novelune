@@ -710,7 +710,7 @@ fun SettingsScreen(
                     Column {
                         Text("Novelune", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
                         Text("New moon, new story.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
-                        Text("Fully offline. No accounts.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                        Text("Offline writing. AI requests are optional and online.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
                     }
                 }
             }

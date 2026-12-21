@@ -89,6 +89,7 @@ import kotlinx.coroutines.launch
 
 /** Tools launched from the editor's Niagara-style drawer. */
 enum class EditorTool(val title: String, val icon: ImageVector) {
+    Ai("AI assistant", Icons.Rounded.AutoAwesome),
     Chapters("Chapters", Icons.Rounded.AutoStories),
     Backlog("Backlog", Icons.Rounded.ListAlt),
     Find("Find & replace", Icons.Rounded.Search),
@@ -571,6 +572,7 @@ fun ToolsDrawer(
 ) {
     val rows = remember {
         listOf(
+            DrawerRow('A', Icons.Rounded.AutoAwesome, "AI assistant", "Optional online writing help", DrawerTarget.Tool(EditorTool.Ai)),
             DrawerRow('B', Icons.Rounded.ListAlt, "Backlog", "Ideas for future scenes", DrawerTarget.Tool(EditorTool.Backlog)),
             DrawerRow('C', Icons.Rounded.AutoStories, "Chapters", "Jump, add or reorder", DrawerTarget.Tool(EditorTool.Chapters)),
             DrawerRow('F', Icons.Rounded.Search, "Find & replace", "Search this chapter, even with regex", DrawerTarget.Tool(EditorTool.Find)),

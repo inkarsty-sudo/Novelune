@@ -505,6 +505,12 @@ fun EditorScreen(
                     onClose = { activeTool = null }
                 ) {
                     when (panelTool) {
+                    EditorTool.Ai -> {
+                        val value = liveTextState.value
+                        val start = minOf(value.selection.start, value.selection.end).coerceIn(0, value.text.length)
+                        val end = maxOf(value.selection.start, value.selection.end).coerceIn(start, value.text.length)
+                        AiAssistantPanel(chapter = value.text, selectedText = value.text.substring(start, end))
+                    }
                     EditorTool.Chapters -> ChaptersPanel(
                         chapters = chapters,
                         activeId = activeChapter?.id,
