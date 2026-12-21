@@ -282,15 +282,12 @@ fun LibraryScreen(
                 }
             }
 
-            AnimatedVisibility(
-                visible = hasUndo,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                enter = fadeIn(MotionTokens.enter()) + slideInVertically(MotionTokens.spatialIntOffset(damping = 0.92f)) { it },
-                exit = fadeOut(MotionTokens.exit())
-            ) {
+            if (hasUndo) {
                 Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     shape = RoundedCornerShape(20.dp),
                     color = NoveluneColors.SurfaceContainerHighest,
                     tonalElevation = 0.dp

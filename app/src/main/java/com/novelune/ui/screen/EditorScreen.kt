@@ -150,6 +150,7 @@ private const val UNDO_LIMIT = 50
  * chapter jump and status menus, slim right tools handle, quick format ribbon,
  * bottom tool sheets, focus mode and a plain-text honest formatting style preview.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun EditorScreen(
     repository: NoveluneRepository,
