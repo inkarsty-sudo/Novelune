@@ -208,8 +208,7 @@ fun noveluneScheme(p: NovelunePalette): ColorScheme = if (p.light) {
         inverseSurface = Color(0xFF142A32),
         inverseOnSurface = Color(0xFFE4F3F3),
         inversePrimary = Color(0xFF6CE2DF),
-        scrim = Color.Black,
-        shadow = Color.Black
+        scrim = Color.Black
     )
 } else {
     darkColorScheme(
@@ -245,8 +244,7 @@ fun noveluneScheme(p: NovelunePalette): ColorScheme = if (p.light) {
         inverseSurface = Color(0xFFDFF3F4),
         inverseOnSurface = p.background,
         inversePrimary = Color(0xFF0E8C96),
-        scrim = Color.Black,
-        shadow = Color.Black
+        scrim = Color.Black
     )
 }
 
