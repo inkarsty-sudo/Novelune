@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawscope.withTransform
 import com.novelune.ui.illustration.ExpressiveKind
 import com.novelune.ui.illustration.inkShape
 import com.novelune.ui.illustration.sparklePath
@@ -86,10 +87,9 @@ fun ConfettiBurst(
                     density = densityObj
                 )
                 if (outline is Outline.Generic) {
-                    translate(
-                        left = x - s / 2f,
-                        top = y - s / 2f
-                    ) {
+                    withTransform({
+                        translate(left = x - s / 2f, top = y - s / 2f)
+                    }) {
                         drawPath(
                             path = outline.path,
                             color = (if (p.kindIdx % 3 == 0) NoveluneColors.WarmGlow else if (p.kindIdx % 3 == 1) color else NoveluneColors.Coral).copy(alpha = alpha)

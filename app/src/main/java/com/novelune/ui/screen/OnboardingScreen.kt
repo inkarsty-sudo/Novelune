@@ -181,12 +181,12 @@ private fun WelcomeStep(onContinue: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             val ribbon = listOf(
-                Triple(ExpressiveKind.Cookie7, Color(0xFFE57BA8)),
-                Triple(ExpressiveKind.Clover4, Color(0xFFA372F5)),
-                Triple(ExpressiveKind.Sunny, Color(0xFFE88A47)),
-                Triple(ExpressiveKind.Arch, Color(0xFF5B9FE0)),
-                Triple(ExpressiveKind.SoftBurst, Color(0xFF35B5A8)),
-                Triple(ExpressiveKind.Heart, Color(0xFFE06379))
+                Pair(ExpressiveKind.Cookie7, Color(0xFFE57BA8)),
+                Pair(ExpressiveKind.Clover4, Color(0xFFA372F5)),
+                Pair(ExpressiveKind.Sunny, Color(0xFFE88A47)),
+                Pair(ExpressiveKind.Arch, Color(0xFF5B9FE0)),
+                Pair(ExpressiveKind.SoftBurst, Color(0xFF35B5A8)),
+                Pair(ExpressiveKind.Heart, Color(0xFFE06379))
             )
             ribbon.forEach { (kind, tint) ->
                 Box(

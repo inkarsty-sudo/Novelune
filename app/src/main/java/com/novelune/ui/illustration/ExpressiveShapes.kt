@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -187,10 +188,9 @@ fun MorphingLoadingIndicator(
                 density = this
             )
             if (outline is Outline.Generic) {
-                translate(
-                    left = (size.width - d) * 0.5f,
-                    top = (size.height - d) * 0.5f
-                ) {
+                withTransform({
+                    translate(left = (size.width - d) * 0.5f, top = (size.height - d) * 0.5f)
+                }) {
                     drawPath(path = outline.path, color = color)
                 }
             }
