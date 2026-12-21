@@ -8,12 +8,14 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,6 +38,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,7 +49,10 @@ import com.novelune.data.repository.NoveluneRepository
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.PillVariant
+import com.novelune.ui.illustration.ExpressiveKind
 import com.novelune.ui.illustration.HomeHeroScene
+import com.novelune.ui.illustration.inkShape
+import com.novelune.ui.theme.ExpressiveMotion
 import com.novelune.ui.illustration.NibIllustration
 import com.novelune.ui.illustration.WavyDivider
 import com.novelune.ui.theme.NoveluneColors
@@ -101,13 +108,13 @@ fun OnboardingScreen(
             targetState = step,
             transitionSpec = {
                 if (targetState > initialState) {
-                    (slideInHorizontally(androidx.compose.animation.core.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 3 } +
-                        fadeIn(androidx.compose.animation.core.tween(280))) togetherWith
-                        (slideOutHorizontally(androidx.compose.animation.core.tween(260)) { -it / 4 } + fadeOut(androidx.compose.animation.core.tween(200)))
+                    (slideInHorizontally(androidx.compose.animation.core.tween(380, easing = ExpressiveMotion.EmphasizedDecelerate)) { it * 2 / 5 } +
+                        fadeIn(androidx.compose.animation.core.tween(300, easing = ExpressiveMotion.EmphasizedDecelerate))) togetherWith
+                        (slideOutHorizontally(androidx.compose.animation.core.tween(260, easing = ExpressiveMotion.EmphasizedAccelerate)) { -it / 4 } + fadeOut(androidx.compose.animation.core.tween(200)))
                 } else {
-                    (slideInHorizontally(androidx.compose.animation.core.tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { -it / 3 } +
-                        fadeIn(androidx.compose.animation.core.tween(280))) togetherWith
-                        (slideOutHorizontally(androidx.compose.animation.core.tween(260)) { it / 4 } + fadeOut(androidx.compose.animation.core.tween(200)))
+                    (slideInHorizontally(androidx.compose.animation.core.tween(380, easing = ExpressiveMotion.EmphasizedDecelerate)) { -it * 2 / 5 } +
+                        fadeIn(androidx.compose.animation.core.tween(300, easing = ExpressiveMotion.EmphasizedDecelerate))) togetherWith
+                        (slideOutHorizontally(androidx.compose.animation.core.tween(260, easing = ExpressiveMotion.EmphasizedAccelerate)) { it / 4 } + fadeOut(androidx.compose.animation.core.tween(200)))
                 }
             },
             label = "onboarding-step"
@@ -165,6 +172,31 @@ private fun WelcomeStep(onContinue: () -> Unit) {
                 .fillMaxWidth()
                 .height(210.dp)
         )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val ribbon = listOf(
+                Triple(ExpressiveKind.Cookie7, Color(0xFFE57BA8)),
+                Triple(ExpressiveKind.Clover4, Color(0xFFA372F5)),
+                Triple(ExpressiveKind.Sunny, Color(0xFFE88A47)),
+                Triple(ExpressiveKind.Arch, Color(0xFF5B9FE0)),
+                Triple(ExpressiveKind.SoftBurst, Color(0xFF35B5A8)),
+                Triple(ExpressiveKind.Heart, Color(0xFFE06379))
+            )
+            ribbon.forEach { (kind, tint) ->
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(inkShape(kind))
+                        .background(tint)
+                )
+            }
+        }
 
         WavyDivider(
             modifier = Modifier

@@ -9,6 +9,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.Outline
+import com.novelune.ui.illustration.ExpressiveKind
+import com.novelune.ui.illustration.inkShape
 import com.novelune.ui.illustration.sparklePath
 import com.novelune.ui.illustration.reducedMotionEnabled
 import com.novelune.ui.theme.NoveluneColors
@@ -32,7 +38,8 @@ fun ConfettiBurst(
                 distance = 26f + rng.nextFloat() * 74f,
                 size = 3f + rng.nextFloat() * 6f,
                 spin = rng.nextFloat() * 180f - 90f,
-                delay = rng.nextFloat() * 0.25f
+                delay = rng.nextFloat() * 0.25f,
+                kindIdx = i
             )
         }
     }
@@ -44,6 +51,14 @@ fun ConfettiBurst(
     val reduceMotion = reducedMotionEnabled()
     if (reduceMotion || (!active && progress == 0f)) return
 
+    val confettiKinds = remember {
+        listOf(null, ExpressiveKind.Cookie7, ExpressiveKind.Clover4, null, ExpressiveKind.Triangle, ExpressiveKind.Heart, null, ExpressiveKind.Squircle)
+    }
+    val outlineShapes = remember {
+        confettiKinds.filterNotNull().associateWith { inkShape(it) }
+    }
+    val densityObj = LocalDensity.current
+    val layoutDir = LocalLayoutDirection.current
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -56,10 +71,32 @@ fun ConfettiBurst(
             val x = c.x + kotlin.math.cos(p.angle) * radius
             val y = c.y + kotlin.math.sin(p.angle) * radius * 0.62f - (1f - localT) * 18f * (w / 200f)
             val alpha = (1f - localT).coerceAtLeast(0.12f)
-            drawPath(
-                sparklePath(x, y, p.size * (1f - localT * 0.55f) * (w.coerceAtMost(h) / 90f)),
-                color = (if (p.spin < 0) color else com.novelune.ui.theme.NoveluneColors.WarmGlow).copy(alpha = alpha)
-            )
+            val r = p.size * (1f - localT * 0.55f) * (w.coerceAtMost(h) / 90f)
+            val kind = confettiKinds[p.kindIdx % confettiKinds.size]
+            if (kind == null) {
+                drawPath(
+                    sparklePath(x, y, r),
+                    color = (if (p.spin < 0) color else NoveluneColors.WarmGlow).copy(alpha = alpha)
+                )
+            } else {
+                val s = r * 2.6f
+                val outline = outlineShapes[kind]?.createOutline(
+                    size = Size(s, s),
+                    layoutDirection = layoutDir,
+                    density = densityObj
+                )
+                if (outline is Outline.Generic) {
+                    translate(
+                        left = x - s / 2f,
+                        top = y - s / 2f
+                    ) {
+                        drawPath(
+                            path = outline.path,
+                            color = (if (p.kindIdx % 3 == 0) NoveluneColors.WarmGlow else if (p.kindIdx % 3 == 1) color else NoveluneColors.Coral).copy(alpha = alpha)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -69,5 +106,6 @@ private data class ConfettiParticle(
     val distance: Float,
     val size: Float,
     val spin: Float,
-    val delay: Float
+    val delay: Float,
+    val kindIdx: Int
 )

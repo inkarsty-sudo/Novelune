@@ -66,6 +66,7 @@ import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.illustration.StoryBibleIllustration
+import com.novelune.ui.illustration.bibleTypeShapeKind
 import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneShapes
@@ -243,11 +244,12 @@ fun BibleScreen(
                                         section.icon,
                                         contentDescription = null,
                                         tint = NoveluneColors.Primary,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 },
                                 modifier = Modifier.padding(bottom = 12.dp),
                                 initiallyExpanded = section.type == BibleType.Characters || section.type == BibleType.Worldbuilding,
+                                shapeKind = bibleTypeShapeKind(section.type),
                                 content = {
                                     Column(
                                         modifier = Modifier

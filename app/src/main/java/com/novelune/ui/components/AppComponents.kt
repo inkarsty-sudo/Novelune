@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.animation.core.snap
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +51,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.novelune.domain.model.ChapterStatus
 import com.novelune.ui.illustration.reducedMotionEnabled
 import com.novelune.ui.theme.MotionTokens
+import com.novelune.ui.illustration.ExpressiveKind
+import com.novelune.ui.illustration.morphShape
+import com.novelune.ui.theme.ExpressiveMotion
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.theme.NoveluneTypography
@@ -169,27 +175,63 @@ fun PillChip(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
-    colors: PillColors = if (selected) PillColors.primary() else PillColors.secondary()
+    colors: PillColors = if (selected) PillColors.primary() else PillColors.secondary(),
+    shapeKind: ExpressiveKind? = null,
+    leadingIcon: ImageVector? = null,
+    leadingColor: Color? = null
 ) {
     val bg by animateColorAsState(colors.container, MotionTokens.ease(180), label = "chip-bg")
     val fg by animateColorAsState(colors.content, MotionTokens.ease(180), label = "chip-fg")
-    val shape = RoundedCornerShape(percent = 50)
+    val reduceMotion = reducedMotionEnabled()
+    val m by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.spatial(damping = 0.92f, stiffness = 460f),
+        label = "chip-shape-m"
+    )
+    val shape: Shape = RoundedCornerShape(percent = 50)
     Box(
         modifier = modifier
-            .height(40.dp)
+            .then(if (shapeKind != null || leadingIcon != null) Modifier.height(44.dp) else Modifier.height(40.dp))
             .clip(shape)
             .background(bg)
             .then(if (onClick != null) Modifier.pressClickable(onClickLabel = label) { onClick() } else Modifier)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = if (leadingIcon != null || shapeKind != null) 14.dp else 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            style = NoveluneTypography.labelMedium,
-            color = fg,
-            maxLines = 1, overflow = TextOverflow.Ellipsis
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (shapeKind != null) {
+                val miniShape: Shape = morphShape(shapeKind, ExpressiveKind.Clover4, m, rotationDeg = m * 12f)
+                Box(
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clip(miniShape)
+                        .background(if (selected) fg else (leadingColor ?: shapeKindDefaultColor(shapeKind)))
+                )
+                Spacer(Modifier.width(8.dp))
+            } else if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = leadingColor ?: fg,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                style = NoveluneTypography.labelMedium,
+                color = fg,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
     }
+}
+
+/** Vivid accent matching [ExpressiveKind] for small unselected chip glyphs. */
+private fun shapeKindDefaultColor(kind: ExpressiveKind): Color = when (kind) {
+    ExpressiveKind.Clover4, ExpressiveKind.Flower5 -> com.novelune.ui.illustration.genreShapeColor("Romance")
+    ExpressiveKind.Arch -> com.novelune.ui.illustration.genreShapeColor("Fantasy")
+    else -> NoveluneColors.Primary
 }
 
 /** Flat tonal card (borderless by default; pass [borderColor] for a hairline). */

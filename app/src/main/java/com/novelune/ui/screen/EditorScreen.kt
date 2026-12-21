@@ -124,6 +124,7 @@ import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
+import com.novelune.ui.components.ToolbarItem
 import com.novelune.ui.components.pressClickable
 import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.illustration.WavyProgressIndicator
@@ -592,13 +593,10 @@ fun EditorScreen(
                     FormatLetter("B", "Bold text style", bold = bold, enabled = true) { bold = !bold }
                     FormatLetter("I", "Italic text style", bold = italic, italic = true) { italic = !italic }
                     FormatLetter("U", "Underlined text style", bold = underline, underline = true) { underline = !underline }
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(if (centerText) NoveluneColors.Primary else NoveluneColors.SurfaceContainer)
-                            .pressClickable(onClickLabel = "Center text style") { centerText = !centerText },
-                        contentAlignment = Alignment.Center
+                    ToolbarItem(
+                        label = "Center text style",
+                        onClick = { centerText = !centerText },
+                        active = centerText
                     ) {
                         CenterLinesIcon(tint = if (centerText) NoveluneColors.OnPrimary else NoveluneColors.TextSecondary)
                     }
@@ -1505,14 +1503,7 @@ private fun FormatToolbar(
         FormatLetter("B", "Bold", bold = bold, enabled = true, onClick = onBold)
         FormatLetter("I", "Italic", bold = italic, enabled = true, italic = true, onClick = onItalic)
         FormatLetter("U", "Underline", bold = underline, enabled = true, underline = true, onClick = onUnderline)
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(if (center) NoveluneColors.Primary else Color.Transparent)
-                .clickable(onClickLabel = "Center text") { onCenter() },
-            contentAlignment = Alignment.Center
-        ) {
+        ToolbarItem(label = "Center text", onClick = onCenter, active = center) {
             CenterLinesIcon(tint = if (center) NoveluneColors.OnPrimary else NoveluneColors.TextSecondary)
         }
     }
@@ -1528,14 +1519,7 @@ private fun FormatLetter(
     underline: Boolean = false,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(if (bold) NoveluneColors.Primary else NoveluneColors.SurfaceContainer)
-            .pressClickable(onClickLabel = label, enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
+    ToolbarItem(label = label, onClick = onClick, active = bold, enabled = enabled) {
         Text(
             letter,
             style = TextStyle(
@@ -1558,22 +1542,16 @@ private fun FormatIcon(
     active: Boolean = false,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(if (active) NoveluneColors.Primary else NoveluneColors.SurfaceContainer)
-            .pressClickable(onClickLabel = label, enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
+    ToolbarItem(label = label, onClick = onClick, active = active, enabled = enabled) {
+        val iconTint = when {
+            !enabled -> NoveluneColors.TextDim
+            active -> NoveluneColors.OnPrimary
+            else -> NoveluneColors.OnSurface
+        }
         Icon(
             icon,
             contentDescription = label,
-            tint = when {
-                !enabled -> NoveluneColors.TextDim
-                active -> NoveluneColors.OnPrimary
-                else -> NoveluneColors.OnSurface
-            },
+            tint = iconTint,
             modifier = Modifier.size(20.dp)
         )
     }

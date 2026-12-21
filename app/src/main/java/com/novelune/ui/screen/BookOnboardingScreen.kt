@@ -69,10 +69,16 @@ import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.PillVariant
+import com.novelune.ui.components.MorphingShapeBadge
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.illustration.SquircleShapeInstance
 import com.novelune.ui.illustration.WaveLoader
+import com.novelune.ui.illustration.genreShapeColor
+import com.novelune.ui.illustration.ExpressiveKind
+import com.novelune.ui.illustration.genreShapeKind
+import com.novelune.ui.illustration.reducedMotionEnabled
+import com.novelune.ui.theme.ExpressiveMotion
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
@@ -323,11 +329,32 @@ fun BookOnboardingScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
+                val reduceMotion = reducedMotionEnabled()
                 androidx.compose.animation.AnimatedContent(
                     targetState = step,
                     transitionSpec = {
-                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)) togetherWith
-                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180))
+                        val forward = targetState.ordinal >= initialState.ordinal
+                        val dir = if (forward) 1 else -1
+                        if (reduceMotion) {
+                            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)) togetherWith
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                        } else {
+                            (
+                                androidx.compose.animation.slideInHorizontally(
+                                    animationSpec = androidx.compose.animation.core.tween(360, easing = ExpressiveMotion.EmphasizedDecelerate),
+                                    initialOffsetX = { fullWidth -> dir * (fullWidth / 5) }
+                                ) + androidx.compose.animation.fadeIn(
+                                    animationSpec = androidx.compose.animation.core.tween(300, easing = ExpressiveMotion.EmphasizedDecelerate)
+                                )
+                            ) togetherWith (
+                                androidx.compose.animation.slideOutHorizontally(
+                                    animationSpec = androidx.compose.animation.core.tween(240, easing = ExpressiveMotion.EmphasizedAccelerate),
+                                    targetOffsetX = { fullWidth -> -dir * (fullWidth / 5) }
+                                ) + androidx.compose.animation.fadeOut(
+                                    animationSpec = androidx.compose.animation.core.tween(200)
+                                )
+                            )
+                        }
                     },
                     label = "book-wizard-step"
                 ) { targetStep ->
@@ -612,7 +639,9 @@ private fun GenresStep(
                         label = genre.displayName,
                         onClick = { onToggle(genre.name) },
                         selected = genre.name in selectedKeys,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        shapeKind = genreShapeKind(genre.name),
+                        leadingColor = genreShapeColor(genre.name)
                     )
                 }
             }
@@ -622,7 +651,9 @@ private fun GenresStep(
                         label = genre.displayName,
                         onClick = { onToggle(genre.name) },
                         selected = genre.name in selectedKeys,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        shapeKind = genreShapeKind(genre.name),
+                        leadingColor = genreShapeColor(genre.name)
                     )
                 }
             }
@@ -639,7 +670,9 @@ private fun GenresStep(
                                 label = name,
                                 onClick = { onToggle(customGenreKey(name)) },
                                 selected = customGenreKey(name) in selectedKeys,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                shapeKind = genreShapeKind(name),
+                                leadingColor = genreShapeColor(name)
                             )
                         }
                         repeat(3 - rowNames.size) { Spacer(Modifier.weight(1f)) }
@@ -733,12 +766,13 @@ private fun ModeOptionCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) NoveluneColors.Primary else NoveluneColors.SurfaceContainerHigh),
-                contentAlignment = Alignment.Center
+            MorphingShapeBadge(
+                selected = selected,
+                selectedKind = ExpressiveKind.Clover4,
+                baseKind = ExpressiveKind.Cookie7,
+                size = 46.dp,
+                container = NoveluneColors.SurfaceContainerHigh,
+                selectedContainer = NoveluneColors.Primary
             ) {
                 Icon(
                     icon,

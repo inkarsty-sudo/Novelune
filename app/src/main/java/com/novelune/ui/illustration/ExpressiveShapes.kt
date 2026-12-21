@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.theme.MotionTokens
+import com.novelune.ui.theme.ExpressiveMotion
 import com.novelune.ui.theme.NoveluneColors
 import kotlin.math.cos
 import kotlin.math.sin
@@ -149,40 +151,54 @@ fun MorphingLoadingIndicator(
     color: Color = NoveluneColors.Primary
 ) {
     val reduceMotion = reducedMotionEnabled()
-    if (reduceMotion) {
-        Canvas(modifier = modifier) {
-            drawPath(morphBlobPath(size, 0.25f), color = color)
-        }
-        return
-    }
-    val transition = rememberInfiniteTransition(label = "morph-loader")
-    val morphPhase by transition.animateFloat(
+    val transition = rememberInfiniteTransition(label = "ink-morph-loader")
+    val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "morph-phase"
+        animationSpec = infiniteRepeatable(tween(6400, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase"
     )
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "morph-rot"
+    val family = listOf(
+        ExpressiveKind.Cookie7,
+        ExpressiveKind.Clover4,
+        ExpressiveKind.Sunny,
+        ExpressiveKind.SoftBurst,
+        ExpressiveKind.Flower5,
+        ExpressiveKind.Cookie12,
+        ExpressiveKind.Cookie7
     )
+    val activePhase = if (reduceMotion) 0f else phase
+    val segF = (activePhase * (family.size - 1)).coerceIn(0f, (family.size - 1).toFloat())
+    val segIdx = segF.toInt().coerceAtMost(family.size - 2)
+    val local = segF - segIdx
+    val eased = ExpressiveMotion.EmphasizedStandard.transform(local)
+    val from = family[segIdx]
+    val to = family[segIdx + 1]
+    // Gentle sway that loops seamlessly at phase=0 -> 1 without snapping rotation.
+    val swayDeg = if (reduceMotion) 0f else kotlin.math.sin(activePhase * (2f * Math.PI.toFloat())) * 16f
+    val shape = if (reduceMotion) inkShape(from) else morphShape(from, to, eased, rotationDeg = swayDeg)
+
     Canvas(modifier = modifier) {
-        drawPath(
-            morphBlobPath(size, morphPhase, rotationRad = rotation * Math.PI.toFloat() / 180f),
-            color = color
-        )
+        val d = minOf(size.width, size.height)
+        if (d > 0f) {
+            val outline = shape.createOutline(
+                size = Size(d, d),
+                layoutDirection = layoutDirection,
+                density = this
+            )
+            if (outline is Outline.Generic) {
+                translate(
+                    left = (size.width - d) * 0.5f,
+                    top = (size.height - d) * 0.5f
+                ) {
+                    drawPath(path = outline.path, color = color)
+                }
+            }
+        }
     }
 }
 
-/** Kept for existing callers — now renders a smooth morphing indicator instead of rigid bars. */
+/** Kept for existing callers — renders a compact morphing cookie/clover badge. */
 @Composable
 fun WaveLoader(
     modifier: Modifier = Modifier,

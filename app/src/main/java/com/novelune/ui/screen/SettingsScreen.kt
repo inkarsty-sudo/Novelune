@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.SegmentOption
+import com.novelune.ui.components.SegmentedPillGroup
 import com.novelune.ui.components.ConfirmDeleteDialog
 import com.novelune.ui.components.IconPill
 import com.novelune.ui.components.PillButton
@@ -430,16 +432,17 @@ fun SettingsScreen(
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text("Theme", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnSurface)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("system" to "System", "dark" to "Dark", "light" to "Light").forEach { (key, label) ->
-                            PillChip(
-                                label = label,
-                                onClick = { scope.launch { repository.prefs.setThemeMode(key) } },
-                                selected = themeMode == key,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+                    SegmentedPillGroup(
+                        options = listOf(
+                            SegmentOption("system", "System"),
+                            SegmentOption("dark", "Dark"),
+                            SegmentOption("light", "Light")
+                        ),
+                        selected = themeMode,
+                        onSelect = { key -> scope.launch { repository.prefs.setThemeMode(key) } },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 48.dp
+                    )
 
                     Spacer(Modifier.height(14.dp))
                     SettingsSwitchRow(

@@ -56,6 +56,9 @@ import com.novelune.ui.components.ConfirmDeleteDialog
 import com.novelune.ui.components.ConfettiBurst
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
+import com.novelune.ui.components.PressMorphBadge
+import com.novelune.ui.components.ShapeBadge
+import com.novelune.ui.illustration.ExpressiveKind
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.pressClickable
 import com.novelune.ui.illustration.BookCover
@@ -167,13 +170,13 @@ fun HomeScreen(
                         color = NoveluneColors.Primary
                     )
                 )
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(NoveluneColors.PrimaryContainer)
-                        .pressClickable(onClickLabel = "Open settings") { onOpenSettings() },
-                    contentAlignment = Alignment.Center
+                PressMorphBadge(
+                    restKind = ExpressiveKind.Cookie7,
+                    pressedKind = ExpressiveKind.Clover4,
+                    size = 44.dp,
+                    container = NoveluneColors.PrimaryContainer,
+                    onClickLabel = "Open settings",
+                    onClick = onOpenSettings
                 ) {
                     Text(
                         text = displayName.take(1).uppercase(),
@@ -278,14 +281,20 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(NoveluneColors.Primary),
-                        contentAlignment = Alignment.Center
+                    PressMorphBadge(
+                        restKind = ExpressiveKind.Clover4,
+                        pressedKind = ExpressiveKind.SoftBurst,
+                        size = 46.dp,
+                        container = NoveluneColors.Primary,
+                        onClickLabel = "Create a new book",
+                        onClick = onCreateBook
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = NoveluneColors.OnPrimary)
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = NoveluneColors.OnPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Create a New Book", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnSurface)

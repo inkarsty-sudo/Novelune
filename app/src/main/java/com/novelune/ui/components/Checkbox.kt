@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,6 +25,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.novelune.ui.illustration.ExpressiveKind
+import com.novelune.ui.illustration.morphShape
 import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 
@@ -59,7 +60,7 @@ fun FlatCheckbox(
         animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 620f),
         label = "cb-pop"
     )
-    val shape = RoundedCornerShape(size * 0.32f)
+    val shape = morphShape(ExpressiveKind.Squircle, ExpressiveKind.Cookie4, checkProgress.coerceIn(0f, 1f))
     val cornerColor = if (checked) container else borderColor
 
     Box(

@@ -23,6 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -42,6 +46,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,6 +58,10 @@ import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.model.Achievements
 import com.novelune.domain.helpers.friendlyShortDate
 import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.SegmentOption
+import com.novelune.ui.components.SegmentedPillGroup
+import com.novelune.ui.components.ShapeBadge
+import com.novelune.ui.illustration.ExpressiveKind
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.pressClickable
 import com.novelune.ui.illustration.BookCover
@@ -128,14 +138,17 @@ fun StatsScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(NoveluneColors.Primary),
-                        contentAlignment = Alignment.Center
+                    ShapeBadge(
+                        kind = ExpressiveKind.Sunny,
+                        size = 52.dp,
+                        container = NoveluneColors.WarmGlow
                     ) {
-                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = NoveluneColors.OnPrimary, modifier = Modifier.size(26.dp))
+                        Icon(
+                            Icons.Rounded.LocalFireDepartment,
+                            contentDescription = null,
+                            tint = NoveluneColors.IllDark,
+                            modifier = Modifier.size(28.dp)
+                        )
                     }
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -382,12 +395,33 @@ fun StatsScreen(
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        if (got) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
-                                        contentDescription = null,
-                                        tint = if (got) NoveluneColors.OnPrimaryContainer else NoveluneColors.TextSecondary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    if (got) {
+                                        ShapeBadge(
+                                            kind = achievementShapeKind(a.id),
+                                            size = 52.dp,
+                                            container = achievementColor(a.id)
+                                        ) {
+                                            Icon(
+                                                achievementIcon(a.id),
+                                                contentDescription = null,
+                                                tint = NoveluneColors.IllDark,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        }
+                                    } else {
+                                        ShapeBadge(
+                                            kind = ExpressiveKind.Circle,
+                                            size = 48.dp,
+                                            container = NoveluneColors.SurfaceContainerHighest
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Lock,
+                                                contentDescription = "Locked",
+                                                tint = NoveluneColors.TextSecondary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
                                     Spacer(Modifier.weight(1f))
                                     if (got) {
                                         Icon(Icons.Rounded.Check, contentDescription = "Unlocked", tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(18.dp))
@@ -469,47 +503,55 @@ fun StatsScreen(
 /** 7 / 30 day window selector — tonal pill track with ONE spring sliding pill. */
 @Composable
 private fun WindowToggle(selected: Int, onSelect: (Int) -> Unit) {
-    val pos by animateFloatAsState(
-        targetValue = if (selected == 7) 0f else 1f,
-        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 560f),
-        label = "window-pill"
+    SegmentedPillGroup(
+        options = listOf(
+            SegmentOption(7, "7 days"),
+            SegmentOption(30, "30 days")
+        ),
+        selected = selected,
+        onSelect = onSelect,
+        modifier = Modifier.width(152.dp),
+        height = 44.dp,
+        showCheck = false
     )
-    Box(
-        modifier = Modifier
-            .size(width = 128.dp, height = 44.dp)
-            .clip(RoundedCornerShape(percent = 50))
-            .background(NoveluneColors.SurfaceContainerHigh)
-            .padding(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(0.5f)
-                .graphicsLayer { translationX = pos * size.width }
-                .clip(RoundedCornerShape(percent = 50))
-                .background(NoveluneColors.Surface)
-        )
-        Row(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .pressClickable(onClickLabel = "Show 7 days") { onSelect(7) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("7 days", style = NoveluneTypography.labelMedium, color = if (selected == 7) NoveluneColors.Primary else NoveluneColors.TextSecondary)
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .pressClickable(onClickLabel = "Show 30 days") { onSelect(30) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("30 days", style = NoveluneTypography.labelMedium, color = if (selected == 30) NoveluneColors.Primary else NoveluneColors.TextSecondary)
-            }
-        }
-    }
+}
+
+private fun achievementShapeKind(id: String): ExpressiveKind = when (id) {
+    "first_book" -> ExpressiveKind.Octagon
+    "words_10k" -> ExpressiveKind.Cookie7
+    "words_50k" -> ExpressiveKind.Clover4
+    "words_100k" -> ExpressiveKind.VerySunny
+    "streak_7" -> ExpressiveKind.Flower8
+    "streak_30" -> ExpressiveKind.SoftBurst
+    "chapters_50" -> ExpressiveKind.Arch
+    "sprints_25" -> ExpressiveKind.Gem
+    "backup_1" -> ExpressiveKind.Diamond
+    else -> ExpressiveKind.Cookie12
+}
+
+private fun achievementColor(id: String): Color = when (id) {
+    "first_book" -> Color(0xFF35B5A8)
+    "words_10k" -> Color(0xFFE57BA8)
+    "words_50k" -> Color(0xFFA372F5)
+    "words_100k" -> Color(0xFFF2C46C)
+    "streak_7" -> Color(0xFFE88A47)
+    "streak_30" -> Color(0xFFE06379)
+    "chapters_50" -> Color(0xFF5B9FE0)
+    "sprints_25" -> Color(0xFF6CCB9B)
+    "backup_1" -> Color(0xFF8FB8F0)
+    else -> NoveluneColors.WarmGlow
+}
+
+private fun achievementIcon(id: String): ImageVector = when (id) {
+    "first_book" -> Icons.Rounded.AutoStories
+    "words_10k" -> Icons.Rounded.Edit
+    "words_50k" -> Icons.Rounded.Star
+    "words_100k" -> Icons.Rounded.EmojiEvents
+    "streak_7", "streak_30" -> Icons.Rounded.LocalFireDepartment
+    "chapters_50" -> Icons.Rounded.Save
+    "sprints_25" -> Icons.Rounded.Timer
+    "backup_1" -> Icons.Rounded.Save
+    else -> Icons.Rounded.EmojiEvents
 }
 
 private fun shortDayLabel(key: String): String =

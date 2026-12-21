@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.novelune.ui.theme.MotionTokens
+import com.novelune.ui.illustration.ExpressiveKind
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.theme.NoveluneTypography
@@ -43,6 +44,7 @@ fun AccordionSection(
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
     subtitle: String? = null,
+    shapeKind: ExpressiveKind? = null,
     content: @Composable () -> Unit
 ) {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
@@ -66,8 +68,20 @@ fun AccordionSection(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp), contentAlignment = Alignment.Center) {
-                icon()
+            if (shapeKind != null) {
+                MorphingShapeBadge(
+                    selected = expanded,
+                    selectedKind = shapeKind,
+                    baseKind = ExpressiveKind.Circle,
+                    size = 38.dp,
+                    container = NoveluneColors.SurfaceContainerHighest,
+                    selectedContainer = NoveluneColors.PrimaryContainer,
+                    content = icon
+                )
+            } else {
+                Box(modifier = Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp), contentAlignment = Alignment.Center) {
+                    icon()
+                }
             }
             Spacer(Modifier.width(14.dp))
             if (subtitle == null) {

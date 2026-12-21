@@ -50,12 +50,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.friendlyDate
+import com.novelune.ui.illustration.genreShapeColor
+import com.novelune.ui.illustration.genreShapeKind
+import com.novelune.ui.illustration.inkShape
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.ConfirmDeleteDialog
 import com.novelune.ui.components.FlatCheckbox
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.PillVariant
+import com.novelune.ui.components.pressClickable
 import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.illustration.EmptyShelfIllustration
 import com.novelune.ui.theme.MotionTokens
@@ -149,10 +153,25 @@ fun LibraryScreen(
             placeholder = { Text("Search title, genre or pen name…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = NoveluneColors.TextSecondary) },
             trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.searchQuery.value = "" }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = NoveluneColors.TextSecondary)
-                    }
+                Box(
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(NoveluneColors.SurfaceContainerHigh)
+                        .pressClickable(
+                            onClickLabel = "Clear search",
+                            enabled = searchQuery.isNotEmpty(),
+                            onClick = { viewModel.searchQuery.value = "" }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (searchQuery.isNotEmpty()) Icons.Rounded.Close else Icons.Rounded.Search,
+                        contentDescription = if (searchQuery.isNotEmpty()) "Clear search" else "Search",
+                        tint = if (searchQuery.isNotEmpty()) NoveluneColors.OnSurface else NoveluneColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             },
             singleLine = true,
@@ -245,12 +264,24 @@ fun LibraryScreen(
                                             color = NoveluneColors.OnSurface,
                                             maxLines = 2
                                         )
-                                        Text(
-                                            text = book.genreName,
-                                            style = NoveluneTypography.labelSmall,
-                                            color = NoveluneColors.Primary,
-                                            modifier = Modifier.padding(top = 2.dp)
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(top = 3.dp)
+                                        ) {
+                                            val gKey = book.genres.firstOrNull().orEmpty()
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(13.dp)
+                                                    .clip(inkShape(genreShapeKind(gKey)))
+                                                    .background(genreShapeColor(gKey))
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = book.genreName,
+                                                style = NoveluneTypography.labelSmall,
+                                                color = NoveluneColors.Primary
+                                            )
+                                        }
                                         Text(
                                             text = friendlyDate(book.updatedAt),
                                             style = NoveluneTypography.labelSmall,

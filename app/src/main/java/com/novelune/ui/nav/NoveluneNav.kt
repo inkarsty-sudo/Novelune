@@ -1,5 +1,6 @@
 package com.novelune.ui.nav
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -34,6 +35,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -50,7 +54,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.novelune.di.AppContainer
+import com.novelune.ui.components.PressMorphBadge
 import com.novelune.ui.components.pressClickable
+import com.novelune.ui.illustration.ExpressiveKind
+import com.novelune.ui.illustration.inkShape
+import com.novelune.ui.illustration.morphShape
+import com.novelune.ui.theme.ExpressiveMotion
 import com.novelune.ui.screen.BibleScreen
 import com.novelune.ui.screen.BookOnboardingScreen
 import com.novelune.ui.screen.ChaptersScreen
@@ -102,7 +111,7 @@ fun NoveluneNav(container: AppContainer) {
             startDestination = initialRoute,
             modifier = Modifier.weight(1f),
             enterTransition = {
-                fadeIn(MotionTokens.enter(240)) +
+                fadeIn(androidx.compose.animation.core.tween(320, easing = ExpressiveMotion.EmphasizedDecelerate)) +
                     slideInHorizontally(
                         animationSpec = MotionTokens.spatialIntOffset(damping = 0.95f, stiffness = 560f),
                         initialOffsetX = { it / 6 }
@@ -112,10 +121,10 @@ fun NoveluneNav(container: AppContainer) {
                 fadeOut(MotionTokens.exit(180))
             },
             popEnterTransition = {
-                fadeIn(MotionTokens.enter(220))
+                fadeIn(androidx.compose.animation.core.tween(280, easing = ExpressiveMotion.EmphasizedDecelerate))
             },
             popExitTransition = {
-                fadeOut(MotionTokens.exit(180)) +
+                fadeOut(androidx.compose.animation.core.tween(200, easing = ExpressiveMotion.EmphasizedAccelerate)) +
                     slideOutHorizontally(
                         animationSpec = MotionTokens.spatialIntOffset(damping = 0.95f, stiffness = 560f),
                         targetOffsetX = { it / 6 }
@@ -208,14 +217,14 @@ fun NoveluneNav(container: AppContainer) {
     }
 }
 
-private data class NavTab(val route: String, val icon: ImageVector, val label: String)
+private data class NavTab(val route: String, val icon: ImageVector, val label: String, val kind: ExpressiveKind)
 
 /** Tab order: Home, Library, [center Write FAB], Stats, Settings. */
 private val NAV_TABS = listOf(
-    NavTab(ROUTE_HOME, Icons.Rounded.Home, "Home"),
-    NavTab(ROUTE_LIBRARY, Icons.Rounded.AutoStories, "Library"),
-    NavTab(ROUTE_STATS, Icons.Rounded.BarChart, "Stats"),
-    NavTab(ROUTE_SETTINGS, Icons.Rounded.Settings, "Settings")
+    NavTab(ROUTE_HOME, Icons.Rounded.Home, "Home", ExpressiveKind.Squircle),
+    NavTab(ROUTE_LIBRARY, Icons.Rounded.AutoStories, "Library", ExpressiveKind.Cookie7),
+    NavTab(ROUTE_STATS, Icons.Rounded.BarChart, "Stats", ExpressiveKind.Clover4),
+    NavTab(ROUTE_SETTINGS, Icons.Rounded.Settings, "Settings", ExpressiveKind.Cookie4)
 )
 
 private fun switchTab(navController: NavController, route: String) {
@@ -247,21 +256,43 @@ private fun BottomNavigationBar(navController: NavController, currentRoute: Stri
                     ROUTE_SETTINGS -> 4
                     else -> 0
                 }
-                val pillWidth = if (slotW < 62.dp) slotW - 4.dp else 62.dp
+                val pillWidth = if (slotW < 56.dp) (slotW - 4.dp).coerceAtLeast(24.dp) else 52.dp
                 val targetX = slotW * (activeIdx + 0.5f) - pillWidth / 2f
                 val pillX by animateDpAsState(
                     targetValue = targetX,
                     animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 560f),
                     label = "nav-pill-x"
                 )
+                val targetKind = when (activeIdx) {
+                    0 -> NAV_TABS[0].kind
+                    1 -> NAV_TABS[1].kind
+                    3 -> NAV_TABS[2].kind
+                    else -> NAV_TABS[3].kind
+                }
+                var fromKind by remember { mutableStateOf(targetKind) }
+                var toKind by remember { mutableStateOf(targetKind) }
+                val morph = remember { Animatable(1f) }
+                LaunchedEffect(targetKind) {
+                    if (toKind != targetKind) {
+                        fromKind = toKind
+                        toKind = targetKind
+                        morph.snapTo(0f)
+                        morph.animateTo(1f, ExpressiveMotion.spatial(damping = 0.92f, stiffness = 520f))
+                    }
+                }
+                val navShape = if (morph.value >= 1f) {
+                    inkShape(toKind)
+                } else {
+                    morphShape(fromKind, toKind, morph.value)
+                }
 
-                // ONE shared sliding pill behind the active tab icon
+                // ONE shared sliding pill behind the active tab icon — morphs shape per tab
                 Box(
                     modifier = Modifier
                         .offset(x = pillX, y = 4.dp)
                         .width(pillWidth)
-                        .height(36.dp)
-                        .clip(CircleShape)
+                        .height(34.dp)
+                        .clip(navShape)
                         .background(NoveluneColors.PrimaryContainer)
                 )
 
@@ -333,31 +364,20 @@ private fun TabSlot(tab: NavTab, active: Boolean, modifier: Modifier = Modifier,
 
 @Composable
 private fun WriteFab(onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val corner by animateDpAsState(
-        targetValue = if (pressed) 18.dp else 27.dp,
-        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 620f),
-        label = "fab-corner"
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = MotionTokens.spatial(damping = 0.92f, stiffness = 680f),
-        label = "fab-scale"
-    )
-    val shape = RoundedCornerShape(corner)
-    Box(
-        modifier = Modifier
-            .size(54.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(shape)
-            .background(NoveluneColors.Primary)
-            .pressClickable(onClickLabel = "New book", interactionSource = interaction, onClick = onClick),
-        contentAlignment = Alignment.Center
+    PressMorphBadge(
+        restKind = ExpressiveKind.Cookie7,
+        pressedKind = ExpressiveKind.Clover4,
+        size = 54.dp,
+        container = NoveluneColors.Primary,
+        contentColor = NoveluneColors.OnPrimary,
+        onClickLabel = "New book",
+        onClick = onClick
     ) {
-        Icon(Icons.Rounded.Edit, contentDescription = "New book", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(24.dp))
+        Icon(
+            Icons.Rounded.Edit,
+            contentDescription = "New book",
+            tint = NoveluneColors.OnPrimary,
+            modifier = Modifier.size(24.dp)
+        )
     }
 }
