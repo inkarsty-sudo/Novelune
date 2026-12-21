@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +67,8 @@ import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.SettingsViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Settings — pen name, daily goal stepper, export, import, about. */
 @Composable
@@ -85,6 +88,7 @@ fun SettingsScreen(
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var exporting by remember { mutableStateOf<Long?>(null) }
     var pendingBook by remember { mutableStateOf<Long?>(null) }
+    var pendingHtmlBook by rememberSaveable { mutableStateOf<Long?>(null) }
 
     var importing by remember { mutableStateOf(false) }
     var importStatus by remember { mutableStateOf<String?>(null) }
@@ -248,6 +252,41 @@ fun SettingsScreen(
                 pendingBook = null
             }
         }
+    }
+
+    val htmlExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/html")
+    ) { uri ->
+        val bookId = pendingHtmlBook
+        pendingHtmlBook = null
+        if (uri != null && bookId != null) {
+            val title = books.firstOrNull { it.id == bookId }?.title ?: "book"
+            exporting = bookId
+            scope.launch {
+                try {
+                    val html = repository.exportBookHtml(bookId)
+                    withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openOutputStream(uri)
+                            ?: throw java.io.IOException("Could not open export file")
+                        stream.use { it.write(html.toByteArray(Charsets.UTF_8)) }
+                    }
+                    exportStatus = "Exported “$title” as HTML"
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    exportStatus = "HTML export failed"
+                } finally {
+                    exporting = null
+                }
+            }
+        }
+    }
+
+    fun exportHtml(bookId: Long) {
+        val book = books.firstOrNull { it.id == bookId } ?: return
+        pendingHtmlBook = bookId
+        exportStatus = null
+        htmlExportLauncher.launch("${book.title.ifBlank { "book" }}.html")
     }
 
     fun exportBook(bookId: Long) {
@@ -451,6 +490,32 @@ fun SettingsScreen(
                                     style = NoveluneTypography.labelMedium,
                                     color = if (exporting == book.id) NoveluneColors.TextDim else NoveluneColors.Primary
                                 )
+                            }
+                        }
+                    }
+                    if (exportStatus != null) {
+                        Text(exportStatus!!, style = NoveluneTypography.bodySmall, color = NoveluneColors.Tertiary, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Export to HTML", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
+                    Text("A self-contained, printable page with a table of contents. Text is exported as plain text.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                    if (books.isEmpty()) {
+                        Text("No books yet — create one first.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                    } else {
+                        books.forEach { book ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                    .clickable(enabled = exporting == null, onClickLabel = "Export ${book.title} as HTML") { exportHtml(book.id) }
+                                    .padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(book.title, style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f), maxLines = 1)
+                                Text(if (exporting == book.id) "Exporting…" else "Export HTML", style = NoveluneTypography.labelMedium, color = NoveluneColors.Primary)
                             }
                         }
                     }

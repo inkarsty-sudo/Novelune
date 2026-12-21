@@ -9,6 +9,8 @@ import com.novelune.data.local.entity.BookEntity
 import com.novelune.data.local.entity.ChapterEntity
 import com.novelune.data.local.entity.DailySessionEntity
 import com.novelune.data.prefs.DataStorePrefs
+import com.novelune.domain.helpers.HtmlChapter
+import com.novelune.domain.helpers.exportBookHtml
 import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.helpers.parseMarkdownBook
 import com.novelune.domain.model.decodeGenreKeys
@@ -342,6 +344,12 @@ class NoveluneRepository(
     }
 
     // ---------- Export ----------
+    suspend fun exportBookHtml(bookId: Long): String {
+        val book = bookDao.getByIdOnce(bookId) ?: throw IllegalArgumentException("Book not found")
+        val chapters = chapterDao.getByBookSuspend(bookId).sortedBy { it.sortOrder }
+        return exportBookHtml(book.title, book.penName, chapters.map { HtmlChapter(it.title, it.content) })
+    }
+
     suspend fun exportBookMarkdown(bookId: Long): String {
         val book = bookDao.getByIdOnce(bookId) ?: return "# No book found\n"
         val chapters = chapterDao.getByBookSuspend(bookId)

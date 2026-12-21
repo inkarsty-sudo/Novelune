@@ -46,6 +46,8 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   to real chapters with one tap (the idea leaves the queue)
 - **Export a whole book as Markdown** — from the home card's ⋮ menu; the editor
   search summary now reports the total words living in the matched chapters
+- **HTML export** — save a whole book as a standalone, printable HTML page with a linked
+  table of contents. Manuscript text is escaped and kept as plain text, not rendered Markdown.
 - **Book targets** — set a word goal per book (None / 25k / 50k / 100k); the home card
   shows a progress bar with `12.3k / 50k words`, the parameters sheet shows the live count
 - **Achievements** — nine unlockable badges (first story, word milestones, streaks, sprint
