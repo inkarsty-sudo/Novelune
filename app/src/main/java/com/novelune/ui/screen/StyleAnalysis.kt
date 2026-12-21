@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.novelune.domain.helpers.revisionInsights
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
@@ -122,6 +123,7 @@ private fun easeLabel(ease: Double): String = when {
 @Composable
 fun AnalysisPanel(text: String) {
     val report = remember(text) { analyzeStyle(text) }
+    val insights = remember(text) { revisionInsights(text) }
 
     if (report == null) {
         Text(
@@ -169,6 +171,30 @@ fun AnalysisPanel(text: String) {
         }
 
         Spacer(Modifier.height(14.dp))
+        SectionLabel("Revision checklist")
+        Spacer(Modifier.height(6.dp))
+        AnalysisRow("Reading time", "≈ ${insights.readingMinutes} min")
+        AnalysisRow("Reading aloud", "≈ ${insights.speakingMinutes} min")
+        AnalysisRow("Unique words", "${insights.uniqueWords}")
+        AnalysisRow("Long paragraphs (>150 words)", "${insights.longParagraphs}")
+        if (insights.repeatedWords.isNotEmpty()) {
+            Text(
+                "Repeated adjacent words — review in context",
+                style = NoveluneTypography.bodySmall,
+                color = NoveluneColors.TextDim
+            )
+            Spacer(Modifier.height(6.dp))
+            insights.repeatedWords.take(5).forEach { (word, count) ->
+                AnalysisRow(word, "×$count")
+            }
+        }
+        Text(
+            "Estimates use 200 words/min reading and 130 words/min aloud.",
+            style = NoveluneTypography.bodySmall,
+            color = NoveluneColors.TextDim
+        )
+
+        Spacer(Modifier.height(14.dp))
         SectionLabel("Totals")
         Spacer(Modifier.height(6.dp))
         AnalysisRow(
@@ -176,6 +202,7 @@ fun AnalysisPanel(text: String) {
             value = "${report.wordCount} · ${report.paragraphCount}"
         )
         AnalysisRow(label = "Characters", value = "${report.charCount}")
+        AnalysisRow(label = "Characters without spaces", value = "${insights.charactersWithoutWhitespace}")
     }
 }
 

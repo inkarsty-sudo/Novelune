@@ -27,7 +27,8 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   scrubber. Find & replace supports
   regex, match case and replace-all; Proofread reads the chapter aloud (TTS with speed
   control); Style analysis reports Flesch readability, sentence stats and overused
-  words. **Search** looks across every chapter with highlighted snippets and
+  words. Its revision checklist estimates reading and speaking time, counts unique words
+  and long paragraphs, and flags adjacent repeated words for review. **Search** looks across every chapter with highlighted snippets and
   jump-to-match (optionally filtered by tag), **Backlog** collects ideas for future
   scenes, chapters take up to 8 labels, and a pomodoro **Timer** runs focus sprints
   with a daily completed counter. Plus focus mode, debounced autosave, keyboard
