@@ -38,6 +38,10 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     packaging {
         resources.excludes += "/META-INF/"
         jniLibs {
@@ -83,6 +87,8 @@ dependencies {
 
     testImplementation(libs.junitTest)
     testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling.preview)
 }

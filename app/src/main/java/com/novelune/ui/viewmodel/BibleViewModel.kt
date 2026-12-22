@@ -6,7 +6,6 @@ import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.BibleEntry
 import com.novelune.domain.model.BibleType
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -21,30 +20,18 @@ class BibleViewModel(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
     )
 
-    fun upsert(entry: BibleEntry) {
+    /** Creates an unnamed entry at the end of its section and reports its id. */
+    fun addEntry(type: BibleType, onCreated: (Long) -> Unit) {
         viewModelScope.launch {
-            repository.upsertBibleEntry(
-                id = entry.id,
-                bookId = entry.bookId,
-                type = entry.type,
-                title = entry.title,
-                summary = entry.summary,
-                notes = entry.notes,
-                sortOrder = entry.sortOrder
-            )
-        }
-    }
-
-    fun addEntry(type: BibleType) {
-        viewModelScope.launch {
-            repository.upsertBibleEntry(
+            val id = repository.addBibleEntry(
                 bookId = bookId,
                 type = type,
-                title = "Untitled",
+                title = "",
                 summary = "",
                 notes = "",
-                sortOrder = entries.value.size
+                sortOrder = (entries.value.maxOfOrNull { it.sortOrder } ?: -1) + 1
             )
+            onCreated(id)
         }
     }
 

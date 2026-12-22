@@ -8,19 +8,28 @@ import com.novelune.data.local.dao.BibleDao
 import com.novelune.data.local.dao.BookDao
 import com.novelune.data.local.dao.ChapterDao
 import com.novelune.data.local.dao.DailySessionDao
+import com.novelune.data.local.dao.StoryDao
 import com.novelune.data.local.entity.BibleEntryEntity
 import com.novelune.data.local.entity.BookEntity
 import com.novelune.data.local.entity.ChapterEntity
 import com.novelune.data.local.entity.DailySessionEntity
+import com.novelune.data.local.entity.EntryChapterEntity
+import com.novelune.data.local.entity.EntryRelationEntity
+import com.novelune.data.local.entity.EventEntryEntity
+import com.novelune.data.local.entity.TimelineEventEntity
 
 @Database(
     entities = [
         BookEntity::class,
         ChapterEntity::class,
         BibleEntryEntity::class,
-        DailySessionEntity::class
+        DailySessionEntity::class,
+        EntryRelationEntity::class,
+        EntryChapterEntity::class,
+        TimelineEventEntity::class,
+        EventEntryEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chapterDao(): ChapterDao
     abstract fun bibleDao(): BibleDao
     abstract fun dailySessionDao(): DailySessionDao
+    abstract fun storyDao(): StoryDao
 
     companion object {
         const val NAME = "novelune.db"
@@ -40,7 +50,10 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     NAME
                 )
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_2_3)
+                    // Only the pre-release v1 schema may be wiped. Never widen this: the
+                    // database holds the writer's books, so every bump needs a migration.
+                    .fallbackToDestructiveMigrationFrom(1)
                     .build()
                 INSTANCE = instance
                 instance

@@ -20,14 +20,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -46,12 +41,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.BibleEntry
 import com.novelune.domain.model.BibleType
+import com.novelune.domain.model.EntryField
 import com.novelune.ui.components.AccordionSection
 import com.novelune.ui.components.AppCard
 import com.novelune.ui.components.IconPill
@@ -68,28 +63,14 @@ import androidx.compose.foundation.Image
 import com.novelune.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-private data class BibleSection(
-    val type: BibleType,
-    val title: String,
-    val subtitle: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector
-)
-
-private val SECTIONS = listOf(
-    BibleSection(BibleType.Worldbuilding, "Worldbuilding", "Create the universe of your story.", Icons.Rounded.AutoStories),
-    BibleSection(BibleType.Characters, "Characters", "Bring your characters to life.", Icons.Rounded.Person),
-    BibleSection(BibleType.Plot, "Plot Overview", "Outline your story's journey.", Icons.Rounded.TrendingUp),
-    BibleSection(BibleType.Themes, "Themes & Motifs", "Explore the deeper meaning.", Icons.Rounded.Lightbulb),
-    BibleSection(BibleType.Elements, "Important Elements", "Track key elements and lore.", Icons.Rounded.Star)
-)
-
-/** Story Bible — collapsible sections with an inline detail editor. */
+/** Story Bible — collapsible sections; each entry opens on its own page. */
 @Composable
 fun BibleScreen(
     repository: NoveluneRepository,
     bookId: Long,
     onBack: () -> Unit,
-    onOpenEditor: () -> Unit
+    onOpenEntry: (Long) -> Unit,
+    onOpenTimeline: () -> Unit
 ) {
     val viewModel: BibleViewModel = viewModel(
         factory = androidx.compose.runtime.remember(repository, bookId) { AppViewModelFactory(repository, bookId) }
@@ -98,10 +79,6 @@ fun BibleScreen(
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     var showReader by remember { mutableStateOf(false) }
-    var editingEntryId by remember { mutableStateOf<Long?>(null) }
-    var editTitle by remember { mutableStateOf("") }
-    var editSummary by remember { mutableStateOf("") }
-    var editNotes by remember { mutableStateOf("") }
     var pendingDeleteEntryId by remember { mutableStateOf<Long?>(null) }
     var notesText by remember { mutableStateOf("") }
     LaunchedEffect(bookId) {
@@ -140,7 +117,33 @@ fun BibleScreen(
                     color = NoveluneColors.OnBackground
                 )
 
-                SECTIONS.forEachIndexed { index, section ->
+                Spacer(Modifier.height(14.dp))
+                AppCard(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = onOpenTimeline) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(CircleShape).background(NoveluneColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Timeline, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(22.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Timeline", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
+                            Text(
+                                "What happens, in the order it happens.",
+                                style = NoveluneTypography.bodySmall,
+                                color = NoveluneColors.TextSecondary,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                        Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = NoveluneColors.TextSecondary)
+                    }
+                }
+
+                BIBLE_SECTIONS.forEach { section ->
                     val sectionEntries = entries.filter { it.type == section.type }.sortedBy { it.sortOrder }
                     AccordionSection(
                         title = section.title,
@@ -163,57 +166,42 @@ fun BibleScreen(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 sectionEntries.forEach { entry ->
-                                    val isEditing = editingEntryId == entry.id
                                     AppCard(
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                         background = NoveluneColors.Surface
                                     ) {
-                                        Column(modifier = Modifier.padding(12.dp)) {
-                                            if (isEditing) {
-                                                EditableField("Name", editTitle, { editTitle = it }, Modifier.fillMaxWidth())
-                                                Spacer(Modifier.height(6.dp))
-                                                EditableField("Summary", editSummary, { editSummary = it }, Modifier.fillMaxWidth())
-                                                Spacer(Modifier.height(6.dp))
-                                                EditableField("Notes", editNotes, { editNotes = it }, Modifier.fillMaxWidth(), minLines = 3)
-                                                Spacer(Modifier.height(8.dp))
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    PillButton("Save", onClick = {
-                                                        viewModel.upsert(
-                                                            entry.copy(title = editTitle, summary = editSummary, notes = editNotes)
-                                                        )
-                                                        editingEntryId = null
-                                                    }, height = 40.dp)
-                                                    PillButton("Done", onClick = { editingEntryId = null }, variant = com.novelune.ui.components.PillVariant.Ghost, height = 40.dp)
-                                                }
-                                            } else {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(entry.title.ifBlank { "Untitled" }, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
-                                                    IconButton(onClick = {
-                                                        editingEntryId = entry.id
-                                                        editTitle = entry.title
-                                                        editSummary = entry.summary
-                                                        editNotes = entry.notes
-                                                    }, modifier = Modifier.size(40.dp)) {
-                                                        Icon(Icons.Rounded.Edit, contentDescription = "Edit entry", tint = NoveluneColors.TextSecondary, modifier = Modifier.size(18.dp))
-                                                    }
-                                                    IconButton(onClick = { pendingDeleteEntryId = entry.id }, modifier = Modifier.size(40.dp)) {
-                                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = NoveluneColors.TextDim, modifier = Modifier.size(18.dp))
-                                                    }
-                                                }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable(onClickLabel = "Open ${entry.title}") { onOpenEntry(entry.id) }
+                                                .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(entry.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
                                                 if (entry.summary.isNotBlank()) {
-                                                    Text(entry.summary, style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 4.dp))
+                                                    Text(
+                                                        entry.summary,
+                                                        style = NoveluneTypography.bodySmall,
+                                                        color = NoveluneColors.TextSecondary,
+                                                        maxLines = 3,
+                                                        modifier = Modifier.padding(top = 4.dp)
+                                                    )
                                                 }
-                                                if (entry.notes.isNotBlank()) {
-                                                    Text(entry.notes, style = NoveluneTypography.bodySmall.copy(color = NoveluneColors.TextDim), modifier = Modifier.padding(top = 4.dp))
-                                                }
+                                            }
+                                            if (entry.status.isNotBlank()) EntryStatusPill(entry.status)
+                                            IconButton(onClick = { pendingDeleteEntryId = entry.id }, modifier = Modifier.size(40.dp)) {
+                                                Icon(Icons.Rounded.Delete, contentDescription = "Delete ${entry.title}", tint = NoveluneColors.TextDim, modifier = Modifier.size(18.dp))
                                             }
                                         }
                                     }
                                 }
                                 PillButton(
-                                    text = "Add entry",
-                                    onClick = { viewModel.addEntry(section.type) },
+                                    text = "Add ${section.singular}",
+                                    onClick = { viewModel.addEntry(section.type, onOpenEntry) },
                                     variant = com.novelune.ui.components.PillVariant.Outlined,
+                                    colors = com.novelune.ui.components.PillColors.outlined(),
                                     height = 44.dp,
                                     modifier = Modifier.padding(top = 6.dp)
                                 )
@@ -276,7 +264,8 @@ fun BibleScreen(
         if (pendingDeleteEntryId != null) {
             com.novelune.ui.components.ConfirmDeleteDialog(
                 title = "Delete this entry?",
-                message = "This deletes the story Bible entry and its notes. This cannot be undone.",
+                message = "This deletes the entry, its relationships and its links to chapters and events. " +
+                    "Your chapters and events stay. This cannot be undone.",
                 confirmLabel = "Delete",
                 onConfirm = {
                     val id = pendingDeleteEntryId
@@ -287,27 +276,6 @@ fun BibleScreen(
             )
         }
     }
-}
-
-@Composable
-private fun EditableField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, minLines: Int = 1) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier,
-        placeholder = { Text(label, style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
-        minLines = minLines,
-        shape = NoveluneShapes.small,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = NoveluneColors.Primary,
-            unfocusedBorderColor = NoveluneColors.Outline,
-            focusedContainerColor = NoveluneColors.Surface,
-            unfocusedContainerColor = NoveluneColors.Surface,
-            focusedTextColor = NoveluneColors.OnBackground,
-            unfocusedTextColor = NoveluneColors.OnBackground
-        ),
-        textStyle = TextStyle(fontSize = 14.sp)
-    )
 }
 
 @Composable
@@ -328,7 +296,7 @@ private fun ReaderMode(
         }
         Spacer(Modifier.height(16.dp))
 
-        SECTIONS.forEach { section ->
+        BIBLE_SECTIONS.forEach { section ->
             val sectionEntries = entries.filter { it.type == section.type }.sortedBy { it.sortOrder }
             SectionLabel(section.title)
             Spacer(Modifier.height(8.dp))
@@ -342,6 +310,16 @@ private fun ReaderMode(
                             if (entry.summary.isNotBlank()) {
                                 Text(entry.summary, style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 2.dp))
                             }
+                            (listOf(EntryField("Also called", entry.aliases), EntryField("Status", entry.status)) + entry.fields)
+                                .filter { it.value.isNotBlank() }
+                                .forEach { field ->
+                                    Text(
+                                        "${field.label}: ${field.value}",
+                                        style = NoveluneTypography.bodySmall,
+                                        color = NoveluneColors.TextSecondary,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
                             if (entry.notes.isNotBlank()) {
                                 Text(entry.notes, style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
                             }

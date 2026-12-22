@@ -1,10 +1,10 @@
 package com.novelune.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.novelune.data.local.entity.BibleEntryEntity
 import com.novelune.data.local.entity.DailySessionEntity
 import kotlinx.coroutines.flow.Flow
@@ -20,17 +20,12 @@ interface BibleDao {
     @Query("SELECT * FROM bible_entries WHERE id = :id")
     fun getById(id: Long): Flow<BibleEntryEntity?>
 
-    @Query("SELECT * FROM bible_entries WHERE id = :id LIMIT 1")
-    suspend fun getByIdOnce(id: Long): BibleEntryEntity?
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: BibleEntryEntity): Long
 
-    @Query("UPDATE bible_entries SET type = :type, title = :title, summary = :summary, notes = :notes, sortOrder = :sortOrder WHERE id = :id")
-    suspend fun update(id: Long, type: String, title: String, summary: String, notes: String, sortOrder: Int)
-
-    @Delete
-    suspend fun delete(entry: BibleEntryEntity)
+    /** Does nothing when the entry no longer exists, so a late save can't bring it back. */
+    @Update
+    suspend fun update(entry: BibleEntryEntity)
 
     @Query("DELETE FROM bible_entries WHERE bookId = :bookId")
     suspend fun deleteByBook(bookId: Long)

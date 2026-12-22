@@ -47,8 +47,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.novelune.di.AppContainer
 import com.novelune.ui.screen.BibleScreen
+import com.novelune.ui.screen.StoryEntryScreen
+import com.novelune.ui.screen.TimelineScreen
 import com.novelune.ui.screen.BookOnboardingScreen
 import com.novelune.ui.screen.ChaptersScreen
 import com.novelune.ui.screen.EditorScreen
@@ -70,6 +73,9 @@ private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_EDITOR_BASE = "editor"
 private const val ROUTE_CHAPTERS_BASE = "chapters"
 private const val ROUTE_BIBLE_BASE = "bible"
+private const val ROUTE_ENTRY_BASE = "entry"
+private const val ROUTE_TIMELINE_BASE = "timeline"
+private const val EDITOR_PATTERN = "$ROUTE_EDITOR_BASE/{bookId}?chapterId={chapterId}"
 
 @Composable
 fun NoveluneNav(container: AppContainer) {
@@ -170,14 +176,19 @@ fun NoveluneNav(container: AppContainer) {
                         onOpenBook = { bookId -> navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
                     )
                 }
-                composable("$ROUTE_EDITOR_BASE/{bookId}") { entry ->
+                composable(
+                    EDITOR_PATTERN,
+                    arguments = listOf(navArgument("chapterId") { nullable = true; defaultValue = null })
+                ) { entry ->
                     val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
                     EditorScreen(
                         repository = repository,
                         bookId = bookId,
                         onBack = { navController.popBackStack() },
                         onOpenChapters = { navController.navigate("$ROUTE_CHAPTERS_BASE/$bookId") },
-                        onOpenBible = { navController.navigate("$ROUTE_BIBLE_BASE/$bookId") }
+                        onOpenBible = { navController.navigate("$ROUTE_BIBLE_BASE/$bookId") },
+                        onOpenEntry = { entryId -> navController.navigate("$ROUTE_ENTRY_BASE/$bookId/$entryId") },
+                        initialChapterId = entry.arguments?.getString("chapterId")?.toLongOrNull()
                     )
                 }
                 composable("$ROUTE_CHAPTERS_BASE/{bookId}") { entry ->
@@ -197,7 +208,34 @@ fun NoveluneNav(container: AppContainer) {
                         repository = repository,
                         bookId = bookId,
                         onBack = { navController.popBackStack() },
-                        onOpenEditor = { navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
+                        onOpenEntry = { entryId -> navController.navigate("$ROUTE_ENTRY_BASE/$bookId/$entryId") },
+                        onOpenTimeline = { navController.navigate("$ROUTE_TIMELINE_BASE/$bookId") }
+                    )
+                }
+                composable("$ROUTE_ENTRY_BASE/{bookId}/{entryId}") { entry ->
+                    val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
+                    val entryId = entry.arguments?.getString("entryId")?.toLongOrNull() ?: 0L
+                    StoryEntryScreen(
+                        repository = repository,
+                        bookId = bookId,
+                        entryId = entryId,
+                        onBack = { navController.popBackStack() },
+                        onOpenEntry = { id -> navController.navigate("$ROUTE_ENTRY_BASE/$bookId/$id") },
+                        onOpenChapter = { chapterId ->
+                            // Replace the editor below instead of stacking a second one on the same book.
+                            navController.navigate("$ROUTE_EDITOR_BASE/$bookId?chapterId=$chapterId") {
+                                popUpTo(EDITOR_PATTERN) { inclusive = true }
+                            }
+                        },
+                        onOpenTimeline = { navController.navigate("$ROUTE_TIMELINE_BASE/$bookId") }
+                    )
+                }
+                composable("$ROUTE_TIMELINE_BASE/{bookId}") { entry ->
+                    val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
+                    TimelineScreen(
+                        repository = repository,
+                        bookId = bookId,
+                        onBack = { navController.popBackStack() }
                     )
                 }
             }

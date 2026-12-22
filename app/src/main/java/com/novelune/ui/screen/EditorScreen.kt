@@ -137,11 +137,14 @@ fun EditorScreen(
     bookId: Long,
     onBack: () -> Unit,
     onOpenChapters: () -> Unit,
-    onOpenBible: () -> Unit
+    onOpenBible: () -> Unit,
+    onOpenEntry: (Long) -> Unit,
+    initialChapterId: Long? = null
 ) {
     val viewModel: EditorViewModel = viewModel(
         factory = androidx.compose.runtime.remember(repository, bookId) { AppViewModelFactory(repository, bookId) }
     )
+    LaunchedEffect(initialChapterId) { initialChapterId?.let(viewModel::openInitialChapter) }
     val book by viewModel.book.collectAsState()
     val chapters by viewModel.chapters.collectAsState()
     val activeChapter by viewModel.activeChapter.collectAsState()
@@ -523,6 +526,11 @@ fun EditorScreen(
 
                     EditorTool.Bible -> BiblePanel(
                         entries = bibleEntries,
+                        chapterText = liveTextState.value.text,
+                        onOpenEntry = { id ->
+                            activeTool = null
+                            onOpenEntry(id)
+                        },
                         onOpenFull = {
                             activeTool = null
                             onOpenBible()

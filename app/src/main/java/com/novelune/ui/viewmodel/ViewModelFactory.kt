@@ -12,7 +12,8 @@ import java.lang.IllegalStateException
  */
 class AppViewModelFactory(
     private val repository: NoveluneRepository,
-    private val bookId: Long? = null
+    private val bookId: Long? = null,
+    private val entryId: Long? = null
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -27,6 +28,15 @@ class AppViewModelFactory(
         if (modelClass.isAssignableFrom(BibleViewModel::class.java)) {
             val id = bookId ?: throw IllegalArgumentException("bookId required for BibleViewModel")
             return BibleViewModel(repository, id) as T
+        }
+        if (modelClass.isAssignableFrom(StoryEntryViewModel::class.java)) {
+            val book = bookId ?: throw IllegalArgumentException("bookId required for StoryEntryViewModel")
+            val entry = entryId ?: throw IllegalArgumentException("entryId required for StoryEntryViewModel")
+            return StoryEntryViewModel(repository, book, entry) as T
+        }
+        if (modelClass.isAssignableFrom(TimelineViewModel::class.java)) {
+            val id = bookId ?: throw IllegalArgumentException("bookId required for TimelineViewModel")
+            return TimelineViewModel(repository, id) as T
         }
         if (modelClass.isAssignableFrom(StatsViewModel::class.java)) {
             return StatsViewModel(repository) as T

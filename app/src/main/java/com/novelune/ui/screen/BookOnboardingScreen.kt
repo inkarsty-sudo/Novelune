@@ -207,7 +207,7 @@ fun BookOnboardingScreen(
                 // let a bible hiccup abort navigation.
                 runCatching {
                     characters.filter { it.name.isNotBlank() }.forEachIndexed { index, character ->
-                        repository.upsertBibleEntry(
+                        repository.addBibleEntry(
                             bookId = id,
                             type = BibleType.Characters,
                             title = character.name.trim(),
@@ -217,7 +217,7 @@ fun BookOnboardingScreen(
                         )
                     }
                     if (description.isNotBlank()) {
-                        repository.upsertBibleEntry(
+                        repository.addBibleEntry(
                             bookId = id,
                             type = BibleType.Plot,
                             title = "Description",
@@ -227,7 +227,7 @@ fun BookOnboardingScreen(
                         )
                     }
                     if (synopsis.isNotBlank()) {
-                        repository.upsertBibleEntry(
+                        repository.addBibleEntry(
                             bookId = id,
                             type = BibleType.Plot,
                             title = "Synopsis",
@@ -237,7 +237,7 @@ fun BookOnboardingScreen(
                         )
                     }
                     if (setting.isNotBlank()) {
-                        repository.upsertBibleEntry(
+                        repository.addBibleEntry(
                             bookId = id,
                             type = BibleType.Worldbuilding,
                             title = "Setting",

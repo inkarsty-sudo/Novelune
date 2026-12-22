@@ -53,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -66,9 +67,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.model.BibleEntry
-import com.novelune.domain.model.BibleType
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.countWords
+import com.novelune.domain.model.mentionRegex
+import com.novelune.domain.model.names
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
 import com.novelune.ui.theme.NoveluneColors
@@ -83,9 +85,11 @@ import com.novelune.ui.components.pressClickable
 import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.theme.NoveluneShapes
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Tools launched from the editor's Niagara-style drawer. */
 enum class EditorTool(val title: String, val icon: ImageVector) {
@@ -288,17 +292,11 @@ private fun ChapterPanelFooterButtons(onAdd: () -> Unit, onOpenFull: () -> Unit)
 
 // ---------- Story Bible panel ----------
 
-private val BIBLE_PANEL_SECTIONS = listOf(
-    BibleType.Worldbuilding to "Worldbuilding",
-    BibleType.Characters to "Characters",
-    BibleType.Plot to "Plot Overview",
-    BibleType.Themes to "Themes & Motifs",
-    BibleType.Elements to "Important Elements"
-)
-
 @Composable
 fun BiblePanel(
     entries: List<BibleEntry>,
+    chapterText: String,
+    onOpenEntry: (Long) -> Unit,
     onOpenFull: () -> Unit
 ) {
     if (entries.isEmpty()) {
@@ -310,35 +308,25 @@ fun BiblePanel(
         Spacer(Modifier.height(12.dp))
     }
 
-    BIBLE_PANEL_SECTIONS.forEach { (type, title) ->
-        val sectionEntries = entries.filter { it.type == type }.sortedBy { it.sortOrder }
+    // Entries named in the open chapter, found off the main thread.
+    val inChapter by produceState(emptyList<BibleEntry>(), entries, chapterText) {
+        value = withContext(Dispatchers.Default) {
+            entries.filter { mentionRegex(it.names())?.containsMatchIn(chapterText) == true }
+        }
+    }
+    if (inChapter.isNotEmpty()) {
+        SectionLabel("In this chapter")
+        Spacer(Modifier.height(6.dp))
+        inChapter.forEach { BiblePanelRow(it, onOpenEntry) }
+        Spacer(Modifier.height(8.dp))
+    }
+
+    BIBLE_SECTIONS.forEach { section ->
+        val sectionEntries = entries.filter { it.type == section.type }.sortedBy { it.sortOrder }
         if (sectionEntries.isNotEmpty()) {
-            SectionLabel(title)
+            SectionLabel(section.title)
             Spacer(Modifier.height(6.dp))
-            sectionEntries.forEach { entry ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 5.dp)
-                ) {
-                    Column {
-                        Text(
-                            entry.title.ifBlank { "Untitled" },
-                            style = NoveluneTypography.bodyMedium,
-                            color = NoveluneColors.OnBackground,
-                            maxLines = 1
-                        )
-                        if (entry.summary.isNotBlank()) {
-                            Text(
-                                entry.summary,
-                                style = NoveluneTypography.bodySmall,
-                                color = NoveluneColors.TextDim,
-                                maxLines = 2
-                            )
-                        }
-                    }
-                }
-            }
+            sectionEntries.forEach { BiblePanelRow(it, onOpenEntry) }
             Spacer(Modifier.height(8.dp))
         }
     }
@@ -351,6 +339,32 @@ fun BiblePanel(
         height = 44.dp,
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+@Composable
+private fun BiblePanelRow(entry: BibleEntry, onOpen: (Long) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(NoveluneShapes.small)
+            .clickable(onClickLabel = "Open ${entry.title}") { onOpen(entry.id) }
+            .padding(vertical = 5.dp)
+    ) {
+        Text(
+            if (entry.status.isBlank()) entry.title else "${entry.title} · ${entry.status}",
+            style = NoveluneTypography.bodyMedium,
+            color = NoveluneColors.OnBackground,
+            maxLines = 1
+        )
+        if (entry.summary.isNotBlank()) {
+            Text(
+                entry.summary,
+                style = NoveluneTypography.bodySmall,
+                color = NoveluneColors.TextDim,
+                maxLines = 2
+            )
+        }
+    }
 }
 
 // ---------- Plan panel ----------

@@ -33,9 +33,17 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   with a daily completed counter. Plus focus mode, debounced autosave, keyboard
   shortcuts (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
-- **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
-  Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
-  plus a full reader-style view.
+- **Story Bible** — Worldbuilding, Characters, Locations, Items, Factions, Plot Overview,
+  Themes & Motifs, Important Elements — collapsible, with a persistent 0/1000 notes card
+  and a full reader-style view.
+- **Story database** — every Bible entry has its own autosaved page: a profile suited to
+  its kind (role, goal, fear… for characters; region, history… for places), your own custom
+  fields, aliases, a status (Alive / Dead / Missing…), relationships to other entries
+  ("Mira · mentor of · Aldric"), and the chapters it appears in — found automatically by
+  name or alias, or linked by hand. Tap a chapter to open it in the editor.
+- **Timeline** — story events in the order they happen, with free-text dates, the entries
+  involved and the chapter that tells them.
+- The editor's Story Bible panel lists who and what appears **in this chapter**.
 - **Library** — 2-column cover grid, search, sort, long-press multi-select with flat
   checkboxes and bulk delete.
 - **Inspire** — a writer's-block panel in the tools drawer (I): shuffled writing
@@ -95,7 +103,7 @@ access required by the app itself.
 ## Building & installing
 
 - **GitHub Actions** runs on every push to `main`/`arena/**` and every pull request:
-  it builds `app-debug.apk` (`.github/workflows/build-apk.yml`) and uploads it as an
+  it runs the unit tests and builds `app-debug.apk` (`.github/workflows/build-apk.yml`) and uploads it as an
   artifact named `app-debug`.
 - Download the artifact from the workflow run (Actions tab → pick the run → Artifacts),
   or download the APK attached to the latest GitHub release.
@@ -141,7 +149,9 @@ entries and ten days of word counts) so no screen is ever empty.
       edge scrubber, find & replace (regex), book-wide search + tags + backlog, TTS
       proofreading, style analysis, pomodoro timer, focus mode, autosave, shortcuts
 - [ ] Chapters — add / rename / delete / reorder / status chips
-- [ ] Story Bible — sections, inline detail editor, notes counter, reader view
+- [ ] Story Bible — sections, entry pages (profile, status, relationships, chapters), notes
+      counter, reader view
+- [ ] Timeline — add / edit / reorder / delete events, link entries and a chapter
 - [ ] Library — search, sort, multi-select + bulk delete
 - [ ] Stats — chart window toggle, 12-week activity heatmap, reading time, streak,
       all-time total, per-book totals

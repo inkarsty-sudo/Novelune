@@ -4,10 +4,14 @@ import com.novelune.data.local.dao.BibleDao
 import com.novelune.data.local.dao.BookDao
 import com.novelune.data.local.dao.ChapterDao
 import com.novelune.data.local.dao.DailySessionDao
+import com.novelune.data.local.dao.StoryDao
 import com.novelune.data.local.entity.BibleEntryEntity
 import com.novelune.data.local.entity.BookEntity
 import com.novelune.data.local.entity.ChapterEntity
 import com.novelune.data.local.entity.DailySessionEntity
+import com.novelune.data.local.entity.EntryChapterEntity
+import com.novelune.data.local.entity.EntryRelationEntity
+import com.novelune.data.local.entity.TimelineEventEntity
 import com.novelune.data.prefs.DataStorePrefs
 import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.helpers.parseMarkdownBook
@@ -22,6 +26,11 @@ import com.novelune.domain.model.ChapterStatus
 import com.novelune.domain.model.CoverEffect
 import com.novelune.domain.model.CoverKind
 import com.novelune.domain.model.DailySession
+import com.novelune.domain.model.EntryChapterLink
+import com.novelune.domain.model.EntryField
+import com.novelune.domain.model.EntryRelation
+import com.novelune.domain.model.TimelineEvent
+import com.novelune.domain.model.UNTITLED_ENTRY
 import com.novelune.domain.model.Genre
 import com.novelune.domain.model.ChapterWithBook
 import com.novelune.domain.model.countWords
@@ -60,6 +69,7 @@ class NoveluneRepository(
     private val chapterDao: ChapterDao,
     private val bibleDao: BibleDao,
     private val dailyDao: DailySessionDao,
+    private val storyDao: StoryDao,
     val prefs: DataStorePrefs
 ) {
 
@@ -96,8 +106,26 @@ class NoveluneRepository(
         title = title,
         summary = summary,
         notes = notes,
-        sortOrder = sortOrder
+        sortOrder = sortOrder,
+        aliases = aliases,
+        status = status,
+        fields = decodeFields(fields)
     )
+
+    private fun encodeFields(fields: List<EntryField>): String =
+        if (fields.isEmpty()) "" else JSONArray().also { arr ->
+            fields.forEach { arr.put(JSONObject().put("label", it.label).put("value", it.value)) }
+        }.toString()
+
+    private fun decodeFields(raw: String): List<EntryField> {
+        if (raw.isBlank()) return emptyList()
+        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val label = o.optString("label", "")
+            if (label.isBlank()) null else EntryField(label, o.optString("value", ""))
+        }
+    }
 
     private fun DailySessionEntity.toModel() = DailySession(date = date, wordsWritten = wordsWritten)
 
@@ -190,6 +218,7 @@ class NoveluneRepository(
     }
 
     suspend fun deleteBook(id: Long) {
+        storyDao.deleteStoryLinksOfBook(id)
         chapterDao.deleteByBook(id)
         bibleDao.deleteByBook(id)
         bookDao.deleteById(id)
@@ -260,6 +289,7 @@ class NoveluneRepository(
 
     suspend fun deleteChapter(id: Long) {
         val ch = chapterDao.getByIdOnce(id) ?: return
+        storyDao.detachChapter(id)
         chapterDao.delete(ch)
     }
 
@@ -278,8 +308,7 @@ class NoveluneRepository(
     fun bibleEntries(bookId: Long): Flow<List<BibleEntry>> =
         bibleDao.getByBook(bookId).map { list -> list.map { it.toModel() } }
 
-    suspend fun upsertBibleEntry(
-        id: Long = 0,
+    suspend fun addBibleEntry(
         bookId: Long,
         type: BibleType,
         title: String,
@@ -289,10 +318,9 @@ class NoveluneRepository(
     ): Long {
         return bibleDao.insert(
             BibleEntryEntity(
-                id = id,
                 bookId = bookId,
                 type = type.name,
-                title = title.ifBlank { "Untitled entry" },
+                title = title.ifBlank { UNTITLED_ENTRY },
                 summary = summary,
                 notes = notes,
                 sortOrder = sortOrder
@@ -300,10 +328,82 @@ class NoveluneRepository(
         )
     }
 
-    suspend fun deleteBibleEntry(id: Long) {
-        val entry = bibleDao.getByIdOnce(id) ?: return
-        bibleDao.delete(entry)
+    fun bibleEntry(id: Long): Flow<BibleEntry?> = bibleDao.getById(id).map { it?.toModel() }
+
+    /** Saves every part of an existing entry; a no-op if it was deleted meanwhile. */
+    suspend fun updateBibleEntry(entry: BibleEntry) {
+        bibleDao.update(
+            BibleEntryEntity(
+                id = entry.id,
+                bookId = entry.bookId,
+                type = entry.type.name,
+                title = entry.title.ifBlank { UNTITLED_ENTRY },
+                summary = entry.summary,
+                notes = entry.notes,
+                sortOrder = entry.sortOrder,
+                aliases = entry.aliases,
+                status = entry.status,
+                fields = encodeFields(entry.fields)
+            )
+        )
     }
+
+    /** Deletes an entry along with its relations, chapter links and timeline mentions. */
+    suspend fun deleteBibleEntry(id: Long) = storyDao.deleteEntry(id)
+
+    // ---------- Story database: relations, chapter links, timeline ----------
+    fun entryRelations(bookId: Long): Flow<List<EntryRelation>> =
+        storyDao.relations(bookId).map { list ->
+            list.map { EntryRelation(it.id, it.bookId, it.fromId, it.toId, it.label) }
+        }
+
+    suspend fun addEntryRelation(bookId: Long, fromId: Long, toId: Long, label: String): Long =
+        storyDao.insertRelation(EntryRelationEntity(bookId = bookId, fromId = fromId, toId = toId, label = label))
+
+    suspend fun deleteEntryRelation(id: Long) = storyDao.deleteRelation(id)
+
+    fun entryChapterLinks(bookId: Long): Flow<List<EntryChapterLink>> =
+        storyDao.chapterLinks(bookId).map { list -> list.map { EntryChapterLink(it.entryId, it.chapterId) } }
+
+    suspend fun setEntryChapterLink(entryId: Long, chapterId: Long, linked: Boolean) {
+        if (linked) storyDao.insertChapterLink(EntryChapterEntity(entryId, chapterId))
+        else storyDao.deleteChapterLink(entryId, chapterId)
+    }
+
+    fun timelineEvents(bookId: Long): Flow<List<TimelineEvent>> =
+        combine(storyDao.events(bookId), storyDao.eventEntries(bookId)) { events, links ->
+            val entryIds = links.groupBy({ it.eventId }, { it.entryId })
+            events.map {
+                TimelineEvent(
+                    id = it.id,
+                    bookId = it.bookId,
+                    title = it.title,
+                    whenLabel = it.whenLabel,
+                    details = it.details,
+                    chapterId = it.chapterId,
+                    sortOrder = it.sortOrder,
+                    entryIds = entryIds[it.id].orEmpty()
+                )
+            }
+        }
+
+    /** Creates the event at the end of the timeline when its id is 0, otherwise updates it. */
+    suspend fun saveTimelineEvent(event: TimelineEvent): Long = storyDao.saveEvent(
+        TimelineEventEntity(
+            id = event.id,
+            bookId = event.bookId,
+            title = event.title.ifBlank { "Untitled event" },
+            whenLabel = event.whenLabel,
+            details = event.details,
+            chapterId = event.chapterId,
+            sortOrder = if (event.id == 0L) storyDao.nextEventOrder(event.bookId) else event.sortOrder
+        ),
+        event.entryIds
+    )
+
+    suspend fun reorderTimelineEvents(orderedIds: List<Long>) = storyDao.reorderEvents(orderedIds)
+
+    suspend fun deleteTimelineEvent(id: Long) = storyDao.deleteEvent(id)
 
     // ---------- Daily sessions ----------
     fun todayWords(): Flow<Int> =
@@ -376,6 +476,7 @@ class NoveluneRepository(
 
         val root = JSONObject()
         root.put("app", "novelune")
+        // Still 1: the story database only adds optional keys, which older builds ignore.
         root.put("version", 1)
         root.put("exportedAt", System.currentTimeMillis())
         root.put("books", JSONArray().also { arr ->
@@ -399,6 +500,7 @@ class NoveluneRepository(
         root.put("chapters", JSONArray().also { arr ->
             chapters.forEach { ch ->
                 arr.put(JSONObject().apply {
+                    put("id", ch.id)
                     put("bookId", ch.bookId)
                     put("title", ch.title)
                     put("content", ch.content)
@@ -411,12 +513,45 @@ class NoveluneRepository(
         root.put("bible", JSONArray().also { arr ->
             bible.forEach { e ->
                 arr.put(JSONObject().apply {
+                    put("id", e.id)
                     put("bookId", e.bookId)
                     put("type", e.type)
                     put("title", e.title)
                     put("summary", e.summary)
                     put("notes", e.notes)
                     put("sortOrder", e.sortOrder)
+                    put("aliases", e.aliases)
+                    put("status", e.status)
+                    put("fields", e.fields)
+                })
+            }
+        })
+        root.put("relations", JSONArray().also { arr ->
+            storyDao.allRelations().forEach { r ->
+                arr.put(JSONObject().apply {
+                    put("bookId", r.bookId)
+                    put("fromId", r.fromId)
+                    put("toId", r.toId)
+                    put("label", r.label)
+                })
+            }
+        })
+        root.put("entryChapters", JSONArray().also { arr ->
+            storyDao.allChapterLinks().forEach { l ->
+                arr.put(JSONObject().put("entryId", l.entryId).put("chapterId", l.chapterId))
+            }
+        })
+        val eventEntryIds = storyDao.allEventEntries().groupBy({ it.eventId }, { it.entryId })
+        root.put("events", JSONArray().also { arr ->
+            storyDao.allEvents().forEach { ev ->
+                arr.put(JSONObject().apply {
+                    put("bookId", ev.bookId)
+                    put("title", ev.title)
+                    put("whenLabel", ev.whenLabel)
+                    put("details", ev.details)
+                    if (ev.chapterId != null) put("chapterId", ev.chapterId)
+                    put("sortOrder", ev.sortOrder)
+                    put("entryIds", JSONArray(eventEntryIds[ev.id].orEmpty()))
                 })
             }
         })
@@ -464,12 +599,13 @@ class NoveluneRepository(
             }
         }
 
+        val chapterIdMap = HashMap<Long, Long>()
         var chapterCount = 0
         root.optJSONArray("chapters")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val newBookId = idMap[o.optLong("bookId", -1L)] ?: continue
-                chapterDao.insert(
+                val newChapterId = chapterDao.insert(
                     ChapterEntity(
                         bookId = newBookId,
                         title = o.optString("title", "Untitled chapter"),
@@ -479,26 +615,75 @@ class NoveluneRepository(
                         updatedAt = o.optLong("updatedAt", System.currentTimeMillis())
                     )
                 )
+                if (o.has("id")) chapterIdMap[o.getLong("id")] = newChapterId
                 chapterCount++
             }
         }
 
+        val entryIdMap = HashMap<Long, Long>()
         var bibleCount = 0
         root.optJSONArray("bible")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val newBookId = idMap[o.optLong("bookId", -1L)] ?: continue
-                bibleDao.insert(
+                val newEntryId = bibleDao.insert(
                     BibleEntryEntity(
                         bookId = newBookId,
                         type = o.optString("type", BibleType.Plot.name),
                         title = o.optString("title", "Untitled entry"),
                         summary = o.optString("summary", ""),
                         notes = o.optString("notes", ""),
-                        sortOrder = o.optInt("sortOrder", 0)
+                        sortOrder = o.optInt("sortOrder", 0),
+                        aliases = o.optString("aliases", ""),
+                        status = o.optString("status", ""),
+                        fields = o.optString("fields", "")
                     )
                 )
+                if (o.has("id")) entryIdMap[o.getLong("id")] = newEntryId
                 bibleCount++
+            }
+        }
+
+        // Story database. Missing in older backups; a link whose ends are gone is skipped.
+        root.optJSONArray("relations")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                storyDao.insertRelation(
+                    EntryRelationEntity(
+                        bookId = idMap[o.optLong("bookId", -1L)] ?: continue,
+                        fromId = entryIdMap[o.optLong("fromId", -1L)] ?: continue,
+                        toId = entryIdMap[o.optLong("toId", -1L)] ?: continue,
+                        label = o.optString("label", "")
+                    )
+                )
+            }
+        }
+        root.optJSONArray("entryChapters")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                storyDao.insertChapterLink(
+                    EntryChapterEntity(
+                        entryId = entryIdMap[o.optLong("entryId", -1L)] ?: continue,
+                        chapterId = chapterIdMap[o.optLong("chapterId", -1L)] ?: continue
+                    )
+                )
+            }
+        }
+        root.optJSONArray("events")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val ids = o.optJSONArray("entryIds") ?: JSONArray()
+                storyDao.saveEvent(
+                    TimelineEventEntity(
+                        bookId = idMap[o.optLong("bookId", -1L)] ?: continue,
+                        title = o.optString("title", ""),
+                        whenLabel = o.optString("whenLabel", ""),
+                        details = o.optString("details", ""),
+                        chapterId = chapterIdMap[o.optLong("chapterId", -1L)],
+                        sortOrder = o.optInt("sortOrder", 0)
+                    ),
+                    (0 until ids.length()).mapNotNull { entryIdMap[ids.getLong(it)] }
+                )
             }
         }
 

@@ -83,6 +83,9 @@ enum class ChapterStatus(val displayName: String) {
 enum class BibleType(val displayName: String) {
     Worldbuilding("Worldbuilding"),
     Characters("Characters"),
+    Locations("Locations"),
+    Items("Items"),
+    Factions("Factions"),
     Plot("Plot Overview"),
     Themes("Themes & Motifs"),
     Elements("Important Elements");
@@ -138,7 +141,11 @@ data class BibleEntry(
     val title: String,
     val summary: String,
     val notes: String,
-    val sortOrder: Int
+    val sortOrder: Int,
+    /** Other names used in the manuscript, comma-separated. */
+    val aliases: String = "",
+    val status: String = "",
+    val fields: List<EntryField> = emptyList()
 )
 
 data class DailySession(
