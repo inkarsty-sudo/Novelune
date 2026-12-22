@@ -46,6 +46,10 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   to real chapters with one tap (the idea leaves the queue)
 - **Export a whole book as Markdown** — from the home card's ⋮ menu; the editor
   search summary now reports the total words living in the matched chapters
+- **Local snapshots** — create, name, restore or delete up to 30 library snapshots in
+  Settings. Restore adds copies instead of overwriting books. Snapshots stay on-device
+  and do not include preferences, chapter tags, plans, or cover image files; export
+  a separate backup for safekeeping.
 - **HTML export** — save a whole book as a standalone, printable HTML page with a linked
   table of contents. Manuscript text is escaped and kept as plain text, not rendered Markdown.
 - **Book targets** — set a word goal per book (None / 25k / 50k / 100k); the home card

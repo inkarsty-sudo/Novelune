@@ -641,6 +641,9 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
 
+            SnapshotsPanel(repository)
+            Spacer(Modifier.height(16.dp))
+
             // keyboard shortcuts cheat sheet
             SectionLabel("Keyboard shortcuts")
             Spacer(Modifier.height(8.dp))
