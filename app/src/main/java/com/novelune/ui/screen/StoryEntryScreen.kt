@@ -106,6 +106,7 @@ fun StoryEntryScreen(
         if (current == null || gone) return@Column
 
         val template = current.type.template
+        val others = entries.filter { it.id != entryId }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -228,7 +229,6 @@ fun StoryEntryScreen(
                     )
                 }
             }
-            val others = entries.filter { it.id != entryId }
             if (others.isEmpty()) {
                 Hint("Add another entry to your Story Bible to connect them.")
             } else {
