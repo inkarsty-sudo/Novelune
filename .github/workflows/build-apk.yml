@@ -27,6 +27,23 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
 
+      - name: Report test results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          total = failed = 0
+          for path in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  total += 1
+                  problem = case.find("failure")
+                  if problem is not None:
+                      failed += 1
+                      why = (problem.get("message") or "").splitlines()[:1]
+                      print(f"::error::{case.get('classname')}.{case.get('name')}: {''.join(why)}")
+          print(f"::notice::{total} unit tests run, {failed} failed")
+          PY
+
       - name: Report build errors
         if: failure()
         run: |
