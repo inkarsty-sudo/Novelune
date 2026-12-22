@@ -27,6 +27,18 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
 
+      - name: Report build errors
+        if: failure()
+        run: |
+          {
+            echo "### Build errors"
+            echo '```'
+            grep -E "^e: |error:|What went wrong|Execution failed" build.log 2>/dev/null | head -80 || echo "(no matches)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: " build.log 2>/dev/null | head -60 \
+            | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/^/::error::/' || true
+
       - name: Report test results
         if: always()
         run: |
@@ -43,18 +55,6 @@ jobs:
                       print(f"::error::{case.get('classname')}.{case.get('name')}: {''.join(why)}")
           print(f"::notice::{total} unit tests run, {failed} failed")
           PY
-
-      - name: Report build errors
-        if: failure()
-        run: |
-          {
-            echo "### Build errors"
-            echo '```'
-            grep -E "^e: |error:|What went wrong|Execution failed" build.log 2>/dev/null | head -80 || echo "(no matches)"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          grep -E "^e: " build.log 2>/dev/null | head -60 \
-            | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/^/::error::/' || true
 
       - name: Upload debug APK artifact
         if: success()
