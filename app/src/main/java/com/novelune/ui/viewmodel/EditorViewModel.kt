@@ -7,6 +7,8 @@ import com.novelune.domain.model.Book
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
 import com.novelune.domain.model.countWords
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,8 +47,13 @@ class EditorViewModel(
         }
     }
 
-    /** Current text being edited (screen mirrors this on change). */
-    private val pendingContent = MutableStateFlow("")
+    /**
+     * Text typed but not saved yet, together with the chapter it was typed in. The
+     * chapter id is part of the edit so a save can never land in another chapter;
+     * null means there is nothing to save.
+     */
+    private data class PendingEdit(val chapterId: Long, val text: String)
+    private var pendingEdit: PendingEdit? = null
 
     /** Debounced autosave flag; true briefly after a successful save. */
     private val savedFlashState = MutableStateFlow(false)
@@ -64,20 +71,24 @@ class EditorViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun selectChapter(id: Long) {
-        // flush any pending save before switching chapters
-        saveJob?.cancel()
         viewModelScope.launch {
-            val prev = pendingContent.value
-            val prevChapter = activeChapter.value
-            if (prevChapter != null && prevChapter.content != prev) {
-                repository.updateChapterContent(prevChapter.id, prev)
-            }
+            flush()
             activeChapterId.value = id
         }
     }
 
+    private var initialChapterApplied = false
+
+    /** Opens [id] the first time the editor is shown; later calls keep the user's place. */
+    fun openInitialChapter(id: Long) {
+        if (initialChapterApplied) return
+        initialChapterApplied = true
+        selectChapter(id)
+    }
+
     fun addChapter(title: String = "Chapter") {
         viewModelScope.launch {
+            flush()
             val id = repository.addChapter(bookId, title)
             activeChapterId.value = id
         }
@@ -93,6 +104,10 @@ class EditorViewModel(
 
     fun deleteChapter(id: Long) {
         viewModelScope.launch {
+            if (pendingEdit?.chapterId == id) {
+                saveJob?.cancel()
+                pendingEdit = null
+            }
             val wasActive = activeChapterId.value == id
             repository.deleteChapter(id)
             if (wasActive) {
@@ -109,7 +124,8 @@ class EditorViewModel(
 
     /** Called on every editor change; debounces + saves. */
     fun onContentChanged(text: String) {
-        pendingContent.value = text
+        val chapterId = activeChapter.value?.id ?: return
+        pendingEdit = PendingEdit(chapterId, text)
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             kotlinx.coroutines.delay(900)
@@ -124,11 +140,19 @@ class EditorViewModel(
     }
 
     private suspend fun persist() {
-        val text = pendingContent.value
-        val ch = activeChapter.value ?: return
-        if (ch.content == text) return
-        repository.updateChapterContent(ch.id, text)
+        val edit = pendingEdit ?: return
+        repository.updateChapterContent(edit.chapterId, edit.text)
+        if (pendingEdit === edit) pendingEdit = null
         flashSaved()
+    }
+
+    /** Leaving the editor inside the debounce window must not drop the last words typed. */
+    override fun onCleared() {
+        val edit = pendingEdit ?: return
+        // viewModelScope is already cancelled here, so the save needs its own scope.
+        CoroutineScope(Dispatchers.IO).launch {
+            repository.updateChapterContent(edit.chapterId, edit.text)
+        }
     }
 
     private fun flashSaved() {
