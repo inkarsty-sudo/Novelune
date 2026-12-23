@@ -90,11 +90,16 @@ text, or the current chapter. Select text in the editor before opening the panel
 Tap **Send to provider** to make a request, review the result, and copy it if useful.
 No text is sent automatically. Context is limited to 40,000 characters per request.
 
-Your key is held in memory while the panel is open, not saved or included in backups;
-you must enter it again after closing the panel. Only use an endpoint you trust: it
-receives your key, instruction and selected context. Provider privacy policies, rate
+Tick **Include story notes** to add what your Story Bible knows about everyone and
+everything named in the text or your instructions — profile, relationships and timeline
+events. The panel lists whose notes would be sent; nobody else's are.
+
+The endpoint and model are remembered. Your key is only kept if you tick **Remember key on
+this phone**: it is then encrypted with the Android Keystore, and never part of a backup.
+Only use an endpoint you trust: it receives your key, instruction, selected context and
+any story notes you include. Provider privacy policies, rate
 limits, and charges apply. HTTPS is required and redirects are blocked. Native
-Anthropic/Google protocols, persistent profiles, streaming, quotas and cloud
+Anthropic/Google protocols, multiple profiles, streaming, quotas and cloud
 collaboration are not included in this initial implementation.
 
 ## Tech

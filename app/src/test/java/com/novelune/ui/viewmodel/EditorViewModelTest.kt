@@ -35,7 +35,7 @@ class EditorViewModelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val repo = NoveluneRepository(
-        db.bookDao(), db.chapterDao(), db.bibleDao(), db.dailySessionDao(), db.storyDao(), DataStorePrefs(context)
+        db, db.bookDao(), db.chapterDao(), db.bibleDao(), db.dailySessionDao(), db.storyDao(), DataStorePrefs(context)
     )
     private val screen = CoroutineScope(Dispatchers.Default)
     private val store = ViewModelStore()

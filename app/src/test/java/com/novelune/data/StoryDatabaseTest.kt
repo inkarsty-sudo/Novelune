@@ -35,6 +35,7 @@ class StoryDatabaseTest {
     private fun memoryDb() = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build().also { opened += it }
 
     private fun repository(db: AppDatabase) = NoveluneRepository(
+        database = db,
         bookDao = db.bookDao(),
         chapterDao = db.chapterDao(),
         bibleDao = db.bibleDao(),
