@@ -27,6 +27,21 @@ jobs:
       - name: Fix gradlew permissions
         run: chmod +x gradlew
 
+      - name: Fetch Android test runtime
+        run: |
+          # Robolectric downloads this itself, but without retrying when Maven Central is flaky.
+          version=14-robolectric-10818077-i7
+          name=android-all-instrumented
+          dir="$HOME/.m2/repository/org/robolectric/$name/$version"
+          url="https://repo1.maven.org/maven2/org/robolectric/$name/$version/$name-$version"
+          mkdir -p "$dir" && cd "$dir"
+          for ext in pom jar; do
+            file="$name-$version.$ext"
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 -o "$file" "$url.$ext"
+            sum=$(curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 "$url.$ext.sha512")
+            echo "${sum%% *}  $file" | sha512sum -c -
+          done
+
       - name: Test and build debug APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --stacktrace
 
