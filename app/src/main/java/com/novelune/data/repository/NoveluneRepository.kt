@@ -1,5 +1,7 @@
 package com.novelune.data.repository
 
+import androidx.room.withTransaction
+import com.novelune.data.local.AppDatabase
 import com.novelune.data.local.dao.BibleDao
 import com.novelune.data.local.dao.BookDao
 import com.novelune.data.local.dao.ChapterDao
@@ -13,6 +15,8 @@ import com.novelune.data.local.entity.EntryChapterEntity
 import com.novelune.data.local.entity.EntryRelationEntity
 import com.novelune.data.local.entity.TimelineEventEntity
 import com.novelune.data.prefs.DataStorePrefs
+import com.novelune.domain.helpers.HtmlChapter
+import com.novelune.domain.helpers.exportBookHtml
 import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.helpers.parseMarkdownBook
 import com.novelune.domain.model.decodeGenreKeys
@@ -65,6 +69,7 @@ data class CoverSpec(
  * applies business rules (word-delta tracking, exports).
  */
 class NoveluneRepository(
+    private val database: AppDatabase,
     private val bookDao: BookDao,
     private val chapterDao: ChapterDao,
     private val bibleDao: BibleDao,
@@ -442,6 +447,12 @@ class NoveluneRepository(
     }
 
     // ---------- Export ----------
+    suspend fun exportBookHtml(bookId: Long): String {
+        val book = bookDao.getByIdOnce(bookId) ?: throw IllegalArgumentException("Book not found")
+        val chapters = chapterDao.getByBookSuspend(bookId).sortedBy { it.sortOrder }
+        return exportBookHtml(book.title, book.penName, chapters.map { HtmlChapter(it.title, it.content) })
+    }
+
     suspend fun exportBookMarkdown(bookId: Long): String {
         val book = bookDao.getByIdOnce(bookId) ?: return "# No book found\n"
         val chapters = chapterDao.getByBookSuspend(bookId)
@@ -468,7 +479,7 @@ class NoveluneRepository(
     /** What a restore brought in. */
     data class RestoreResult(val books: Int, val chapters: Int, val bible: Int)
 
-    suspend fun exportBackup(): BackupExport {
+    suspend fun exportBackup(): BackupExport = database.withTransaction {
         val books = bookDao.getAll().first()
         val chapters = chapterDao.all().first()
         val bible = bibleDao.all().first()
@@ -563,15 +574,16 @@ class NoveluneRepository(
                 })
             }
         })
-        return BackupExport(root.toString(), books.size, chapters.size, bible.size)
+        BackupExport(root.toString(), books.size, chapters.size, bible.size)
     }
 
     /**
      * Adds everything in the backup as NEW rows (ids are remapped), so a restore
      * never collides with or overwrites existing data. Daily sessions merge by max.
      */
-    suspend fun restoreBackup(json: String): RestoreResult {
+    suspend fun restoreBackup(json: String): RestoreResult = database.withTransaction {
         val root = JSONObject(json)
+        require(root.optString("app") == "novelune" && root.optInt("version") == 1 && root.optJSONArray("books") != null && root.optJSONArray("chapters") != null && root.optJSONArray("bible") != null) { "Invalid backup" }
         val idMap = HashMap<Long, Long>()
         var bookCount = 0
 
@@ -698,6 +710,6 @@ class NoveluneRepository(
             }
         }
 
-        return RestoreResult(bookCount, chapterCount, bibleCount)
+        RestoreResult(bookCount, chapterCount, bibleCount)
     }
 }

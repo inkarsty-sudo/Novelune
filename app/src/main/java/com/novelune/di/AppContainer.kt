@@ -28,6 +28,7 @@ class AppContainer(val context: Context) {
     private val storyDao: StoryDao = database.storyDao()
 
     val repository: NoveluneRepository = NoveluneRepository(
+        database = database,
         bookDao = bookDao,
         chapterDao = chapterDao,
         bibleDao = bibleDao,

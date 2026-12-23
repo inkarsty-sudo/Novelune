@@ -27,8 +27,8 @@ jobs:
       - name: Fix gradlew permissions
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --console=plain --stacktrace
+      - name: Test and build debug APK
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --stacktrace
 
       - name: Create release and attach debug APK (or replace it)
         env:
@@ -49,6 +49,8 @@ jobs:
           else
             gh release create "$tag" \
               app/build/outputs/apk/debug/app-debug.apk \
+              --target "$GITHUB_SHA" \
               --title "$tag" \
-              --notes "$notes"
+              --prerelease \
+              --notes-file RELEASE_NOTES.md
           fi

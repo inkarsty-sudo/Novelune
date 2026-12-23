@@ -1,6 +1,6 @@
 # Novelune
 
-A fully offline Android app for novel-writing. Plan, write and keep your world consistent.
+An offline-first Android app for novel-writing. Plan, write and keep your world consistent; optional AI assistance requires an internet connection and your own provider key.
 
 **New moon, new story.**
 
@@ -27,7 +27,8 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   scrubber. Find & replace supports
   regex, match case and replace-all; Proofread reads the chapter aloud (TTS with speed
   control); Style analysis reports Flesch readability, sentence stats and overused
-  words. **Search** looks across every chapter with highlighted snippets and
+  words. Its revision checklist estimates reading and speaking time, counts unique words
+  and long paragraphs, and flags adjacent repeated words for review. **Search** looks across every chapter with highlighted snippets and
   jump-to-match (optionally filtered by tag), **Backlog** collects ideas for future
   scenes, chapters take up to 8 labels, and a pomodoro **Timer** runs focus sprints
   with a daily completed counter. Plus focus mode, debounced autosave, keyboard
@@ -53,6 +54,12 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   to real chapters with one tap (the idea leaves the queue)
 - **Export a whole book as Markdown** — from the home card's ⋮ menu; the editor
   search summary now reports the total words living in the matched chapters
+- **Local snapshots** — create, name, restore or delete up to 30 library snapshots in
+  Settings. Restore adds copies instead of overwriting books. Snapshots stay on-device
+  and do not include preferences, chapter tags, plans, or cover image files; export
+  a separate backup for safekeeping.
+- **HTML export** — save a whole book as a standalone, printable HTML page with a linked
+  table of contents. Manuscript text is escaped and kept as plain text, not rendered Markdown.
 - **Book targets** — set a word goal per book (None / 25k / 50k / 100k); the home card
   shows a progress bar with `12.3k / 50k words`, the parameters sheet shows the live count
 - **Achievements** — nine unlockable badges (first story, word milestones, streaks, sprint
@@ -74,11 +81,27 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   appear in every genre picker), export to Markdown per book (SAF), import a Markdown file
   as a new book (SAF — `# ` title, `## ` chapters, round-trips with export), about card.
 
+## Optional AI assistant
+
+Open **AI assistant** in the editor tools drawer. Enter your own API key, model name,
+and HTTPS OpenAI-compatible **chat completions** URL (the default is OpenAI's). Select
+an action or use a custom instruction, then choose no manuscript context, the selected
+text, or the current chapter. Select text in the editor before opening the panel.
+Tap **Send to provider** to make a request, review the result, and copy it if useful.
+No text is sent automatically. Context is limited to 40,000 characters per request.
+
+Your key is held in memory while the panel is open, not saved or included in backups;
+you must enter it again after closing the panel. Only use an endpoint you trust: it
+receives your key, instruction and selected context. Provider privacy policies, rate
+limits, and charges apply. HTTPS is required and redirects are blocked. Native
+Anthropic/Google protocols, persistent profiles, streaming, quotas and cloud
+collaboration are not included in this initial implementation.
+
 ## Tech
 
 Kotlin · Jetpack Compose (single-activity) · Navigation Compose · Room (offline
 persistence) · DataStore (preferences) · Coroutines + Flow · ViewModel · WorkManager
-(periodic Markdown export) / manual DI. No network, no accounts, no backend.
+(periodic Markdown export) / manual DI. Core writing works offline; optional AI requests go directly to the configured provider. No Novelune account or backend.
 
 - **minSdk 26** · targetSdk 35 · Compose Material 3 (dark-first)
 - Dark palette: `#0B1A22` background, `#14303A` surface container, `#58DAD9` primary
@@ -97,8 +120,7 @@ persistence) · DataStore (preferences) · Coroutines + Flow · ViewModel · Wor
 3. A complete Gradle wrapper (8.11.1) is committed in this repository — `gradlew`,
    `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar` all ship with the source tree.
 
-Requires JDK 17 and Android SDK 35 (compileSdk/targetSdk 35). No API keys, no network
-access required by the app itself.
+Requires JDK 17 and Android SDK 35 (compileSdk/targetSdk 35). Core writing needs no API key or network access; the optional AI assistant needs both.
 
 ## Building & installing
 
@@ -109,7 +131,7 @@ access required by the app itself.
   or download the APK attached to the latest GitHub release.
 - Install it on a phone or emulator: `adb install app-debug.apk`, or copy the APK to the
   device and open it. Because this is a debug-signed APK, Android will ask for “install
-  from unknown sources” once. The app is fully offline — no accounts or network required.
+  from unknown sources” once. Core writing works offline; optional AI requests require network access and a provider key.
 - Debug APKs are not code-signed for production distribution. Release builds require a
   signing keystore (`app/build.gradle.kts` release block) — we never commit signing
   material.
