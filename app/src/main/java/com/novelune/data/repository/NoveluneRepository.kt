@@ -3,10 +3,12 @@ package com.novelune.data.repository
 import com.novelune.data.local.dao.BibleDao
 import com.novelune.data.local.dao.BookDao
 import com.novelune.data.local.dao.ChapterDao
+import com.novelune.data.local.dao.ChapterVersionDao
 import com.novelune.data.local.dao.DailySessionDao
 import com.novelune.data.local.entity.BibleEntryEntity
 import com.novelune.data.local.entity.BookEntity
 import com.novelune.data.local.entity.ChapterEntity
+import com.novelune.data.local.entity.ChapterVersionEntity
 import com.novelune.data.local.entity.DailySessionEntity
 import com.novelune.data.prefs.DataStorePrefs
 import com.novelune.domain.helpers.dateKey
@@ -19,6 +21,9 @@ import com.novelune.domain.model.BibleType
 import com.novelune.domain.model.Book
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
+import com.novelune.domain.model.ChapterVersion
+import com.novelune.domain.model.VersionLimits
+import com.novelune.domain.model.VersionReason
 import com.novelune.domain.model.CoverEffect
 import com.novelune.domain.model.CoverKind
 import com.novelune.domain.model.DailySession
@@ -60,6 +65,7 @@ class NoveluneRepository(
     private val chapterDao: ChapterDao,
     private val bibleDao: BibleDao,
     private val dailyDao: DailySessionDao,
+    private val versionDao: ChapterVersionDao,
     val prefs: DataStorePrefs
 ) {
 
@@ -100,6 +106,17 @@ class NoveluneRepository(
     )
 
     private fun DailySessionEntity.toModel() = DailySession(date = date, wordsWritten = wordsWritten)
+
+    private fun ChapterVersionEntity.toModel() = ChapterVersion(
+        id = id,
+        chapterId = chapterId,
+        bookId = bookId,
+        title = title,
+        content = content,
+        words = words,
+        createdAt = createdAt,
+        reason = reason
+    )
 
     // ---------- Books ----------
     fun books(): Flow<List<Book>> = bookDao.getAll().map { list -> list.map { it.toModel() } }
@@ -192,6 +209,7 @@ class NoveluneRepository(
     suspend fun deleteBook(id: Long) {
         chapterDao.deleteByBook(id)
         bibleDao.deleteByBook(id)
+        versionDao.deleteForBook(id)
         bookDao.deleteById(id)
     }
 
@@ -241,6 +259,8 @@ class NoveluneRepository(
     suspend fun updateChapterContent(id: Long, content: String) {
         val prev = chapterDao.getByIdOnce(id) ?: return
         if (prev.content == content) return
+        // keep a rolling safety copy of what the chapter looked like before this save
+        snapshotIfDue(prev)
         chapterDao.update(
             id = id,
             title = prev.title,
@@ -260,6 +280,7 @@ class NoveluneRepository(
 
     suspend fun deleteChapter(id: Long) {
         val ch = chapterDao.getByIdOnce(id) ?: return
+        versionDao.deleteForChapter(id)
         chapterDao.delete(ch)
     }
 
@@ -272,8 +293,84 @@ class NoveluneRepository(
         }
     }
 
+    // ---------- Chapter versions (snapshots) ----------
+
+    /** Newest snapshots for a chapter, latest first. */
+    fun chapterVersions(chapterId: Long): Flow<List<ChapterVersion>> =
+        versionDao.getByChapter(chapterId, VersionLimits.MAX_PER_CHAPTER)
+            .map { list -> list.map { it.toModel() } }
+
+    /**
+     * Writes a snapshot of [content] (defaults to the chapter's stored text).
+     * Returns false when there is nothing worth saving or the newest snapshot
+     * already holds the same text.
+     */
+    suspend fun saveChapterVersion(
+        chapterId: Long,
+        reason: String = VersionReason.MANUAL,
+        content: String? = null
+    ): Boolean {
+        val ch = chapterDao.getByIdOnce(chapterId) ?: return false
+        val text = content ?: ch.content
+        if (text.isBlank()) return false
+        if (versionDao.latestContent(chapterId) == text) return false
+        versionDao.insert(
+            ChapterVersionEntity(
+                chapterId = ch.id,
+                bookId = ch.bookId,
+                title = ch.title,
+                content = text,
+                words = countWords(text),
+                createdAt = System.currentTimeMillis(),
+                reason = reason
+            )
+        )
+        versionDao.trim(ch.id, VersionLimits.MAX_PER_CHAPTER)
+        return true
+    }
+
+    /** Auto-snapshot at most once per [VersionLimits.AUTO_INTERVAL_MS] per chapter. */
+    private suspend fun snapshotIfDue(prev: ChapterEntity) {
+        if (prev.content.isBlank()) return
+        val now = System.currentTimeMillis()
+        val latest = versionDao.latestCreatedAt(prev.id)
+        if (latest != null && now - latest < VersionLimits.AUTO_INTERVAL_MS) return
+        saveChapterVersion(prev.id, VersionReason.AUTO, prev.content)
+    }
+
+    /**
+     * Restores a snapshot into its chapter. The text being replaced is snapshotted
+     * first, so restoring is never destructive. Restored words are not credited to
+     * today's writing goal.
+     */
+    suspend fun restoreChapterVersion(versionId: Long): Chapter? {
+        val version = versionDao.getByIdOnce(versionId) ?: return null
+        val ch = chapterDao.getByIdOnce(version.chapterId) ?: return null
+        if (ch.content == version.content) return ch.toModel()
+        if (ch.content.isNotBlank()) {
+            saveChapterVersion(ch.id, VersionReason.RESTORE, ch.content)
+        }
+        chapterDao.update(
+            id = ch.id,
+            title = ch.title,
+            content = version.content,
+            sortOrder = ch.sortOrder,
+            status = ch.status,
+            updatedAt = System.currentTimeMillis()
+        )
+        versionDao.trim(ch.id, VersionLimits.MAX_PER_CHAPTER)
+        return chapterDao.getByIdOnce(ch.id)?.toModel()
+    }
+
+    suspend fun deleteChapterVersion(versionId: Long) {
+        versionDao.deleteById(versionId)
+    }
+
     // ---------- Story Bible ----------
     fun allChapters(): Flow<List<Chapter>> = chapterDao.all().map { list -> list.map { it.toModel() } }
+
+    fun allBibleEntries(): Flow<List<BibleEntry>> =
+        bibleDao.all().map { list -> list.map { it.toModel() } }
 
     fun bibleEntries(bookId: Long): Flow<List<BibleEntry>> =
         bibleDao.getByBook(bookId).map { list -> list.map { it.toModel() } }

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import android.provider.OpenableColumns
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
+import com.novelune.domain.helpers.EpubBuilder
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.ConfirmDeleteDialog
@@ -65,6 +67,7 @@ import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.viewmodel.AppViewModelFactory
 import com.novelune.ui.viewmodel.SettingsViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Settings — pen name, daily goal stepper, export, import, about. */
@@ -255,6 +258,46 @@ fun SettingsScreen(
         pendingBook = bookId
         exportStatus = null
         exportLauncher.launch("${book.title.ifBlank { "book" }}.md")
+    }
+
+    // EPUB export — a self-contained e-reader file per book
+    var epubStatus by remember { mutableStateOf<String?>(null) }
+    var epubBook by remember { mutableStateOf<Long?>(null) }
+    var epubBusy by remember { mutableStateOf<Long?>(null) }
+    val epubLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/epub+zip")
+    ) { uri ->
+        val bookId = epubBook
+        epubBook = null
+        if (uri == null || bookId == null) return@rememberLauncherForActivityResult
+        epubBusy = bookId
+        epubStatus = null
+        scope.launch {
+            try {
+                val book = repository.book(bookId).first()
+                if (book == null) {
+                    epubStatus = "That book is gone."
+                } else {
+                    val chapters = repository.chapters(bookId).first().sortedBy { it.sortOrder }
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        EpubBuilder.write(out, book, chapters)
+                    }
+                    epubStatus = "Exported “${book.title}” as EPUB · ${chapters.size} " +
+                        (if (chapters.size == 1) "chapter" else "chapters")
+                }
+            } catch (e: Exception) {
+                epubStatus = "EPUB export failed"
+            } finally {
+                epubBusy = null
+            }
+        }
+    }
+
+    fun exportEpub(bookId: Long) {
+        val book = books.firstOrNull { it.id == bookId } ?: return
+        epubBook = bookId
+        epubStatus = null
+        epubLauncher.launch(EpubBuilder.fileName(book))
     }
 
     Column(
@@ -456,6 +499,52 @@ fun SettingsScreen(
                     }
                     if (exportStatus != null) {
                         Text(exportStatus!!, style = NoveluneTypography.bodySmall, color = NoveluneColors.Tertiary, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // EPUB — one e-reader file per book
+            AppCard(modifier = Modifier.fillMaxWidth(), background = NoveluneColors.Surface) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(100.dp)).background(NoveluneColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = NoveluneColors.OnPrimaryContainer, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Export to EPUB", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
+                            Text("Read your book on any e-reader", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextSecondary)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    if (books.isEmpty()) {
+                        Text("No books yet — create one first.", style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                    } else {
+                        books.forEach { book ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .clickable(onClickLabel = "Export ${book.title} as EPUB") { exportEpub(book.id) }
+                                    .padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(book.title, style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f), maxLines = 1)
+                                Text(
+                                    if (epubBusy == book.id) "Exporting…" else "EPUB",
+                                    style = NoveluneTypography.labelMedium,
+                                    color = if (epubBusy == book.id) NoveluneColors.TextDim else NoveluneColors.Primary
+                                )
+                            }
+                        }
+                    }
+                    if (epubStatus != null) {
+                        Text(epubStatus!!, style = NoveluneTypography.bodySmall, color = NoveluneColors.Tertiary, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             }

@@ -61,7 +61,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun LibraryScreen(
     repository: NoveluneRepository,
-    onOpenBook: (Long) -> Unit
+    onOpenBook: (Long) -> Unit,
+    onOpenSearch: () -> Unit = {}
 ) {
     val viewModel: LibraryViewModel = viewModel(
         factory = androidx.compose.runtime.remember(repository) { AppViewModelFactory(repository) }
@@ -85,6 +86,16 @@ fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Library", style = NoveluneTypography.headlineLarge, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(NoveluneColors.SurfaceContainerHigh)
+                    .clickable(onClickLabel = "Search the library") { onOpenSearch() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = "Search the library", tint = NoveluneColors.TextSecondary, modifier = Modifier.size(19.dp))
+            }
             Box {
                 PillButton(
                     text = "Sort: ${sort.displayName}",

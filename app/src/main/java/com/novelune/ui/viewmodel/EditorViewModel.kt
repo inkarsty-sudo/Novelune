@@ -48,6 +48,13 @@ class EditorViewModel(
     /** Current text being edited (screen mirrors this on change). */
     private val pendingContent = MutableStateFlow("")
 
+    /**
+     * True only after a real edit. Guards against persisting the empty initial
+     * buffer over a chapter that already has text (e.g. when a chapter is picked
+     * from the drawer before the writer types anything).
+     */
+    private val hasPendingEdits = MutableStateFlow(false)
+
     /** Debounced autosave flag; true briefly after a successful save. */
     private val savedFlashState = MutableStateFlow(false)
     val savedFlash: StateFlow<Boolean> = savedFlashState
@@ -67,10 +74,13 @@ class EditorViewModel(
         // flush any pending save before switching chapters
         saveJob?.cancel()
         viewModelScope.launch {
-            val prev = pendingContent.value
-            val prevChapter = activeChapter.value
-            if (prevChapter != null && prevChapter.content != prev) {
-                repository.updateChapterContent(prevChapter.id, prev)
+            if (hasPendingEdits.value) {
+                val prev = pendingContent.value
+                val prevChapter = activeChapter.value
+                if (prevChapter != null && prevChapter.content != prev) {
+                    repository.updateChapterContent(prevChapter.id, prev)
+                }
+                hasPendingEdits.value = false
             }
             activeChapterId.value = id
         }
@@ -110,6 +120,7 @@ class EditorViewModel(
     /** Called on every editor change; debounces + saves. */
     fun onContentChanged(text: String) {
         pendingContent.value = text
+        hasPendingEdits.value = true
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             kotlinx.coroutines.delay(900)
@@ -124,8 +135,10 @@ class EditorViewModel(
     }
 
     private suspend fun persist() {
+        if (!hasPendingEdits.value) return
         val text = pendingContent.value
         val ch = activeChapter.value ?: return
+        hasPendingEdits.value = false
         if (ch.content == text) return
         repository.updateChapterContent(ch.id, text)
         flashSaved()

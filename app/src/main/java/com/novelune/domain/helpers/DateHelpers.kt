@@ -65,6 +65,13 @@ fun friendlyShortDate(dateKey: String): String {
     }
 }
 
+/** "Today · 14:32", "Yesterday · 09:12" or "Jan 4 · 08:20" — used for snapshots. */
+fun timeLabel(timestamp: Long): String {
+    val day = friendlyShortDate(dateKey(Date(timestamp)))
+    val clock = SimpleDateFormat("HH:mm", Locale.US).format(Date(timestamp))
+    return "$day · $clock"
+}
+
 /** A day key N days ago from today. */
 fun daysAgoKey(n: Int): String {
     val cal = Calendar.getInstance()

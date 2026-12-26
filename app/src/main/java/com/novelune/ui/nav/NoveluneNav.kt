@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -52,6 +54,7 @@ import com.novelune.ui.screen.BibleScreen
 import com.novelune.ui.screen.BookOnboardingScreen
 import com.novelune.ui.screen.ChaptersScreen
 import com.novelune.ui.screen.EditorScreen
+import com.novelune.ui.screen.GlobalSearchScreen
 import com.novelune.ui.screen.HomeScreen
 import com.novelune.ui.screen.LibraryScreen
 import com.novelune.ui.screen.OnboardingScreen
@@ -70,6 +73,7 @@ private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_EDITOR_BASE = "editor"
 private const val ROUTE_CHAPTERS_BASE = "chapters"
 private const val ROUTE_BIBLE_BASE = "bible"
+private const val ROUTE_SEARCH = "search"
 
 @Composable
 fun NoveluneNav(container: AppContainer) {
@@ -141,6 +145,7 @@ fun NoveluneNav(container: AppContainer) {
                         },
                         onOpenLibrary = { navController.navigate(ROUTE_LIBRARY) { launchSingleTop = true } },
                         onOpenSettings = { navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true } },
+                        onOpenSearch = { navController.navigate(ROUTE_SEARCH) { launchSingleTop = true } },
                         onCreateBook = { navController.navigate(ROUTE_NEW_BOOK) }
                     )
                 }
@@ -158,7 +163,20 @@ fun NoveluneNav(container: AppContainer) {
                 composable(ROUTE_LIBRARY) {
                     LibraryScreen(
                         repository = repository,
-                        onOpenBook = { bookId -> navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
+                        onOpenBook = { bookId -> navController.navigate("$ROUTE_EDITOR_BASE/$bookId") },
+                        onOpenSearch = { navController.navigate(ROUTE_SEARCH) { launchSingleTop = true } }
+                    )
+                }
+                composable(ROUTE_SEARCH) {
+                    GlobalSearchScreen(
+                        repository = repository,
+                        onBack = { navController.popBackStack() },
+                        onOpenChapter = { bookId, chapterId ->
+                            navController.navigate("$ROUTE_EDITOR_BASE/$bookId?chapterId=$chapterId")
+                        },
+                        onOpenBook = { bookId ->
+                            navController.navigate("$ROUTE_EDITOR_BASE/$bookId")
+                        }
                     )
                 }
                 composable(ROUTE_STATS) {
@@ -170,11 +188,21 @@ fun NoveluneNav(container: AppContainer) {
                         onOpenBook = { bookId -> navController.navigate("$ROUTE_EDITOR_BASE/$bookId") }
                     )
                 }
-                composable("$ROUTE_EDITOR_BASE/{bookId}") { entry ->
+                composable(
+                    route = "$ROUTE_EDITOR_BASE/{bookId}?chapterId={chapterId}",
+                    arguments = listOf(
+                        navArgument("chapterId") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        }
+                    )
+                ) { entry ->
                     val bookId = entry.arguments?.getString("bookId")?.toLongOrNull() ?: 0L
+                    val chapterId = entry.arguments?.getString("chapterId")?.toLongOrNull() ?: -1L
                     EditorScreen(
                         repository = repository,
                         bookId = bookId,
+                        initialChapterId = chapterId,
                         onBack = { navController.popBackStack() },
                         onOpenChapters = { navController.navigate("$ROUTE_CHAPTERS_BASE/$bookId") },
                         onOpenBible = { navController.navigate("$ROUTE_BIBLE_BASE/$bookId") }

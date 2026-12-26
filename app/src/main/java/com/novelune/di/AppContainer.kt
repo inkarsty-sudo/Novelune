@@ -5,6 +5,7 @@ import com.novelune.data.local.AppDatabase
 import com.novelune.data.local.dao.BibleDao
 import com.novelune.data.local.dao.BookDao
 import com.novelune.data.local.dao.ChapterDao
+import com.novelune.data.local.dao.ChapterVersionDao
 import com.novelune.data.local.dao.DailySessionDao
 import com.novelune.data.prefs.DataStorePrefs
 import com.novelune.data.repository.NoveluneRepository
@@ -24,12 +25,14 @@ class AppContainer(val context: Context) {
     private val chapterDao: ChapterDao = database.chapterDao()
     private val bibleDao: BibleDao = database.bibleDao()
     private val dailySessionDao: DailySessionDao = database.dailySessionDao()
+    private val chapterVersionDao: ChapterVersionDao = database.chapterVersionDao()
 
     val repository: NoveluneRepository = NoveluneRepository(
         bookDao = bookDao,
         chapterDao = chapterDao,
         bibleDao = bibleDao,
         dailyDao = dailySessionDao,
+        versionDao = chapterVersionDao,
         prefs = prefs
     )
 }

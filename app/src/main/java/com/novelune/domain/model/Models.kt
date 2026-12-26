@@ -154,3 +154,39 @@ fun countWords(text: String): Int {
 
 /** A chapter paired with its parent book (used for Recent Chapters + Stats). */
 data class ChapterWithBook(val chapter: Chapter, val book: Book)
+
+/** A saved snapshot of one chapter's text (see the editor's Versions panel). */
+data class ChapterVersion(
+    val id: Long,
+    val chapterId: Long,
+    val bookId: Long,
+    val title: String,
+    val content: String,
+    val words: Int,
+    val createdAt: Long,
+    val reason: String
+) {
+    /** Human label for the chip: Auto · Manual · Restored. */
+    val reasonLabel: String
+        get() = when (reason) {
+            VersionReason.MANUAL -> "Manual"
+            VersionReason.RESTORE -> "Restored"
+            else -> "Auto"
+        }
+}
+
+/** Reasons a snapshot is written. */
+object VersionReason {
+    const val AUTO = "auto"
+    const val MANUAL = "manual"
+    const val RESTORE = "restore"
+}
+
+/** Snapshot retention policy. */
+object VersionLimits {
+    /** Newest snapshots kept per chapter. */
+    const val MAX_PER_CHAPTER = 30
+
+    /** Auto snapshots are spaced at least this far apart per chapter. */
+    const val AUTO_INTERVAL_MS = 10 * 60 * 1000L
+}

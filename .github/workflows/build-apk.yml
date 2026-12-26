@@ -22,6 +22,11 @@ jobs:
       - name: Fix gradlew permissions
         run: chmod +x gradlew
 
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee test.log
+
       - name: Build debug APK
         run: |
           set -o pipefail

@@ -135,6 +135,7 @@ private data class ChapterJump(val chapterId: Long, val start: Int, val end: Int
 fun EditorScreen(
     repository: NoveluneRepository,
     bookId: Long,
+    initialChapterId: Long = -1L,
     onBack: () -> Unit,
     onOpenChapters: () -> Unit,
     onOpenBible: () -> Unit
@@ -201,6 +202,15 @@ fun EditorScreen(
     val redoStack = remember { androidx.compose.runtime.mutableStateListOf<TextFieldValue>() }
 
     val liveTextState = remember { mutableStateOf(TextFieldValue("")) }
+
+    // Deep link (from global search): open the requested chapter once it has loaded
+    var initialChapterApplied by remember(initialChapterId) { mutableStateOf(false) }
+    LaunchedEffect(initialChapterId, chapters) {
+        if (!initialChapterApplied && initialChapterId > 0 && chapters.any { it.id == initialChapterId }) {
+            initialChapterApplied = true
+            viewModel.selectChapter(initialChapterId)
+        }
+    }
 
     // Reset the in-memory text only when the chapter identity changes
     val activeChapterKey = activeChapter?.id ?: -1L
@@ -611,6 +621,20 @@ fun EditorScreen(
                     )
 
                     EditorTool.Inspire -> InspirePanel()
+
+                    EditorTool.Versions -> VersionsPanel(
+                        repository = repository,
+                        chapter = activeChapter,
+                        liveContent = liveTextState.value.text,
+                        liveWords = words,
+                        onRestored = { content ->
+                            liveTextState.value = TextFieldValue(
+                                content,
+                                selection = TextRange(content.length)
+                            )
+                            viewModel.onContentChanged(content)
+                        }
+                    )
                 }
                 }
             }
@@ -990,6 +1014,18 @@ fun EditorScreen(
                                     .trim()
                                     .ifBlank { "chapter" }
                                 markdownLauncher.launch("$safeName.md")
+                            },
+                            variant = PillVariant.Outlined,
+                            colors = PillColors.ghost(),
+                            height = 44.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        PillButton(
+                            text = "Version history",
+                            onClick = {
+                                showParams = false
+                                activeTool = EditorTool.Versions
                             },
                             variant = PillVariant.Outlined,
                             colors = PillColors.ghost(),

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
+import com.novelune.domain.helpers.EpubBuilder
 import com.novelune.domain.helpers.friendlyDate
 import com.novelune.domain.helpers.greetingFor
 import com.novelune.domain.model.countWords
@@ -77,7 +79,8 @@ fun HomeScreen(
     onOpenBook: (Long) -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenSettings: () -> Unit,
-    onCreateBook: () -> Unit
+    onCreateBook: () -> Unit,
+    onOpenSearch: () -> Unit = {}
 ) {
     val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = androidx.compose.runtime.remember(repository) { AppViewModelFactory(repository) }
@@ -133,6 +136,24 @@ fun HomeScreen(
         }
     }
 
+    var pendingEpubBookId by remember { mutableStateOf<Long?>(null) }
+    val epubBookLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/epub+zip")
+    ) { uri ->
+        val epubId = pendingEpubBookId
+        pendingEpubBookId = null
+        if (uri == null || epubId == null) return@rememberLauncherForActivityResult
+        exportScope.launch {
+            val book = books.firstOrNull { it.id == epubId } ?: return@launch
+            val list = repository.chapters(epubId).first().sortedBy { it.sortOrder }
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    EpubBuilder.write(out, book, list)
+                }
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -159,18 +180,38 @@ fun HomeScreen(
                         color = NoveluneColors.Primary
                     )
                 )
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(NoveluneColors.Primary)
-                        .clickable(onClickLabel = "Open settings") { onOpenSettings() },
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = displayName.take(1).uppercase(),
-                        style = NoveluneTypography.titleMedium.copy(color = NoveluneColors.OnPrimary)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(NoveluneColors.SurfaceContainerHigh)
+                            .clickable(onClickLabel = "Search the library") { onOpenSearch() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Search,
+                            contentDescription = "Search the library",
+                            tint = NoveluneColors.TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(NoveluneColors.Primary)
+                            .clickable(onClickLabel = "Open settings") { onOpenSettings() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = displayName.take(1).uppercase(),
+                            style = NoveluneTypography.titleMedium.copy(color = NoveluneColors.OnPrimary)
+                        )
+                    }
                 }
             }
 
@@ -417,6 +458,14 @@ fun HomeScreen(
                                             .trim()
                                             .ifBlank { "book" }
                                         exportBookLauncher.launch("$safeName.md")
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Export EPUB", style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
+                                    onClick = {
+                                        menuBookId = null
+                                        pendingEpubBookId = book.id
+                                        epubBookLauncher.launch(EpubBuilder.fileName(book))
                                     }
                                 )
                                 DropdownMenuItem(

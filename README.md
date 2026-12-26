@@ -23,21 +23,28 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   book details and actions;
   a right-edge handle opens a **Niagara-style tools drawer** — an alphabetical list
   (Backlog, Chapters, Find & replace, Focus, New chapter, Plan, Preview, Proofread, Spell check,
-  Search, Spell check, Stats, Story Bible, Style analysis, Timer) with an A–Z edge
+  Search, Spell check, Stats, Story Bible, Style analysis, Timer, Versions) with an A–Z edge
   scrubber. Find & replace supports
   regex, match case and replace-all; Proofread reads the chapter aloud (TTS with speed
   control); Style analysis reports Flesch readability, sentence stats and overused
   words. **Search** looks across every chapter with highlighted snippets and
   jump-to-match (optionally filtered by tag), **Backlog** collects ideas for future
   scenes, chapters take up to 8 labels, and a pomodoro **Timer** runs focus sprints
-  with a daily completed counter. Plus focus mode, debounced autosave, keyboard
-  shortcuts (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
+  with a daily completed counter. **Versions** keeps a rolling timeline of full-text
+  snapshots for every chapter — autosaves stamp one every few minutes, “Save snapshot
+  now” takes one before a rewrite, and any snapshot restores in a tap (the text being
+  replaced is snapshotted first, so restoring is never destructive). Plus focus mode,
+  debounced autosave, keyboard shortcuts (Ctrl+B/I/U, Ctrl+Z/Y) and reader preview.
 - **Chapters** — Add / rename / delete / reorder (drag), Draft · Revision · Done chips.
 - **Story Bible** — Worldbuilding, Characters, Plot Overview, Themes & Motifs, Important
   Elements — collapsible, with an inline detail editor and a persistent 0/1000 notes card,
   plus a full reader-style view.
 - **Library** — 2-column cover grid, search, sort, long-press multi-select with flat
   checkboxes and bulk delete.
+- **Search the whole library** — the magnifier on Home and Library opens one search field
+  that scans every chapter's text, every book title and the whole Story Bible at once.
+  Hits show a highlighted snippet and jump straight to that chapter in the editor
+  (optionally narrowed with All · Chapters · Books · Bible chips).
 - **Inspire** — a writer's-block panel in the tools drawer (I): shuffled writing
   prompts, random character names and plot tropes, all bundled offline
 - **Chapter tools** — from the book card: duplicate a chapter (copy + content),
@@ -60,11 +67,15 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   every tap target, slide/fade panels, sheet and drawer, cascading heatmap and
   staggered stat bars, animated counters and save toast
   (Settings → Appearance); the teal identity and all cover artwork carry over.
+- **EPUB export** — build a real EPUB 3 e-book from any book (Settings → Export, or the
+  home card's ⋮ menu): title page, contents, one XHTML file per chapter and a serif
+  stylesheet, written fully offline with no third-party library.
 - **Settings** — Full JSON **backup & restore** (whole library in one file), keep-screen-awake
   and privacy (no-screenshot) toggles, editor shortcut cheat sheet; pen name, daily goal
   stepper, custom genres (create your own labels — they
-  appear in every genre picker), export to Markdown per book (SAF), import a Markdown file
-  as a new book (SAF — `# ` title, `## ` chapters, round-trips with export), about card.
+  appear in every genre picker), export to Markdown per book (SAF), export to EPUB per book
+  (SAF), import a Markdown file as a new book (SAF — `# ` title, `## ` chapters, round-trips
+  with export), about card.
 
 ## Tech
 
@@ -116,8 +127,8 @@ app/src/main/java/com/novelune/
 │   ├── repository/ # NoveluneRepository (entity ↔ domain mapping, word-delta tracking)
 │   └── worker/     # AutosaveExportWorker (periodic Markdown export)
 ├── domain/
-│   ├── model/      # Book, Chapter, BibleEntry, DailySession, Genre, ChapterStatus, …
-│   └── helpers/    # DateKey / greeting / friendly date helpers
+│   ├── model/      # Book, Chapter, ChapterVersion, BibleEntry, DailySession, Genre, …
+│   └── helpers/    # date helpers, Markdown import, EPUB builder
 ├── di/             # AppContainer (manual DI, no Hilt)
 ├── ui/
 │   ├── components/  # Pill/AppCard/StatusChip/Accordion/FlatCheckbox/Morph/WavyProgress/SparkleLoader/Confetti

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.ListAlt
@@ -100,6 +101,7 @@ enum class EditorTool(val title: String, val icon: ImageVector) {
     Stats("Stats", Icons.Rounded.BarChart),
     Analysis("Style analysis", Icons.Rounded.Lightbulb),
     Timer("Timer", Icons.Rounded.Timer),
+    Versions("Versions", Icons.Rounded.History),
     Inspire("Inspire", Icons.Rounded.AutoAwesome)
 }
 
@@ -585,7 +587,8 @@ fun ToolsDrawer(
             DrawerRow('S', Icons.Rounded.BarChart, "Stats", "Words and daily goal", DrawerTarget.Tool(EditorTool.Stats)),
             DrawerRow('S', Icons.Rounded.MenuBook, "Story Bible", "Characters, world, plot", DrawerTarget.Tool(EditorTool.Bible)),
             DrawerRow('S', Icons.Rounded.Lightbulb, "Style analysis", "Readability & word habits", DrawerTarget.Tool(EditorTool.Analysis)),
-            DrawerRow('T', Icons.Rounded.Timer, "Timer", "Pomodoro focus sprints", DrawerTarget.Tool(EditorTool.Timer))
+            DrawerRow('T', Icons.Rounded.Timer, "Timer", "Pomodoro focus sprints", DrawerTarget.Tool(EditorTool.Timer)),
+            DrawerRow('V', Icons.Rounded.History, "Versions", "Snapshots & restore", DrawerTarget.Tool(EditorTool.Versions))
         )
     }
     val flat = remember(rows) {
