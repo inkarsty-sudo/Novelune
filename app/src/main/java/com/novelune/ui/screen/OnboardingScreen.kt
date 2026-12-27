@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -47,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import com.novelune.R
 import com.novelune.data.repository.NoveluneRepository
-import com.novelune.ui.components.AuroraBackdrop
+import com.novelune.ui.components.PageBackground
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.StaggeredReveal
 import com.novelune.ui.illustration.WavyDivider
@@ -75,21 +76,11 @@ fun OnboardingScreen(
     var step by remember { mutableStateOf(0) }
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob()) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(NoveluneColors.Background)
-    ) {
-        AuroraBackdrop(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(620.dp)
-                .align(Alignment.TopCenter),
-            strength = 0.20f
-        )
+    PageBackground(glowHeight = 620.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 28.dp, vertical = 24.dp)
         ) {

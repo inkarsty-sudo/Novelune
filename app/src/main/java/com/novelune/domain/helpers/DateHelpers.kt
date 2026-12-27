@@ -83,6 +83,10 @@ fun dailyNudge(now: Calendar = Calendar.getInstance()): String {
     return NUDGES[Math.floorMod(seed, NUDGES.size)]
 }
 
+/** Editorial long date for page eyebrows, e.g. "Friday, 26 December". */
+fun editorialDate(now: Calendar = Calendar.getInstance()): String =
+    SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now.time)
+
 /** "Today · 14:32", "Yesterday · 09:12" or "Jan 4 · 08:20" — used for snapshots. */
 fun timeLabel(timestamp: Long): String {
     val day = friendlyShortDate(dateKey(Date(timestamp)))

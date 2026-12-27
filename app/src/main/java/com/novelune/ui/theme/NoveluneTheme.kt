@@ -62,8 +62,8 @@ private val DarkPalette = NovelunePalette(
     surfaceContainer = Color(0xFF14303A),
     surfaceContainerHigh = Color(0xFF1A3742),
     surfaceContainerHighest = Color(0xFF203F4A),
-    outline = Color(0xFF22434E),
-    outlineVariant = Color(0xFF1B323C),
+    outline = Color(0xFF2A4C58),
+    outlineVariant = Color(0xFF1F3A45),
     primary = Color(0xFF58DAD9),
     onPrimary = Color(0xFF05262B),
     primaryContainer = Color(0xFF1C5B66),
@@ -72,8 +72,8 @@ private val DarkPalette = NovelunePalette(
     tertiary = Color(0xFF7EE8F2),
     onBackground = Color(0xFFDFF3F4),
     onSurface = Color(0xFFDFF3F4),
-    textSecondary = Color(0xFF8FB2B8),
-    textDim = Color(0xFF5F8A92),
+    textSecondary = Color(0xFF95B8BE),
+    textDim = Color(0xFF74A0A8),
     onErrorContainer = Color(0xFFFFC4BB)
 )
 
@@ -85,18 +85,18 @@ private val LightPalette = NovelunePalette(
     surfaceContainer = Color(0xFFEAF2F2),
     surfaceContainerHigh = Color(0xFFE0ECEC),
     surfaceContainerHighest = Color(0xFFD4E4E4),
-    outline = Color(0xFFB4C9C9),
-    outlineVariant = Color(0xFFCFDEDE),
-    primary = Color(0xFF0E8C96),
+    outline = Color(0xFFA9C0C0),
+    outlineVariant = Color(0xFFC6D8D8),
+    primary = Color(0xFF0A6E77),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFB7E7E8),
     onPrimaryContainer = Color(0xFF052F34),
-    secondary = Color(0xFF17808A),
-    tertiary = Color(0xFF0A7580),
+    secondary = Color(0xFF0F6E76),
+    tertiary = Color(0xFF0A6670),
     onBackground = Color(0xFF0E2229),
     onSurface = Color(0xFF0E2229),
-    textSecondary = Color(0xFF46646B),
-    textDim = Color(0xFF6E8A91),
+    textSecondary = Color(0xFF3F5C63),
+    textDim = Color(0xFF556F77),
     onErrorContainer = Color(0xFF7A2E24)
 )
 
@@ -240,33 +240,37 @@ val NoveluneTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamilyFredoka,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 40.sp,
-        lineHeight = 48.sp,
-        letterSpacing = 0.sp
+        fontSize = 42.sp,
+        lineHeight = 50.sp,
+        letterSpacing = (-0.6).sp
     ),
     displayMedium = TextStyle(
         fontFamily = FontFamilyFredoka,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 32.sp,
-        lineHeight = 40.sp
+        fontSize = 34.sp,
+        lineHeight = 42.sp,
+        letterSpacing = (-0.4).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = FontFamilyFredoka,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 27.sp,
-        lineHeight = 34.sp
+        fontSize = 28.sp,
+        lineHeight = 35.sp,
+        letterSpacing = (-0.3).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamilyFredoka,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 29.sp
+        fontSize = 23.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamilyFredoka,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
-        lineHeight = 26.sp
+        lineHeight = 27.sp,
+        letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamilyFredoka,
@@ -284,7 +288,7 @@ val NoveluneTypography = Typography(
         fontFamily = FontFamilyNunito,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
-        lineHeight = 26.sp
+        lineHeight = 27.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamilyNunito,
@@ -303,13 +307,21 @@ val NoveluneTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.sp
+        letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
         fontFamily = FontFamilyNunito,
         fontWeight = FontWeight.SemiBold,
         fontSize = 11.sp,
-        lineHeight = 15.sp
+        lineHeight = 15.sp,
+        letterSpacing = 0.2.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamilyNunito,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 10.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.4.sp
     )
 )
 

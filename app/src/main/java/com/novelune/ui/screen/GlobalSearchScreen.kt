@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,7 +58,7 @@ import com.novelune.domain.model.Book
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
-import com.novelune.ui.components.AuroraBackdrop
+import com.novelune.ui.components.PageBackground
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StaggeredReveal
@@ -164,18 +165,7 @@ fun GlobalSearchScreen(
         runCatching { focusRequester.requestFocus() }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(NoveluneColors.Background)
-    ) {
-        AuroraBackdrop(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(380.dp)
-                .align(Alignment.TopCenter),
-            strength = 0.13f
-        )
+    PageBackground(glowHeight = 380.dp) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -184,14 +174,16 @@ fun GlobalSearchScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 18.dp, top = 48.dp, bottom = 4.dp),
+                .statusBarsPadding()
+                .padding(start = 6.dp, end = 18.dp, top = 10.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
                 Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = "Back", tint = NoveluneColors.OnBackground)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Search", style = NoveluneTypography.headlineMedium, color = NoveluneColors.OnBackground)
+                com.novelune.ui.components.SectionLabel("Whole library", accent = true)
+                Text("Search", style = NoveluneTypography.headlineLarge, color = NoveluneColors.OnBackground)
                 Text(
                     if (needle.isEmpty()) "Every chapter, book and bible entry"
                     else "$totalHits ${if (totalHits == 1) "match" else "matches"} across the library",

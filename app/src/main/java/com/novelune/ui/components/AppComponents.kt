@@ -207,19 +207,40 @@ fun StatusChip(
     }
 }
 
-/** Small uppercase section label (Nunito SemiBold, 12sp). */
+/**
+ * Small uppercase section label. Pass [accent] to hang a tiny teal sparkle in
+ * front of it — the app's motif, reserved for top-level sections.
+ */
 @Composable
 fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = NoveluneColors.TextSecondary
+    color: Color = NoveluneColors.TextSecondary,
+    accent: Boolean = false
 ) {
-    Text(
-        text = text.uppercase(),
+    Row(
         modifier = modifier,
-        style = NoveluneTypography.labelMedium.copy(letterSpacing = 1.6.sp),
-        color = color
-    )
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (accent) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.size(8.dp)) {
+                drawPath(
+                    path = com.novelune.ui.illustration.sparklePath(
+                        centerX = size.width / 2f,
+                        centerY = size.height / 2f,
+                        radius = size.minDimension / 2f
+                    ),
+                    color = NoveluneColors.Primary
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = text.uppercase(),
+            style = NoveluneTypography.labelMedium.copy(letterSpacing = 1.6.sp),
+            color = color
+        )
+    }
 }
 
 /**

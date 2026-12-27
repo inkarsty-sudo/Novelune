@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +50,8 @@ import com.novelune.domain.helpers.dateKey
 import com.novelune.domain.model.Achievements
 import com.novelune.domain.helpers.friendlyShortDate
 import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.PageBackground
+import com.novelune.ui.components.PageHeader
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.illustration.TwinkleSparkle
@@ -99,13 +102,19 @@ fun StatsScreen(
     val days = sessions.takeLast(daysWindow)
     val maxWords = maxOf(1, days.maxOfOrNull { it.second } ?: 1)
 
+    PageBackground(glowHeight = 420.dp) {
     Column(
-        modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)
+        modifier = Modifier.fillMaxSize()
     ) {
-        Column(modifier = Modifier.padding(horizontal = 22.dp).padding(top = 56.dp)) {
-            Text("Stats", style = NoveluneTypography.headlineLarge, color = NoveluneColors.OnBackground)
-            Text("How you're writing.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 2.dp))
-        }
+        PageHeader(
+            eyebrow = "Progress",
+            title = "Stats",
+            subtitle = "How you're writing.",
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(top = 12.dp)
+        )
 
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)
@@ -400,5 +409,6 @@ fun StatsScreen(
             }
             Spacer(Modifier.height(40.dp))
         }
+    }
     }
 }

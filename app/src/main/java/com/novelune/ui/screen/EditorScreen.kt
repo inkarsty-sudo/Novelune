@@ -76,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -326,7 +327,16 @@ fun EditorScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NoveluneColors.Background)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        NoveluneColors.SurfaceContainer.copy(alpha = 0.5f),
+                        NoveluneColors.Background
+                    ),
+                    startY = 0f,
+                    endY = 900f
+                )
+            )
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 if (!event.isCtrlPressed && !event.isMetaPressed) return@onPreviewKeyEvent false

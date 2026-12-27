@@ -77,6 +77,13 @@ playful shapes, and a calm midnight-desk mood with teal ink.
   press; counters (daily words, editor word count) spring into place; completed goal
   bars get a light **sheen sweep**, and chips pop when selected. Every new animation
   honours the system "remove animations" setting.
+- **Editorial design pass** — every page now shares one scaffold: a vertical wash that
+  fades from the surface tone into the midnight background, an aurora glow near the top,
+  a small sparkle-marked eyebrow above a large display title, and sparkle section
+  headings. The library header puts search and sort in circular icon pills (the active
+  sort is check-marked) and book cards carry an uppercase genre tag; Home leads with the
+  day's editorial date. Secondary and dim text were re-tuned to clear WCAG AA in dark,
+  light and AMOLED, and the type scale gained a compact 10sp label for meta rows.
 - **Settings** — Full JSON **backup & restore** (whole library in one file), keep-screen-awake
   and privacy (no-screenshot) toggles, editor shortcut cheat sheet; pen name, daily goal
   stepper, custom genres (create your own labels — they
@@ -92,7 +99,8 @@ persistence) · DataStore (preferences) · Coroutines + Flow · ViewModel · Wor
 
 - **minSdk 26** · targetSdk 35 · Compose Material 3 (dark-first)
 - Dark palette: `#0B1A22` background, `#14303A` surface container, `#58DAD9` primary
-- Typography: Fredoka (SemiBold) display · Nunito (SemiBold) body · Literata (serif) editor
+- Typography: Fredoka (SemiBold) display 42/34sp · Nunito (SemiBold) body 16/14/12sp ·
+  Literata (serif) editor · labels 13/11/10sp, tightened tracking on display and titles
 - Shape system: cards 24–28dp radius, pill buttons, sheets 32dp top radius
 - Hero illustrations are flat-style raster art tuned to the dark palette; covers are
   drawn in code from the book's genre motif + seed

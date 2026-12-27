@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,7 +61,7 @@ import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.ChapterStatus
 import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
-import com.novelune.ui.components.AuroraBackdrop
+import com.novelune.ui.components.PageBackground
 import com.novelune.ui.components.IconPill
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.StatusChip
@@ -94,16 +95,12 @@ fun ChaptersScreen(
 
     val listOfChapters = chapters.sortedBy { it.sortOrder }
 
-    Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
-        AuroraBackdrop(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(340.dp)
-                .align(Alignment.TopCenter),
-            strength = 0.12f
-        )
+    PageBackground(glowHeight = 340.dp) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(22.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(22.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             IconPill("Back", onClick = onBack, size = 46.dp, shape = RoundedCornerShape(100.dp)) {

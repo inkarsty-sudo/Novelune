@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,11 +58,13 @@ import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.EpubBuilder
 import com.novelune.domain.helpers.friendlyDate
 import com.novelune.domain.helpers.dailyNudge
+import com.novelune.domain.helpers.editorialDate
 import com.novelune.domain.helpers.greetingFor
 import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
-import com.novelune.ui.components.AuroraBackdrop
 import com.novelune.ui.components.ConfettiBurst
+import com.novelune.ui.components.PageBackground
+import com.novelune.ui.components.SectionHeading
 import com.novelune.ui.components.SheenSweep
 import com.novelune.ui.components.StaggeredReveal
 import com.novelune.ui.components.PillChip
@@ -171,19 +174,7 @@ fun HomeScreen(
     )
     val homeScroll = rememberScrollState()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(NoveluneColors.Background)
-    ) {
-        // drifting aurora glow behind the header and hero
-        AuroraBackdrop(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(560.dp)
-                .align(Alignment.TopCenter)
-        )
-
+    PageBackground(glowHeight = 560.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -193,8 +184,9 @@ fun HomeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 24.dp)
-                    .padding(top = 54.dp, bottom = 10.dp),
+                    .padding(top = 12.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -247,6 +239,8 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
             ) {
+                SectionLabel(editorialDate(), accent = true)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = "$greeting,",
                     style = NoveluneTypography.headlineMedium.copy(lineHeight = 36.sp),
@@ -443,25 +437,21 @@ fun HomeScreen(
 
             // YOUR BOOKS
             StaggeredReveal(index = 5) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 22.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Your Books", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
-                Row(
-                    modifier = Modifier
-                        .clickable(onClickLabel = "See all") { onOpenLibrary() }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("See all", style = NoveluneTypography.labelLarge, color = NoveluneColors.Primary)
-                    Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(16.dp))
-                }
-            }
+                SectionHeading(
+                    title = "Your Books",
+                    modifier = Modifier.padding(horizontal = 24.dp).padding(top = 22.dp, bottom = 10.dp),
+                    trailing = {
+                        Row(
+                            modifier = Modifier
+                                .clickable(onClickLabel = "See all") { onOpenLibrary() }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("See all", style = NoveluneTypography.labelLarge, color = NoveluneColors.Primary)
+                            Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                )
             }
 
             Row(
@@ -588,16 +578,10 @@ fun HomeScreen(
 
             // Recent chapters
             StaggeredReveal(index = 9) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 22.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Recent Chapters", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
-            }
+                SectionHeading(
+                    title = "Recent Chapters",
+                    modifier = Modifier.padding(horizontal = 24.dp).padding(top = 22.dp, bottom = 10.dp)
+                )
             }
 
             recentChapters.forEachIndexed { chapterIndex, ch ->
@@ -630,7 +614,12 @@ fun HomeScreen(
                 }
             }
             if (recentChapters.isEmpty()) {
-                SectionLabel("Your chapters will appear here as you write.", modifier = Modifier.padding(horizontal = 24.dp))
+                Text(
+                    "Your chapters will appear here as you write.",
+                    style = NoveluneTypography.bodyMedium,
+                    color = NoveluneColors.TextDim,
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
             }
 
             Spacer(Modifier.height(40.dp))

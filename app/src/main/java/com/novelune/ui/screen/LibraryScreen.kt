@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -19,10 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.ManageSearch
+import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -37,7 +40,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +49,10 @@ import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.friendlyDate
 import com.novelune.ui.components.AppCard
-import com.novelune.ui.components.AuroraBackdrop
+import com.novelune.ui.components.IconPill
+import com.novelune.ui.components.PageBackground
+import com.novelune.ui.components.PageHeader
+import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.StaggeredReveal
 import com.novelune.ui.components.pressClickable
 import com.novelune.ui.components.FlatCheckbox
@@ -80,57 +85,76 @@ fun LibraryScreen(
 
     val selectedCount = selection.size
 
-    Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
-        AuroraBackdrop(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(420.dp)
-                .align(Alignment.TopCenter)
-        )
+    PageBackground(glowHeight = 420.dp) {
         Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Library", style = NoveluneTypography.headlineLarge, color = NoveluneColors.OnBackground, modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(NoveluneColors.SurfaceContainerHigh)
-                    .clickable(onClickLabel = "Search the library") { onOpenSearch() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Search, contentDescription = "Search the library", tint = NoveluneColors.TextSecondary, modifier = Modifier.size(19.dp))
-            }
-            Box {
-                PillButton(
-                    text = "Sort: ${sort.displayName}",
-                    onClick = { showSortMenu = true },
-                    variant = com.novelune.ui.components.PillVariant.Secondary,
-                    height = 44.dp
-                )
-                DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
-                    LibraryViewModel.Sort.entries.forEach { s ->
-                        DropdownMenuItem(
-                            text = { Text(s.displayName, style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
-                            onClick = {
-                                viewModel.sort.value = s
-                                showSortMenu = false
+        PageHeader(
+            eyebrow = "Your shelf",
+            title = "Library",
+            subtitle = if (books.isEmpty()) {
+                "Your stories will live here"
+            } else {
+                "${books.size} ${if (books.size == 1) "book" else "books"} · sorted by ${sort.displayName.lowercase()}"
+            },
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp),
+            trailing = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box {
+                        IconPill(
+                            contentDescription = "Sort books",
+                            onClick = { showSortMenu = true },
+                            size = 44.dp,
+                            shape = CircleShape,
+                            colors = PillColors(NoveluneColors.SurfaceContainerHigh, NoveluneColors.TextSecondary)
+                        ) {
+                            Icon(Icons.Rounded.Sort, contentDescription = null, tint = NoveluneColors.TextSecondary, modifier = Modifier.size(19.dp))
+                        }
+                        DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
+                            LibraryViewModel.Sort.entries.forEach { s ->
+                                DropdownMenuItem(
+                                    text = { Text(s.displayName, style = NoveluneTypography.bodyMedium, color = NoveluneColors.OnBackground) },
+                                    trailingIcon = if (sort == s) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(18.dp)) }
+                                    } else null,
+                                    onClick = {
+                                        viewModel.sort.value = s
+                                        showSortMenu = false
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
-        }
+        )
 
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { viewModel.searchQuery.value = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp),
             placeholder = { Text("Search your books…", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextDim) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = NoveluneColors.TextSecondary) },
+            trailingIcon = {
+                Box(
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .clickable(onClickLabel = "Search the whole library") { onOpenSearch() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.ManageSearch,
+                        contentDescription = "Search the whole library",
+                        tint = NoveluneColors.Primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            },
             singleLine = true,
             shape = RoundedCornerShape(100.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -193,7 +217,21 @@ fun LibraryScreen(
                                         )
                                         Spacer(Modifier.height(6.dp))
                                         Text(book.title, style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground, maxLines = 2)
-                                        Text(friendlyDate(book.updatedAt), style = NoveluneTypography.bodySmall, color = NoveluneColors.TextDim)
+                                        Spacer(Modifier.height(4.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                book.genreName.uppercase(),
+                                                style = NoveluneTypography.labelSmall.copy(letterSpacing = 0.8.sp),
+                                                color = NoveluneColors.Primary,
+                                                maxLines = 1,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                friendlyDate(book.updatedAt),
+                                                style = NoveluneTypography.bodySmall,
+                                                color = NoveluneColors.TextDim
+                                            )
+                                        }
                                     }
                                 }
                                 if (selectedCount > 0) {

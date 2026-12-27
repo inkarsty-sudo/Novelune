@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -57,6 +58,8 @@ import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.ConfirmDeleteDialog
 import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.PageBackground
+import com.novelune.ui.components.PageHeader
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
@@ -300,15 +303,19 @@ fun SettingsScreen(
         epubLauncher.launch(EpubBuilder.fileName(book))
     }
 
+    PageBackground(glowHeight = 420.dp) {
     Column(
-        modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)
+        modifier = Modifier.fillMaxSize()
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 22.dp).padding(top = 56.dp)
-        ) {
-            Text("Settings", style = NoveluneTypography.headlineLarge, color = NoveluneColors.OnBackground)
-            Text("Make Novelune yours.", style = NoveluneTypography.bodyMedium, color = NoveluneColors.TextSecondary, modifier = Modifier.padding(top = 2.dp))
-        }
+        PageHeader(
+            eyebrow = "Preferences",
+            title = "Settings",
+            subtitle = "Make Novelune yours.",
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(top = 12.dp)
+        )
 
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)
@@ -806,5 +813,6 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(48.dp))
         }
+    }
     }
 }
