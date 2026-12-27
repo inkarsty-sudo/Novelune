@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -139,8 +140,14 @@ fun PillChip(
     colors: PillColors = if (selected) PillColors.primary() else PillColors.secondary()
 ) {
     val bg by animateColorAsState(colors.container, MotionTokens.ease(), label = "chip-bg")
+    val bump by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (selected) 1f else 0.97f,
+        animationSpec = MotionTokens.Bouncy,
+        label = "chip-bump"
+    )
     Box(
         modifier = modifier
+            .scale(bump)
             .height(40.dp)
             .clip(NoveluneShapes.medium)
             .background(bg)

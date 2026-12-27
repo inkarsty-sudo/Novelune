@@ -3,6 +3,8 @@ package com.novelune.ui.screen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeIn
@@ -47,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,11 +59,15 @@ import com.novelune.domain.helpers.friendlyDate
 import com.novelune.domain.helpers.greetingFor
 import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.AuroraBackdrop
 import com.novelune.ui.components.ConfettiBurst
+import com.novelune.ui.components.SheenSweep
+import com.novelune.ui.components.StaggeredReveal
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.illustration.BookCover
 import com.novelune.ui.illustration.HomeHeroScene
+import com.novelune.ui.illustration.TwinkleSparkle
 import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
@@ -154,15 +161,31 @@ fun HomeScreen(
         }
     }
 
+    // live, springy counters — numbers tick into place instead of snapping
+    val animatedTodayWords by animateIntAsState(
+        targetValue = todayWords,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 240f),
+        label = "today-words"
+    )
+    val homeScroll = rememberScrollState()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(NoveluneColors.Background)
     ) {
+        // drifting aurora glow behind the header and hero
+        AuroraBackdrop(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(560.dp)
+                .align(Alignment.TopCenter)
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(homeScroll)
         ) {
             // header — wordmark + avatar
             Row(
@@ -216,6 +239,7 @@ fun HomeScreen(
             }
 
             // greeting
+            StaggeredReveal(index = 0) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -238,16 +262,46 @@ fun HomeScreen(
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
+            }
 
-            // hero illustration — hand-crafted scene drawn with shapes
-            HomeHeroScene(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 6.dp)
-            )
+            // hero illustration — hand-crafted scene drawn with shapes, with a
+            // gentle parallax as the page scrolls and two twinkling stars
+            StaggeredReveal(index = 1) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            translationY = homeScroll.value * 0.22f
+                            alpha = (1f - homeScroll.value / 1100f).coerceIn(0.4f, 1f)
+                        }
+                ) {
+                    HomeHeroScene(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 6.dp)
+                    )
+                    TwinkleSparkle(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 30.dp, end = 48.dp),
+                        color = NoveluneColors.IllTeal5,
+                        size = 12.dp,
+                        phase = 0.12f
+                    )
+                    TwinkleSparkle(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(bottom = 34.dp, start = 54.dp),
+                        color = NoveluneColors.Cream,
+                        size = 9.dp,
+                        phase = 0.58f
+                    )
+                }
+            }
 
             // resume — continue the last opened book, when it still exists
             if (resumeBook != null) {
+                StaggeredReveal(index = 2) {
                 AppCard(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -286,9 +340,11 @@ fun HomeScreen(
                         }
                     }
                 }
+                }
             }
 
             // create new book CTA
+            StaggeredReveal(index = 3) {
             AppCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -327,8 +383,10 @@ fun HomeScreen(
                     }
                 }
             }
+            }
 
             // daily goal card
+            StaggeredReveal(index = 4) {
             AppCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -344,13 +402,24 @@ fun HomeScreen(
                     ) {
                         Text("Today's goal", style = NoveluneTypography.titleSmall, color = NoveluneColors.OnBackground)
                         Text(
-                            "$todayWords / $dailyGoal",
+                            "$animatedTodayWords / $dailyGoal",
                             style = NoveluneTypography.labelMedium,
                             color = NoveluneColors.TextSecondary
                         )
                     }
                     Spacer(Modifier.height(12.dp))
-                    LinearProgress(progress = goalProgress)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(100.dp))
+                    ) {
+                        LinearProgress(progress = goalProgress)
+                        SheenSweep(
+                            active = goalProgress >= 1f,
+                            modifier = Modifier.matchParentSize()
+                        )
+                    }
                     Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -368,8 +437,10 @@ fun HomeScreen(
                     }
                 }
             }
+            }
 
             // YOUR BOOKS
+            StaggeredReveal(index = 5) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -389,6 +460,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = NoveluneColors.Primary, modifier = Modifier.size(16.dp))
                 }
             }
+            }
 
             Row(
                 modifier = Modifier
@@ -396,7 +468,8 @@ fun HomeScreen(
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp)
             ) {
-                books.forEach { book ->
+                books.forEachIndexed { bookIndex, book ->
+                    StaggeredReveal(index = 6 + bookIndex.coerceAtMost(3)) {
                     Box(
                         modifier = Modifier
                             .padding(end = 14.dp)
@@ -420,7 +493,18 @@ fun HomeScreen(
                                 if (target > 0) {
                                     val words = perBookWords[book.id] ?: 0
                                     Spacer(Modifier.height(8.dp))
-                                    LinearProgress(progress = (words.toFloat() / target).coerceIn(0f, 1f))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(10.dp)
+                                            .clip(RoundedCornerShape(100.dp))
+                                    ) {
+                                        LinearProgress(progress = (words.toFloat() / target).coerceIn(0f, 1f))
+                                        SheenSweep(
+                                            active = words >= target,
+                                            modifier = Modifier.matchParentSize()
+                                        )
+                                    }
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         "${compactNumber(words)} / ${compactNumber(target)} words",
@@ -478,6 +562,7 @@ fun HomeScreen(
                             }
                         }
                     }
+                    }
                 }
                 if (books.isEmpty()) {
                     AnimatedVisibility(
@@ -500,6 +585,7 @@ fun HomeScreen(
             }
 
             // Recent chapters
+            StaggeredReveal(index = 9) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -510,8 +596,10 @@ fun HomeScreen(
             ) {
                 Text("Recent Chapters", style = NoveluneTypography.titleMedium, color = NoveluneColors.OnBackground)
             }
+            }
 
-            recentChapters.forEach { ch ->
+            recentChapters.forEachIndexed { chapterIndex, ch ->
+                StaggeredReveal(index = 10 + chapterIndex.coerceAtMost(4)) {
                 AppCard(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -536,6 +624,7 @@ fun HomeScreen(
                         }
                         Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = NoveluneColors.TextSecondary)
                     }
+                }
                 }
             }
             if (recentChapters.isEmpty()) {

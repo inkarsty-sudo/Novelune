@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,8 +57,10 @@ import com.novelune.domain.model.Book
 import com.novelune.domain.model.Chapter
 import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.AuroraBackdrop
 import com.novelune.ui.components.PillChip
 import com.novelune.ui.components.SectionLabel
+import com.novelune.ui.components.StaggeredReveal
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import com.novelune.ui.viewmodel.AppViewModelFactory
@@ -161,10 +164,21 @@ fun GlobalSearchScreen(
         runCatching { focusRequester.requestFocus() }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(NoveluneColors.Background)
+    ) {
+        AuroraBackdrop(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(380.dp)
+                .align(Alignment.TopCenter),
+            strength = 0.13f
+        )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
             .imePadding()
     ) {
         Row(
@@ -261,42 +275,49 @@ fun GlobalSearchScreen(
             ) {
                 if (showChapters && chapterHits.isNotEmpty()) {
                     item(key = "h-chapters") { SectionLabel("Chapters · ${chapterHits.size}") }
-                    items(chapterHits, key = { "c" + it.chapter.id }) { hit ->
-                        SearchResultRow(
-                            icon = Icons.Rounded.AutoStories,
-                            title = hit.chapter.title,
-                            subtitle = "${hit.book.title} · ${hit.matches} ${if (hit.matches == 1) "hit" else "hits"} · ${countWords(hit.chapter.content)} words",
-                            snippet = hit.snippet,
-                            onClick = { onOpenChapter(hit.book.id, hit.chapter.id) }
-                        )
+                    itemsIndexed(chapterHits, key = { _, hit -> "c" + hit.chapter.id }) { index, hit ->
+                        StaggeredReveal(index = index, modifier = Modifier.fillMaxWidth()) {
+                            SearchResultRow(
+                                icon = Icons.Rounded.AutoStories,
+                                title = hit.chapter.title,
+                                subtitle = "${hit.book.title} · ${hit.matches} ${if (hit.matches == 1) "hit" else "hits"} · ${countWords(hit.chapter.content)} words",
+                                snippet = hit.snippet,
+                                onClick = { onOpenChapter(hit.book.id, hit.chapter.id) }
+                            )
+                        }
                     }
                 }
                 if (showBooks && bookHits.isNotEmpty()) {
                     item(key = "h-books") { SectionLabel("Books · ${bookHits.size}") }
-                    items(bookHits, key = { "b" + it.id }) { book ->
-                        SearchResultRow(
-                            icon = Icons.Rounded.Book,
-                            title = book.title,
-                            subtitle = "${book.genreName} · ${book.penName.ifBlank { "Unknown author" }}",
-                            snippet = null,
-                            onClick = { onOpenBook(book.id) }
-                        )
+                    itemsIndexed(bookHits, key = { _, book -> "b" + book.id }) { index, book ->
+                        StaggeredReveal(index = index, modifier = Modifier.fillMaxWidth()) {
+                            SearchResultRow(
+                                icon = Icons.Rounded.Book,
+                                title = book.title,
+                                subtitle = "${book.genreName} · ${book.penName.ifBlank { "Unknown author" }}",
+                                snippet = null,
+                                onClick = { onOpenBook(book.id) }
+                            )
+                        }
                     }
                 }
                 if (showBible && bibleHits.isNotEmpty()) {
                     item(key = "h-bible") { SectionLabel("Story Bible · ${bibleHits.size}") }
-                    items(bibleHits, key = { "s" + it.entry.id }) { hit ->
-                        SearchResultRow(
-                            icon = Icons.Rounded.MenuBook,
-                            title = hit.entry.title,
-                            subtitle = "${hit.bookTitle} · ${hit.entry.type.displayName}",
-                            snippet = hit.snippet,
-                            onClick = { onOpenBook(hit.entry.bookId) }
-                        )
+                    itemsIndexed(bibleHits, key = { _, hit -> "s" + hit.entry.id }) { index, hit ->
+                        StaggeredReveal(index = index, modifier = Modifier.fillMaxWidth()) {
+                            SearchResultRow(
+                                icon = Icons.Rounded.MenuBook,
+                                title = hit.entry.title,
+                                subtitle = "${hit.bookTitle} · ${hit.entry.type.displayName}",
+                                snippet = hit.snippet,
+                                onClick = { onOpenBook(hit.entry.bookId) }
+                            )
+                        }
                     }
                 }
             }
         }
+    }
     }
 }
 

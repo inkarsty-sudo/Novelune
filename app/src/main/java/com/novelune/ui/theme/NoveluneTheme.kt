@@ -342,6 +342,8 @@ object MotionTokens {
     val Bouncy = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.45f, stiffness = 340f)
     /** Effects: no bounce, resolve fast. */
     val Effects = androidx.compose.animation.core.spring<Float>(dampingRatio = 1.0f, stiffness = 700f)
+    /** Tap feedback: instant press, then a small pop-back overshoot on release. */
+    val Tap = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.55f, stiffness = 900f)
 }
 
 /**

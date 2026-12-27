@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
@@ -47,6 +48,7 @@ import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillColors
 import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.SectionLabel
+import com.novelune.ui.components.StaggeredReveal
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneShapes
 import com.novelune.ui.theme.NoveluneTypography
@@ -176,7 +178,8 @@ fun VersionsPanel(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(versions, key = { it.id }) { version ->
+                itemsIndexed(versions, key = { _, version -> version.id }) { index, version ->
+                    StaggeredReveal(index = index.coerceAtMost(8), modifier = Modifier.fillMaxWidth()) {
                     VersionRow(
                         version = version,
                         liveWords = liveWords,
@@ -194,6 +197,7 @@ fun VersionsPanel(
                         },
                         onDelete = { scope.launch { repository.deleteChapterVersion(version.id) } }
                     )
+                    }
                 }
             }
         }

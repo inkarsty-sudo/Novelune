@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.friendlyDate
 import com.novelune.ui.components.AppCard
+import com.novelune.ui.components.AuroraBackdrop
+import com.novelune.ui.components.StaggeredReveal
+import com.novelune.ui.components.pressClickable
 import com.novelune.ui.components.FlatCheckbox
 import com.novelune.ui.components.PillButton
 import com.novelune.ui.components.PillChip
@@ -77,9 +80,14 @@ fun LibraryScreen(
 
     val selectedCount = selection.size
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)
-    ) {
+    Box(modifier = Modifier.fillMaxSize().background(NoveluneColors.Background)) {
+        AuroraBackdrop(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(420.dp)
+                .align(Alignment.TopCenter)
+        )
+        Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -158,20 +166,21 @@ fun LibraryScreen(
             if (books.isEmpty()) {
                 EmptyLibrary(searchQuery)
             } else {
-                books.chunked(2).forEach { pair ->
+                books.chunked(2).forEachIndexed { rowIndex, pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-                        pair.forEach { book ->
+                        pair.forEachIndexed { columnIndex, book ->
                             val selected = selection.contains(book.id)
+                            StaggeredReveal(
+                                index = (rowIndex * 2 + columnIndex).coerceAtMost(8),
+                                modifier = Modifier.weight(1f)
+                            ) {
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .clickable(
-                                        onClickLabel = "Open book",
-                                        onClick = {
-                                            if (selectedCount > 0) viewModel.toggleSelection(book.id)
-                                            else onOpenBook(book.id)
-                                        }
-                                    )
+                                    .fillMaxWidth()
+                                    .pressClickable(onClickLabel = "Open book") {
+                                        if (selectedCount > 0) viewModel.toggleSelection(book.id)
+                                        else onOpenBook(book.id)
+                                    }
                             ) {
                                 AppCard(
                                     modifier = Modifier.fillMaxWidth(),
@@ -193,6 +202,7 @@ fun LibraryScreen(
                                     }
                                 }
                             }
+                            }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
@@ -200,6 +210,7 @@ fun LibraryScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
+        }
     }
 
     if (showDeleteConfirm) {

@@ -48,6 +48,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -69,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -106,6 +115,7 @@ import com.novelune.ui.components.PillVariant
 import com.novelune.ui.components.SectionLabel
 import com.novelune.ui.components.StatusChip
 import com.novelune.ui.illustration.BookCover
+import com.novelune.ui.illustration.reducedMotionEnabled
 import com.novelune.ui.theme.FontFamilyLiterata
 import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
@@ -282,6 +292,12 @@ fun EditorScreen(
     }
 
     val words = countWords(liveTextState.value.text)
+    // the counter creeps up instead of jumping — every word lands with weight
+    val animatedWords by animateIntAsState(
+        targetValue = words,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 520f),
+        label = "word-count"
+    )
     val chapterPos = activeChapter?.let { ch ->
         chapters.sortedBy { it.sortOrder }.indexOf(ch) + 1
     } ?: 0
@@ -365,7 +381,7 @@ fun EditorScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "$words ${if (words == 1) "word" else "words"}",
+                        "$animatedWords ${if (animatedWords == 1) "word" else "words"}",
                         style = NoveluneTypography.labelMedium,
                         color = NoveluneColors.OnBackground
                     )
@@ -454,11 +470,27 @@ fun EditorScreen(
             }
         }
 
-        // right-edge handle → Niagara-style tools drawer
+        // right-edge handle → Niagara-style tools drawer (breathes softly to invite a tap)
         if (!focusMode && !showDrawer && !showParams && activeTool == null) {
+            val handleReduce = reducedMotionEnabled()
+            val handleTransition = rememberInfiniteTransition(label = "tools-handle")
+            val handlePulse by handleTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(3200, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "tools-handle-pulse"
+            )
+            val breathe = if (handleReduce) 1f else 0.96f + 0.08f * handlePulse
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
+                    .graphicsLayer {
+                        scaleY = breathe
+                        alpha = 0.88f + 0.12f * (if (handleReduce) 1f else handlePulse)
+                    }
                     .size(width = 30.dp, height = 108.dp)
                     .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
                     .background(NoveluneColors.SurfaceContainerHigh)

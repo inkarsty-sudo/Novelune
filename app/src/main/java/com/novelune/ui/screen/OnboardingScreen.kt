@@ -1,5 +1,11 @@
 package com.novelune.ui.screen
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,9 +47,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import com.novelune.R
 import com.novelune.data.repository.NoveluneRepository
+import com.novelune.ui.components.AuroraBackdrop
 import com.novelune.ui.components.PillChip
+import com.novelune.ui.components.StaggeredReveal
 import com.novelune.ui.illustration.WavyDivider
 import com.novelune.ui.illustration.HomeHeroScene
+import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
 import kotlinx.coroutines.coroutineScope
@@ -66,30 +75,55 @@ fun OnboardingScreen(
     var step by remember { mutableStateOf(0) }
     val coroutineScope = remember { CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob()) }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(NoveluneColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp, vertical = 24.dp)
     ) {
-        if (step == 0) {
-            WelcomeStep(
-                onContinue = { step = 1 }
-            )
-        } else {
-            PenNameStep(
-                repository = repository,
-                coroutineScope = coroutineScope,
-                onSkip = {
-                    coroutineScope.launch { repository.prefs.setOnboardingDone(true) }
-                    onFinish()
+        AuroraBackdrop(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(620.dp)
+                .align(Alignment.TopCenter),
+            strength = 0.20f
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp, vertical = 24.dp)
+        ) {
+            AnimatedContent(
+                targetState = step,
+                transitionSpec = {
+                    (slideInHorizontally(MotionTokens.enter()) { full -> full / 3 } +
+                        fadeIn(MotionTokens.enter()))
+                        .togetherWith(
+                            slideOutHorizontally(MotionTokens.exit()) { full -> -full / 4 } +
+                                fadeOut(MotionTokens.exit())
+                        )
                 },
-                onDone = {
-                    coroutineScope.launch { repository.prefs.setOnboardingDone(true) }
-                    onFinish()
+                label = "onboarding-step"
+            ) { current ->
+                if (current == 0) {
+                    WelcomeStep(
+                        onContinue = { step = 1 }
+                    )
+                } else {
+                    PenNameStep(
+                        repository = repository,
+                        coroutineScope = coroutineScope,
+                        onSkip = {
+                            coroutineScope.launch { repository.prefs.setOnboardingDone(true) }
+                            onFinish()
+                        },
+                        onDone = {
+                            coroutineScope.launch { repository.prefs.setOnboardingDone(true) }
+                            onFinish()
+                        }
+                    )
                 }
-            )
+            }
         }
     }
 }
@@ -102,6 +136,7 @@ private fun WelcomeStep(
         modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
+        StaggeredReveal(index = 0) {
         Row(
             modifier = Modifier.padding(bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -109,7 +144,9 @@ private fun WelcomeStep(
         ) {
             PillChip("Beta", onClick = null, selected = true)
         }
+        }
 
+        StaggeredReveal(index = 1) {
         Text(
             text = "Welcome to",
             style = NoveluneTypography.displayLarge.copy(lineHeight = 48.sp),
@@ -120,34 +157,44 @@ private fun WelcomeStep(
             style = NoveluneTypography.displayLarge.copy(lineHeight = 54.sp, color = NoveluneColors.Primary),
             color = NoveluneColors.Primary
         )
+        }
 
+        StaggeredReveal(index = 2) {
         Text(
             text = "New moon, new story. Plan, write and keep your world consistent.",
             style = NoveluneTypography.bodyLarge,
             color = NoveluneColors.TextSecondary,
             modifier = Modifier.padding(top = 10.dp)
         )
+        }
 
         Spacer(Modifier.height(16.dp))
 
+        StaggeredReveal(index = 3) {
         HomeHeroScene(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
         )
+        }
 
+        StaggeredReveal(index = 4) {
         WavyDivider(
             modifier = Modifier.fillMaxWidth().height(22.dp),
             color = NoveluneColors.Primary,
             periods = 4.5f,
             amplitude = 0.5f
         )
+        }
 
+        StaggeredReveal(index = 5) {
         Text(
             text = "Let's turn your ideas into stories.",
             style = NoveluneTypography.bodyLarge.copy(color = NoveluneColors.OnBackground),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp)
         )
+        }
 
+        StaggeredReveal(index = 6) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -169,6 +216,7 @@ private fun WelcomeStep(
             ) {
                 Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = "Continue", tint = NoveluneColors.OnPrimary)
             }
+        }
         }
     }
 }

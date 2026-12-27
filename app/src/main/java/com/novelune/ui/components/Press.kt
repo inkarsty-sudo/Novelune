@@ -28,7 +28,7 @@ fun Modifier.pressClickable(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.96f else 1f,
-        animationSpec = MotionTokens.Standard,
+        animationSpec = MotionTokens.Tap,
         label = "press-scale"
     )
     this

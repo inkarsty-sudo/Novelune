@@ -1,6 +1,9 @@
 package com.novelune.ui.nav
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,10 +38,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -60,6 +65,7 @@ import com.novelune.ui.screen.LibraryScreen
 import com.novelune.ui.screen.OnboardingScreen
 import com.novelune.ui.screen.SettingsScreen
 import com.novelune.ui.screen.StatsScreen
+import com.novelune.ui.components.PulseHalo
 import com.novelune.ui.theme.MotionTokens
 import com.novelune.ui.theme.NoveluneColors
 import com.novelune.ui.theme.NoveluneTypography
@@ -282,15 +288,45 @@ private fun BottomNavigationBar(navController: NavController, currentRoute: Stri
 
 @Composable
 private fun WriteFab(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(58.dp)
-            .clip(CircleShape)
-            .background(NoveluneColors.Primary)
-            .clickable(onClickLabel = "Write") { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(Icons.Rounded.Edit, contentDescription = "Write", tint = NoveluneColors.OnPrimary, modifier = Modifier.size(26.dp))
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.90f else 1f,
+        animationSpec = MotionTokens.Bouncy,
+        label = "fab-scale"
+    )
+    val tilt by animateFloatAsState(
+        targetValue = if (pressed) -12f else 0f,
+        animationSpec = MotionTokens.Expressive,
+        label = "fab-tilt"
+    )
+    // the halo breathes out from behind the button — the app's "live" heartbeat
+    Box(contentAlignment = Alignment.Center) {
+        PulseHalo(size = 58.dp)
+        Box(
+            modifier = Modifier
+                .size(58.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    rotationZ = tilt
+                }
+                .clip(CircleShape)
+                .background(NoveluneColors.Primary)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    onClickLabel = "Write"
+                ) { onClick() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.Edit,
+                contentDescription = "Write",
+                tint = NoveluneColors.OnPrimary,
+                modifier = Modifier.size(26.dp)
+            )
+        }
     }
 }
 
@@ -302,9 +338,14 @@ private fun TabItem(
     onClick: () -> Unit
 ) {
     val scale by animateFloatAsState(
-        if (active) 1.06f else 0.97f,
-        MotionTokens.Expressive,
+        if (active) 1.10f else 0.96f,
+        MotionTokens.Bouncy,
         label = "tab-scale"
+    )
+    val dotScale by animateFloatAsState(
+        if (active) 1f else 0f,
+        MotionTokens.Bouncy,
+        label = "tab-dot"
     )
     val bgColor by animateColorAsState(
         targetValue = if (active) NoveluneColors.PrimaryContainer else Color.Transparent,
@@ -329,6 +370,19 @@ private fun TabItem(
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp)
+                    .size(4.dp)
+                    .graphicsLayer {
+                        scaleX = dotScale
+                        scaleY = dotScale
+                        alpha = dotScale
+                    }
+                    .clip(RoundedCornerShape(100.dp))
+                    .background(NoveluneColors.Primary)
+            )
         }
         Text(
             label,

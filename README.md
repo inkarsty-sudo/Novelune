@@ -70,6 +70,13 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 - **EPUB export** — build a real EPUB 3 e-book from any book (Settings → Export, or the
   home card's ⋮ menu): title page, contents, one XHTML file per chapter and a serif
   stylesheet, written fully offline with no third-party library.
+- **Expressive motion** — a drifting **aurora glow** sits behind Home, Library,
+  Chapters, Search and Onboarding; cards, book rows and search hits rise in with a
+  stagger; the hero scene parallaxes as you scroll with twinkling stars over it; the
+  editor's tools handle breathes, the write button wears a pulsing halo and tilts on
+  press; counters (daily words, editor word count) spring into place; completed goal
+  bars get a light **sheen sweep**, and chips pop when selected. Every new animation
+  honours the system "remove animations" setting.
 - **Settings** — Full JSON **backup & restore** (whole library in one file), keep-screen-awake
   and privacy (no-screenshot) toggles, editor shortcut cheat sheet; pen name, daily goal
   stepper, custom genres (create your own labels — they
