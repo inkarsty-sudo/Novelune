@@ -65,6 +65,24 @@ fun friendlyShortDate(dateKey: String): String {
     }
 }
 
+/** Small, encouraging lines shown under the home greeting — one per day. */
+private val NUDGES = listOf(
+    "Let's keep your stories alive.",
+    "One scene is enough for today.",
+    "The middle is where it gets good.",
+    "Write the messy version first.",
+    "Your characters have been waiting.",
+    "Small words, stacked high.",
+    "Say it plainly, then make it sing.",
+    "Somebody out there needs this chapter."
+)
+
+/** A gentle nudge for today — deterministic per day, no randomness on recomposition. */
+fun dailyNudge(now: Calendar = Calendar.getInstance()): String {
+    val seed = now.get(Calendar.YEAR) * 366 + now.get(Calendar.DAY_OF_YEAR)
+    return NUDGES[Math.floorMod(seed, NUDGES.size)]
+}
+
 /** "Today · 14:32", "Yesterday · 09:12" or "Jan 4 · 08:20" — used for snapshots. */
 fun timeLabel(timestamp: Long): String {
     val day = friendlyShortDate(dateKey(Date(timestamp)))

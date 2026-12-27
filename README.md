@@ -14,9 +14,9 @@ playful shapes, and a calm midnight-desk mood with teal ink.
 - **Book onboarding** — One page per piece of book info: name → cover → genre(s) → writing
   mode (write directly, or guided writing with characters, description, synopsis and
   setting pages); guided answers are seeded into the Story Bible.
-- **Home** — Greeting, hero illustration, continue-writing card (resumes the last opened
-  book), daily word goal (linear progress), quick-create card, horizontal books row,
-  recent chapters.
+- **Home** — Greeting with a daily writing nudge, hero illustration, continue-writing card
+  (resumes the last opened book), daily word goal (linear progress), quick-create card,
+  horizontal books row, recent chapters.
 - **Editor** — The text field is the whole screen: floating back / chapter-pill /
   parameters controls over a full-bleed serif page (Literata). A **parameters** sheet
   (top right) holds chapter status, text size, line spacing, margins, formatting,

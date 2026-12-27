@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.novelune.data.repository.NoveluneRepository
 import com.novelune.domain.helpers.EpubBuilder
 import com.novelune.domain.helpers.friendlyDate
+import com.novelune.domain.helpers.dailyNudge
 import com.novelune.domain.helpers.greetingFor
 import com.novelune.domain.model.countWords
 import com.novelune.ui.components.AppCard
@@ -115,6 +116,7 @@ fun HomeScreen(
     }
 
     val greeting = greetingFor(Calendar.getInstance())
+    val nudge = remember { dailyNudge() }
     val displayName = penName.ifBlank { "writer" }
     var menuBookId by remember { mutableStateOf<Long?>(null) }
     var pendingDeleteBookId by remember { mutableStateOf<Long?>(null) }
@@ -256,7 +258,7 @@ fun HomeScreen(
                     color = NoveluneColors.Primary
                 )
                 Text(
-                    text = "Let's keep your stories alive.",
+                    text = nudge,
                     style = NoveluneTypography.bodyMedium,
                     color = NoveluneColors.TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
